@@ -1,4 +1,4 @@
-// whelk-bar -- a Wayland shell written in Rust, GTK4 and GNU Guile Scheme
+// sill -- a Wayland shell written in Rust, GTK4 and GNU Guile Scheme
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -6,7 +6,7 @@
 //! The plain bar configuration, ported from `bar_from_alist` in the C bridge.
 //!
 //! The Scheme side hands the shell an alist of plain values; this is
-//! the same shape as Rust types.  A missing field takes the C `WhelkBarConfig`
+//! the same shape as Rust types.  A missing field takes the C `SillConfig`
 //! default, and every conversion stays testable without Guile or a display.
 
 use std::collections::BTreeMap;

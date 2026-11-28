@@ -1,4 +1,4 @@
-#+title: whelk-bar
+#+title: Sill
 #+subtitle: a standalone GTK4 layer-shell bar for Wayland
 #+options: toc:nil num:nil
 
@@ -34,7 +34,7 @@ readings and services through a small host boundary; it does not have to.
 
 * Built-in modules
 
-=whelk_bar::modules= builds these kinds without a shell:
+=sill::modules= builds these kinds without a shell:
 
 | Kind         | Reading                                                   |
 |--------------+-----------------------------------------------------------|
@@ -49,10 +49,10 @@ Use =StandardHost= for exactly these modules and the default skin:
 
 #+begin_src rust
 use std::rc::Rc;
-use whelk_bar::bar::BarSettings;
-use whelk_bar::modules::StandardHost;
-use whelk_bar::session::Session;
-use whelk_bar::surface::build;
+use sill::bar::BarSettings;
+use sill::modules::StandardHost;
+use sill::session::Session;
+use sill::surface::build;
 
 let session = Session::detect();
 let host = Rc::new(StandardHost::new(&bar, session));
@@ -62,13 +62,13 @@ let window = build(&application, &bar, monitor, "whelk-main", "settings.scm", ho
 * The host contract
 
 A shell with extra readings implements =BarHost=, builds its own modules, and
-falls back to =whelk_bar::modules::factory= for the kinds above.  It supplies
+falls back to =sill::modules::factory= for the kinds above.  It supplies
 three things:
 
 #+begin_src rust
 use std::rc::Rc;
-use whelk_bar::bar::{BarSettings, ModuleSpec};
-use whelk_bar::surface::{BarHost, build};
+use sill::bar::{BarSettings, ModuleSpec};
+use sill::surface::{BarHost, build};
 
 struct Host;
 
@@ -116,7 +116,7 @@ connected when the session is LabWC.
 The project is a library.  Its host builds it and installs the host's binary;
 =default.nix=, =guix.scm= and =manifest.scm= provide the standalone Nix and Guix
 packages and the development shell.  WheLK carries a pinned source snapshot
-under =rust/vendor/whelk-bar=, so a release tarball builds offline without a
+under =rust/vendor/sill=, so a release tarball builds offline without a
 sibling checkout.
 
 The Guix package needs Rust 1.92:

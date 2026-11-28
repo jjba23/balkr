@@ -12,7 +12,7 @@ use std::rc::Rc;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use whelk_bar::command;
+use sill::command;
 
 /// The C tests run on one process-wide main loop.  Rust's test harness runs
 /// tests in parallel, and a `GMainContext` has one owner at a time, so the

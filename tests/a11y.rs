@@ -7,7 +7,7 @@
 //! rules a screen reader depends on, and the role each reading is offered as.
 
 use gtk4 as gtk;
-use whelk_bar::a11y::{module_label, module_name, module_role};
+use sill::a11y::{module_label, module_name, module_role};
 
 #[test]
 fn a_reading_is_announced_as_the_text_it_draws() {

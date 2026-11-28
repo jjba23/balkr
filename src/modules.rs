@@ -1,4 +1,4 @@
-// whelk-bar -- a bar surface for GTK4 Wayland shells
+// sill -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -82,7 +82,7 @@ pub fn kinds() -> impl Iterator<Item = &'static str> {
 pub fn build(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> {
     let Some(factory) = factory(&module.kind) else {
         eprintln!(
-            "whelk-bar: module: unknown kind '{}': it is left out of the bar",
+            "sill: module: unknown kind '{}': it is left out of the bar",
             module.kind
         );
 

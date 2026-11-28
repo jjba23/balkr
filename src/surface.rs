@@ -1,4 +1,4 @@
-// whelk-bar -- a bar surface for GTK4 Wayland shells
+// sill -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -102,7 +102,7 @@ pub fn build(
     };
     let window = gtk::ApplicationWindow::builder()
         .application(application)
-        .title("whelk")
+        .title("sill")
         .build();
 
     window.set_widget_name(widget_id);
@@ -114,7 +114,7 @@ pub fn build(
     window.set_resizable(true);
 
     let bar = gtk::CenterBox::new();
-    bar.add_css_class("whelk-bar");
+    bar.add_css_class("sill");
     bar.set_orientation(orientation);
     bar.set_size_request(
         if vertical {
@@ -265,7 +265,7 @@ fn configure_layer_shell(
 ) {
     window.init_layer_shell();
     window.set_layer(layer_for(bar.layer));
-    window.set_namespace(Some("whelk-rust"));
+    window.set_namespace(Some("sill"));
 
     let edge = edge_for(bar.edge);
 
@@ -670,10 +670,10 @@ fn build_bar_context_menu(
 
     let menu = gtk::Box::new(gtk::Orientation::Vertical, 2);
 
-    menu.add_css_class("whelk-bar-menu");
+    menu.add_css_class("sill-menu");
 
-    let heading = gtk::Label::new(Some("whelk"));
-    heading.add_css_class("whelk-bar-menu-heading");
+    let heading = gtk::Label::new(Some("sill"));
+    heading.add_css_class("sill-menu-heading");
     heading.set_xalign(0.0);
     heading.set_margin_start(8);
     heading.set_margin_end(8);
@@ -754,10 +754,10 @@ fn install_css(bar: &BarSettings, widget_id: &str, host: &dyn BarHost) -> Option
         .whelk-clock {
             font-weight: 700;
         }
-        .whelk-bar-menu {
+        .sill-menu {
             padding: 4px;
         }
-        .whelk-bar-menu-heading {
+        .sill-menu-heading {
             font-weight: 700;
             opacity: 0.7;
         }

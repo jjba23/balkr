@@ -1,4 +1,4 @@
-// whelk-bar -- a bar surface for GTK4 Wayland shells
+// sill -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>

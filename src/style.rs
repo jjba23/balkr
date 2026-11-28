@@ -1,4 +1,4 @@
-// whelk-bar -- a bar surface for GTK4 Wayland shells
+// sill -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -64,7 +64,7 @@ pub fn module_inner_spacing(spacing: i32) -> i32 {
 /// taskbar states.  A shell with its own theme replaces this through
 /// [`crate::surface::BarHost::css`]; a standalone host uses it as-is.
 pub fn base_css(widget_id: &str, bar: &BarSettings) -> String {
-    let root = format!("window#{widget_id} .whelk-bar");
+    let root = format!("window#{widget_id} .sill");
     let mut output = String::new();
     let pad = module_padding(bar.spacing);
 

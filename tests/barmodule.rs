@@ -11,8 +11,8 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use whelk_bar::bar::{ModuleSpec, SchemeValue};
-use whelk_bar::barmodule::{ModuleSettings, ModuleState};
+use sill::bar::{ModuleSpec, SchemeValue};
+use sill::barmodule::{ModuleSettings, ModuleState};
 
 fn module(kind: &str, options: Vec<(&str, SchemeValue)>) -> ModuleSpec {
     ModuleSpec {
@@ -39,7 +39,7 @@ fn a_configured_reading_keeps_its_own_format_icon_and_tooltip() {
         ),
         1,
     );
-    let (format, icon, tooltip) = whelk_bar::barmodule::reading_defaults(
+    let (format, icon, tooltip) = sill::barmodule::reading_defaults(
         &configured,
         "{icon}",
         "\u{f0e7}",
@@ -52,7 +52,7 @@ fn a_configured_reading_keeps_its_own_format_icon_and_tooltip() {
 
     let bare = ModuleSettings::from_module(&module("battery", Vec::new()), 1);
     let (format, icon, tooltip) =
-        whelk_bar::barmodule::reading_defaults(&bare, "{icon}", "\u{f0e7}", "default: {capacity}%");
+        sill::barmodule::reading_defaults(&bare, "{icon}", "\u{f0e7}", "default: {capacity}%");
 
     assert_eq!(format, "{icon}");
     assert_eq!(icon, "\u{f0e7}");

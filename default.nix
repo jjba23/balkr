@@ -1,4 +1,4 @@
-# whelk-bar -- a bar surface for GTK4 Wayland shells
+# sill -- a bar surface for GTK4 Wayland shells
 #
 # SPDX-License-Identifier: MIT
 # Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -13,8 +13,8 @@
 }:
 
 rustPlatform.buildRustPackage (finalAttrs: {
-  pname = "whelk-bar";
-  version = "0.2.0";
+  pname = "sill";
+  version = "0.3.0";
 
   src = lib.cleanSourceWith {
     src = ./.;
@@ -53,15 +53,15 @@ rustPlatform.buildRustPackage (finalAttrs: {
   installPhase = ''
     runHook preInstall
 
-    install -Dm644 README.org $out/share/doc/whelk-bar/README.org
-    install -Dm644 LICENSE $out/share/licenses/whelk-bar/LICENSE
+    install -Dm644 README.org $out/share/doc/sill/README.org
+    install -Dm644 LICENSE $out/share/licenses/sill/LICENSE
 
     runHook postInstall
   '';
 
   meta = with lib; {
     description = "A GTK4 Wayland bar surface, split out of WheLK";
-    homepage = "https://github.com/jjba23/whelk-bar";
+    homepage = "https://github.com/jjba23/sill";
     license = licenses.mit;
     platforms = platforms.linux;
   };

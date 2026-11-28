@@ -1,4 +1,4 @@
-;; whelk-bar -- a bar surface for GTK4 Wayland shells
+;; sill -- a bar surface for GTK4 Wayland shells
 ;;
 ;; SPDX-License-Identifier: MIT
 ;; Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -17,9 +17,9 @@
 (define %source-dir
   (dirname (current-filename)))
 
-(define-public whelk-bar
+(define-public sill
   (package
-    (name "whelk-bar")
+    (name "sill")
     (version "0.2.0")
     (source
      (local-file %source-dir
@@ -42,15 +42,15 @@
            (lambda* (#:key outputs #:allow-other-keys)
              (let ((out (assoc-ref outputs "out")))
                (install-file "README.org"
-                             (string-append out "/share/doc/whelk-bar"))
+                             (string-append out "/share/doc/sill"))
                (install-file "LICENSE"
-                             (string-append out "/share/licenses/whelk-bar"))))))))
+                             (string-append out "/share/licenses/sill"))))))))
     (native-inputs (list pkg-config))
     (inputs
      (append
       (cargo-inputs-from-lockfile "Cargo.lock")
       (list gtk gtk4-layer-shell wayland)))
-    (home-page "https://github.com/jjba23/whelk-bar")
+    (home-page "https://github.com/jjba23/sill")
     (synopsis "GTK4 Wayland bar surface")
     (description
      "Whelk-bar owns a GTK4 layer-shell bar's typed configuration, monitor
@@ -60,4 +60,4 @@ taskbar and the clock, including LabWC through wlr-foreign-toplevel-management.
 A host may add its own modules, stylesheet and overflow state.")
     (license license:expat)))
 
-whelk-bar
+sill
