@@ -1,4 +1,4 @@
-// whelk -- a Wayland shell written in Rust, GTK4 and GNU Guile Scheme
+// whelk-bar -- a Wayland shell written in Rust, GTK4 and GNU Guile Scheme
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>

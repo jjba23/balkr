@@ -20,7 +20,7 @@
 (define-public whelk-bar
   (package
     (name "whelk-bar")
-    (version "0.1.0")
+    (version "0.2.0")
     (source
      (local-file %source-dir
                  #:recursive? #t
@@ -54,9 +54,10 @@
     (synopsis "GTK4 Wayland bar surface")
     (description
      "Whelk-bar owns a GTK4 layer-shell bar's typed configuration, monitor
-placement, priority fold, auto-hide, keyboard path and module lifecycle.  It is
-a library: a host supplies one widget per module kind, a stylesheet and where
-the overflow shelf's state is remembered.")
+placement, priority fold, auto-hide, keyboard path and module lifecycle.  Its
+built-in modules cover the global menu, window and workspace tracking, the
+taskbar and the clock, including LabWC through wlr-foreign-toplevel-management.
+A host may add its own modules, stylesheet and overflow state.")
     (license license:expat)))
 
 whelk-bar

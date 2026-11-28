@@ -5,7 +5,7 @@
 
 [package]
 name = "whelk-bar"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.92"
 license = "MIT"
@@ -21,6 +21,9 @@ gtk4 = { version = "0.11.5", features = ["v4_18"] }
 gio = { version = "0.22", features = ["v2_80"] }
 gtk4-layer-shell = "0.8.1"
 libc = "0.2"
+wayland-client = "0.31"
+wayland-scanner = "0.31"
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }
 
 [build-dependencies]
 pkg-config = "0.3"
