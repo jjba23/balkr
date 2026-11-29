@@ -105,5 +105,35 @@ fn main() {
     // draw its default clock instead.
     assert!(guile.read(&directory.path().join("absent.scm")).is_err());
 
+    // Every constructor the language offers must have a factory, or a user can
+    // write a bar that draws nothing.  `calendar` and `scheme` used to be in
+    // this list without one; a new kind has to land in both places.
+    let language = std::fs::read_to_string(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("scheme/sill/config.scm"),
+    )
+    .expect("the settings language is readable");
+    let mut checked = 0;
+
+    for line in language.lines() {
+        let Some(rest) = line.trim().strip_prefix("(define-kind ") else {
+            continue;
+        };
+        let Some((name, tail)) = rest.split_once(' ') else {
+            continue;
+        };
+        let kind = tail.trim().trim_end_matches(')');
+        let kind = kind.trim_matches('"');
+
+        assert!(
+            sill::modules::supports(kind),
+            "the language offers ({name} ...) for kind \"{kind}\", which the factory does not build"
+        );
+
+        checked += 1;
+    }
+
+    assert!(checked >= 19, "only {checked} constructors were checked");
+    eprintln!("sill config: {checked} constructors match the factory");
+
     println!("sill config: ok");
 }

@@ -6,6 +6,17 @@ release under what was added, changed or verified.
 
 *[Unreleased]
 
+** v0.6.1 (2026-11-29)
+
+*** Fixed
+
+- The settings language no longer offers `(calendar ...)` or `(scheme ...)`.
+  Both were constructors without a factory -- `calendar` never existed in this
+  bar, and the Guile-defined `scheme` module died with WheLK -- so a
+  configuration could ask for a reading and get a "unknown kind" line.  Every
+  constructor now has a kind the factory builds, and the config test checks the
+  two lists against each other.
+
 ** v0.6.0 (2026-11-29)
 
 *** Added

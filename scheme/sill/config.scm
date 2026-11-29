@@ -74,7 +74,6 @@
 ;; reachable through `(module 'kind #:option value ...)'; the list grows with
 ;; the factory table, not with this file's imagination.
 (define-kind clock "clock")
-(define-kind calendar "calendar")
 (define-kind tasks "tasks")
 (define-kind window "window")
 (define-kind workspaces "workspaces")
@@ -95,7 +94,6 @@
 (define-kind mpris "mpris")
 (define-kind power-profile "power-profile")
 (define-kind wifi "wifi")
-(define-kind scheme "scheme")
 
 ;; One bar.  Every keyword has the same name and default the Rust type has, so
 ;; a field a settings file omits is the field `BarSettings::default` would have
