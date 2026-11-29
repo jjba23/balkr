@@ -20,7 +20,7 @@
 (define-public sill
   (package
     (name "sill")
-    (version "0.2.0")
+    (version "0.5.0")
     (source
      (local-file %source-dir
                  #:recursive? #t
@@ -41,6 +41,11 @@
          (replace 'install
            (lambda* (#:key outputs #:allow-other-keys)
              (let ((out (assoc-ref outputs "out")))
+               (install-file "target/release/sill"
+                             (string-append out "/bin"))
+               (copy-recursively "scheme/sill"
+                                 (string-append out
+                                                "/share/guile/site/3.0/sill"))
                (install-file "README.org"
                              (string-append out "/share/doc/sill"))
                (install-file "LICENSE"
@@ -51,7 +56,7 @@
       (cargo-inputs-from-lockfile "Cargo.lock")
       (list gtk gtk4-layer-shell wayland)))
     (home-page "https://github.com/jjba23/sill")
-    (synopsis "GTK4 Wayland bar surface")
+    (synopsis "GTK4 Wayland bar program")
     (description
      "Whelk-bar owns a GTK4 layer-shell bar's typed configuration, monitor
 placement, priority fold, auto-hide, keyboard path and module lifecycle.  Its

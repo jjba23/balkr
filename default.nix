@@ -14,7 +14,7 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "sill";
-  version = "0.3.0";
+  version = "0.5.0";
 
   src = lib.cleanSourceWith {
     src = ./.;
@@ -53,6 +53,9 @@ rustPlatform.buildRustPackage (finalAttrs: {
   installPhase = ''
     runHook preInstall
 
+    install -Dm755 target/release/sill $out/bin/sill
+    install -d $out/share/guile/site/3.0
+    cp -R scheme/sill $out/share/guile/site/3.0/sill
     install -Dm644 README.org $out/share/doc/sill/README.org
     install -Dm644 LICENSE $out/share/licenses/sill/LICENSE
 
@@ -60,7 +63,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
   '';
 
   meta = with lib; {
-    description = "A GTK4 Wayland bar surface, split out of WheLK";
+    description = "A GTK4 Wayland bar program, split out of WheLK";
     homepage = "https://github.com/jjba23/sill";
     license = licenses.mit;
     platforms = platforms.linux;

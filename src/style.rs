@@ -48,6 +48,50 @@ fn alpha_at_least(color: &str, floor: f32) -> String {
     }
 }
 
+/// The CSS id for a named surface.  Every character GTK might treat specially
+/// becomes a dash.
+pub fn widget_id(name: &str) -> String {
+    let source = if name.is_empty() { "surface" } else { name };
+    let mut id = String::from("sill-");
+
+    for character in source.chars() {
+        id.push(
+            if character.is_ascii_alphanumeric() || character == '-' || character == '_' {
+                character
+            } else {
+                '-'
+            },
+        );
+    }
+
+    id
+}
+
+/// The CSS ids for a whole configuration, in bar order.
+///
+/// A bar's name is its identity in logs, but CSS ids have to be unique: two
+/// bars with the same name would otherwise share one rule set and the second
+/// one's material would paint both.  The first `main` keeps `sill-main`; a
+/// second one gets `sill-main-2`.
+pub fn unique_widget_ids(bars: &[BarSettings]) -> Vec<String> {
+    let mut ids: Vec<String> = Vec::with_capacity(bars.len());
+
+    for bar in bars {
+        let base = widget_id(&bar.name);
+        let mut id = base.clone();
+        let mut suffix = 2;
+
+        while ids.contains(&id) {
+            id = format!("{base}-{suffix}");
+            suffix += 1;
+        }
+
+        ids.push(id);
+    }
+
+    ids
+}
+
 /// The horizontal padding inside one bar module, from the bar's `spacing`.
 pub fn module_padding(spacing: i32) -> i32 {
     (spacing / 2).clamp(2, 12)

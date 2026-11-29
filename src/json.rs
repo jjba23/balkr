@@ -3,13 +3,15 @@
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
-//! A small JSON reader, ported from `util/json.c`.
+//! A small JSON reader and writer, ported from `util/json.c`.
 //!
-//! niri's IPC answers (`niri msg -j workspaces`) are JSON, and the shell has no
-//! JSON library to lean on: adding one for three fields would be a dependency
-//! the build does not otherwise need.  This reader is deliberately small -- the
-//! subset an IPC answer uses -- and owns its tree: a [`Json`] value contains its
-//! children, and lookups return references into it.
+//! niri's IPC answers (`niri msg -j workspaces`) are JSON, and the control bus
+//! speaks one JSON object per line; the shell has no JSON library to lean on:
+//! adding one for a handful of fields would be a dependency the build does not
+//! otherwise need.  This reader is deliberately small -- the subset an IPC
+//! answer uses -- and owns its tree: a [`Json`] value contains its children, and
+//! lookups return references into it.  [`Json::encode`] is the other direction,
+//! because a request has to be written before it can be answered.
 
 use std::fmt;
 
@@ -136,6 +138,107 @@ impl Json {
     pub fn get_number(&self, key: &str, fallback: f64) -> f64 {
         self.get(key).and_then(Json::as_f64).unwrap_or(fallback)
     }
+
+    /// The value at `key` as an integer, or `None` for a missing key, a
+    /// fractional number or a non-number.  A document that says `1.0` means one
+    /// as surely as one that says `1`, because a JSON writer is free to spell a
+    /// whole number either way.
+    pub fn get_integer(&self, key: &str) -> Option<i64> {
+        match self.get(key) {
+            Some(Self::Number(value)) if value.is_finite() && value.fract() == 0.0 => {
+                Some(*value as i64)
+            }
+            _ => None,
+        }
+    }
+
+    /// This value as compact JSON, with no newline: one bus frame's payload.
+    pub fn encode(&self) -> String {
+        let mut out = String::new();
+
+        self.write(&mut out);
+
+        out
+    }
+
+    fn write(&self, out: &mut String) {
+        match self {
+            Self::Null => out.push_str("null"),
+            Self::Bool(true) => out.push_str("true"),
+            Self::Bool(false) => out.push_str("false"),
+            Self::Number(value) => write_number(*value, out),
+            Self::String(value) => write_string(value, out),
+            Self::Array(values) => {
+                out.push('[');
+
+                for (index, value) in values.iter().enumerate() {
+                    if index > 0 {
+                        out.push(',');
+                    }
+
+                    value.write(out);
+                }
+
+                out.push(']');
+            }
+            Self::Object(entries) => {
+                out.push('{');
+
+                for (index, (key, value)) in entries.iter().enumerate() {
+                    if index > 0 {
+                        out.push(',');
+                    }
+
+                    write_string(key, out);
+                    out.push(':');
+                    value.write(out);
+                }
+
+                out.push('}');
+            }
+        }
+    }
+}
+
+/// A number without a fraction is written as one: a request id of `7.0` would
+/// be an answer the shell cannot match against `7` in a strict reader.  JSON has
+/// no NaN or infinity, so a value the reader could not have produced is written
+/// as `null` rather than as a token no parser accepts.
+fn write_number(value: f64, out: &mut String) {
+    if !value.is_finite() {
+        out.push_str("null");
+
+        return;
+    }
+
+    // 2^53 is the last whole number an f64 holds exactly.
+    if value.fract() == 0.0 && value.abs() <= 9_007_199_254_740_992.0 {
+        out.push_str(&format!("{}", value as i64));
+    } else {
+        out.push_str(&format!("{value}"));
+    }
+}
+
+fn write_string(value: &str, out: &mut String) {
+    out.push('"');
+
+    for character in value.chars() {
+        match character {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            '\u{0008}' => out.push_str("\\b"),
+            '\u{000c}' => out.push_str("\\f"),
+            control if control < ' ' => {
+                out.push_str(&format!("\\u{:04x}", control as u32));
+            }
+            other => out.push(other),
+        }
+    }
+
+    out.push('"');
 }
 
 struct Parser<'a> {

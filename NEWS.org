@@ -1,0 +1,41 @@
+#+title: Changelog and News 📰
+#+options: toc:nil
+
+All notable changes to sill. Changes are listed per release, and within each
+release under what was added, changed or verified.
+
+*[Unreleased]
+
+** v0.5.0 (2026-11-29)
+
+*** Added
+
+- *Sill reads its own Scheme configuration.*  The bar no longer needs a shell to
+  evaluate settings for it: `sill --config PATH` evaluates a Scheme file with
+  libguile and draws what it says.  The default is
+  =$XDG_CONFIG_HOME/sill/settings.scm=, the language is =(sill config)=, and a
+  file that says nothing draws one clock.  A save is picked up by a file watch,
+  so a session-started bar is configured like any other program.
+- The language: =(sill! #:bars (list (bar ...)))=, a =bar= record whose keywords
+  match =BarSettings=, and a constructor for every module kind this build
+  draws.  Options a kind adds travel through untyped, so a new module option
+  needs no change here.
+- =SILL_SCHEME_DIR=, and =share/guile/site/3.0/sill= installed beside the
+  binary, for a build that is not installed.
+
+*** Changed
+
+- A snapshot handed to =--settings= still wins over =--config=: a shell that
+  manages the desktop evaluated the same file and applied the user's GUI
+  overrides to it.  Without a snapshot the bar is configured only by its own
+  Scheme.
+- The settings file is read as source and evaluated rather than handed to
+  Scheme's `load`: `load` caches compiled copies per path and can serve a
+  same-second save stale.
+
+*** Verified
+
+- The full suite, including a new =config= test binary that reads a two-bar
+  configuration, checks every decoded field, and asserts that a broken file is
+  an error, an unknown keyword is ignored, and a missing file is reported.
+- A headless =sill --print-css --config ...= run against the language.

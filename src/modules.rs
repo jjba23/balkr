@@ -7,23 +7,39 @@
 //!
 //! A host may still supply every widget through [`crate::surface::BarHost`].
 //! This table is the other half: the readings that are about the bar's own
-//! session (the global menu, windows, workspaces and the clock) live here, so a
-//! standalone bar gets a useful row without depending on WheLK.  A host that
-//! wants WheLK's extra modules builds those itself and falls back to this table
-//! for the kinds it does not own.
+//! session (the global menu, windows, workspaces and the clock) and the ones
+//! that read the machine (processor, memory, audio, backlight, battery, power
+//! profile, inhibitors, Caps Lock, Wi-Fi, Bluetooth, the keyboard layout, the
+//! media player and the tray) live here, so a standalone bar gets a useful row
+//! without depending on WheLK.  A host that wants its own extra modules builds
+//! those itself and falls back to this table for the kinds it does not own.
 
 use std::rc::Rc;
 
 use gtk4 as gtk;
 
 use crate::appmenu;
+use crate::audiobar;
+use crate::backlightbar;
 use crate::bar::{BarSettings, ModuleSpec};
+use crate::batterybar;
+use crate::bluetoothbar;
 use crate::clockbar;
+use crate::cpubar;
+use crate::custombar;
 use crate::globalmenu;
+use crate::inhibitbar;
+use crate::keyboardbar;
+use crate::languagebar;
+use crate::memorybar;
 use crate::menuapps::MenuSources;
+use crate::mprisbar;
+use crate::powerprofilebar;
 use crate::session::Session;
 use crate::surface::BarHost;
 use crate::taskbar;
+use crate::traybar;
+use crate::wifibar;
 use crate::windowbar;
 use crate::workspacebar;
 
@@ -56,10 +72,25 @@ pub type ModuleFactory = fn(&ModuleSpec, &ModuleContext) -> Option<gtk::Box>;
 /// The kinds this crate owns.  A host's own table is consulted first and this
 /// one second, so a host can override any kind it wants.
 const FACTORIES: &[(&str, ModuleFactory)] = &[
+    ("audio", audiobar::module),
+    ("backlight", backlightbar::module),
+    ("battery", batterybar::module),
+    ("bluetooth", bluetoothbar::module),
     ("clock", clockbar::module),
+    ("cpu", cpubar::module),
+    ("custom", custombar::module),
+    ("inhibit", inhibitbar::module),
+    ("keyboard", keyboardbar::module),
+    ("language", languagebar::module),
+    ("media-controls", mprisbar::controls_module),
+    ("memory", memorybar::module),
     ("menu", globalmenu::module),
+    ("mpris", mprisbar::module),
+    ("power-profile", powerprofilebar::module),
     ("start", appmenu::module),
     ("tasks", taskbar::module),
+    ("tray", traybar::module),
+    ("wifi", wifibar::module),
     ("window", windowbar::module),
     ("workspaces", workspacebar::module),
 ];

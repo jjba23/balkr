@@ -5,7 +5,7 @@
 
 [package]
 name = "sill"
-version = "0.3.0"
+version = "0.5.0"
 edition = "2024"
 rust-version = "1.92"
 license = "MIT"
@@ -15,6 +15,10 @@ publish = false
 [lib]
 name = "sill"
 path = "src/lib.rs"
+
+[[bin]]
+name = "sill"
+path = "src/main.rs"
 
 [dependencies]
 gtk4 = { version = "0.11.5", features = ["v4_18"] }
@@ -30,3 +34,10 @@ pkg-config = "0.3"
 
 [dev-dependencies]
 tempfile = "3"
+
+# Guile is global and thread-affine, so this test binary has its own main
+# instead of libtest's worker threads.
+[[test]]
+name = "config"
+path = "tests/config.rs"
+harness = false
