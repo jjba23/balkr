@@ -99,9 +99,9 @@ language, in one binary, with no shell behind it.*
   closes windows; Niri's active window and workspace are preserved.
 
 ** Readings about your machine
-- Processor, memory, audio, backlight, battery, power profile, idle
-  inhibitors, Caps Lock, Wi-Fi, Bluetooth, keyboard layout, media player and
-  tray — see [[*Built-in modules][Built-in modules]] for the full table.
+- Processor, memory, disk, temperature, audio, backlight, battery, power
+  profile, idle inhibitors, Caps Lock, Wi-Fi, Bluetooth, keyboard layout,
+  media player and tray — see [[*Built-in modules][Built-in modules]] for the full table.
 
 ** As a library
 - A host implements =BarHost= (or reuses =StandardHost=), supplies modules and
@@ -446,6 +446,8 @@ the battery, ={ssid}= to Wi-Fi, ={title}= to the player.
 | =clock=            | ={time}= ={date}= ={calendar}= (a month laid out in the tooltip)              |
 | =cpu=              | ={usage}=                                                                   |
 | =memory=           | ={percentage}= ={used}= ={total}= ={avail}= ={swap-used}= ={swap-total}=      |
+| =disk=             | ={percentage}= ={used}= ={total}= ={free}= ={available}=                     |
+| =temperature=      | ={temperature}= ={sensor}=                                                   |
 | =audio=            | ={volume}=                                                                  |
 | =backlight=        | ={percent}=                                                                 |
 | =battery=          | ={capacity}= ={state}= ={device}= ={time}= ={power}= ={health}= ={detail}=   |
@@ -472,6 +474,8 @@ the battery, ={ssid}= to Wi-Fi, ={title}= to the player.
 | =inhibit=           | =#:show-off?= — draw the module even when no inhibitor is held               |
 | =language=          | =#:codes= (short layout codes instead of full names)                         |
 | =custom=            | =#:exec= (the command) and =#:max-length=                                     |
+| =disk=              | =#:path= (the mount point to read, default ="/"=)                              |
+| =temperature=       | =#:sensor= (a hwmon chip name or thermal zone type), =#:critical= (the degrees that turn it red, default 90) |
 | =mpris=             | =#:player= (which player to follow), =#:max-length=, =#:art-size=             |
 | =media-controls=    | =#:player= (which player its three buttons control)                           |
 | =tray=              | =#:max-items= (then a chevron), =#:hide=, =#:spacing=                         |
@@ -534,6 +538,8 @@ remember a preference.
 | =clock=          | the time and its calendar tooltip                              |
 | =cpu=            | the processor's busy share, from =/proc/stat=                  |
 | =memory=         | used and available memory and swap, from =/proc/meminfo=       |
+| =disk=           | one mount point's used share, from =statvfs=                    |
+| =temperature=    | the hottest (or named) hwmon/thermal sensor, in °C              |
 | =audio=          | the default sink's volume and mute state (wpctl, then pactl)   |
 | =backlight=      | the panel brightness, from =sysfs=                             |
 | =battery=        | the pack's capacity, state, time, draw and health              |
@@ -604,7 +610,8 @@ screen, or a Rust engine you can embed in your own shell.
 |-------------------------------+----------------------+-------------------------------------------------------------|
 | =battery=, =upower=            | =battery=            | reads =/sys= directly (no UPower daemon); =#:device= picks a pack |
 | =cpu=, =memory=, =backlight=   | =cpu=, =memory=, =backlight= | same readings, =#:format= and placeholders          |
-| =disk=, =temperature=          | —                    | no module yet; a =custom= command can stand in               |
+| =disk=                        | =disk=               | one mount point; =#:path= selects it                          |
+| =temperature=                 | =temperature=        | hwmon chips, then thermal zones; =#:sensor= picks one         |
 | =network=                      | =wifi=               | Wi-Fi state, SSID and signal; no ethernet or traffic rates   |
 | =bluetooth=                    | =bluetooth=          | adapter power and connected count                            |
 | =pulseaudio=, =wireplumber=    | =audio=              | =wpctl= then =pactl=; volume and mute                          |
@@ -626,9 +633,8 @@ screen, or a Rust engine you can embed in your own shell.
 
 ** What Waybar has that Bálkr does not
 
-- *Sensors Bálkr has not written yet*: =disk=, =temperature=, UPower, GPS,
-  WWAN, JACK, sndio, Cava, MPD, privacy, gamemode, systemd failed units,
-  =image=, =cffi=.
+- *Sensors Bálkr has not written yet*: UPower, GPS, WWAN, JACK, sndio, Cava,
+  MPD, privacy, gamemode, systemd failed units, =image=, =cffi=.
 - *Layout, mode and language for more compositors.*  Waybar has binding-mode
   readings for sway, Hyprland, River and Mango, layout readings for River and
   Mango, and keyboard languages for sway, Hyprland, niri and Mango.  Bálkr has

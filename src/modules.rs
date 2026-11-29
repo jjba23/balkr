@@ -8,9 +8,10 @@
 //! A host may still supply every widget through [`crate::surface::BarHost`].
 //! This table is the other half: the readings that are about the bar's own
 //! session (the global menu, windows, workspaces and the clock) and the ones
-//! that read the machine (processor, memory, audio, backlight, battery, power
-//! profile, inhibitors, Caps Lock, Wi-Fi, Bluetooth, the keyboard layout, the
-//! media player and the tray) live here, so a standalone bar gets a useful row
+//! that read the machine (processor, memory, disk, temperature, audio,
+//! backlight, battery, power profile, inhibitors, Caps Lock, Wi-Fi, Bluetooth,
+//! the keyboard layout, the media player and the tray) live here, so a
+//! standalone bar gets a useful row
 //! without a shell behind it.  A host that wants its own extra modules builds
 //! those itself and falls back to this table for the kinds it does not own.
 
@@ -27,6 +28,7 @@ use crate::bluetoothbar;
 use crate::clockbar;
 use crate::cpubar;
 use crate::custombar;
+use crate::diskbar;
 use crate::globalmenu;
 use crate::inhibitbar;
 use crate::keyboardbar;
@@ -38,6 +40,7 @@ use crate::powerprofilebar;
 use crate::session::Session;
 use crate::surface::BarHost;
 use crate::taskbar;
+use crate::temperaturebar;
 use crate::traybar;
 use crate::wifibar;
 use crate::windowbar;
@@ -79,6 +82,7 @@ const FACTORIES: &[(&str, ModuleFactory)] = &[
     ("clock", clockbar::module),
     ("cpu", cpubar::module),
     ("custom", custombar::module),
+    ("disk", diskbar::module),
     ("inhibit", inhibitbar::module),
     ("keyboard", keyboardbar::module),
     ("language", languagebar::module),
@@ -89,6 +93,7 @@ const FACTORIES: &[(&str, ModuleFactory)] = &[
     ("power-profile", powerprofilebar::module),
     ("start", appmenu::module),
     ("tasks", taskbar::module),
+    ("temperature", temperaturebar::module),
     ("tray", traybar::module),
     ("wifi", wifibar::module),
     ("window", windowbar::module),

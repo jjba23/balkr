@@ -4,7 +4,26 @@
 All notable changes to balkr. Changes are listed per release, and within each
 release under what was added, changed or verified.
 
-* [Unreleased]
+* Releases
+
+** [Unreleased]
+
+*** Added
+
+- *Two readings the Waybar comparison named as gaps.*  =disk= draws the used
+  share of a mount point (=#:path=, default ="/"=) from =statvfs=, with
+  ={percentage}=, ={used}=, ={total}=, ={free}= and ={available}= to format;
+  =temperature= draws the hottest sensor it can find, reading hwmon chips first
+  and thermal zones second, with =#:sensor= to name one and =#:critical= to
+  mark the reading above a degree count.  Both have a constructor in
+  =(balkr config)=, a factory entry, placeholder documentation and tests
+  against sysfs-shaped fixtures.
+
+*** Changed
+
+- The README's module, placeholder and option tables, and its Waybar
+  comparison, now list both readings; the "not written yet" list names what
+  still is missing instead of these two.
 
 ** v0.7.2 (2026-11-29)
 

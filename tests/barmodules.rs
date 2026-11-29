@@ -5,8 +5,9 @@
 
 //! These are the module readings that do not need a display: the clock's
 //! calendar, the window/custom truncation rules, the wpctl and pactl answers,
-//! sysfs CPU/memory/backlight/battery/Caps Lock fixtures, niri's layout listing,
-//! and the nmcli/bluetoothctl/power-profile line formats.
+//! sysfs CPU/memory/backlight/battery/Caps Lock/disk/temperature fixtures,
+//! niri's layout listing, and the nmcli/bluetoothctl/power-profile line
+//! formats.
 
 use std::fs;
 use std::path::Path;
@@ -18,11 +19,13 @@ use balkr::bluetoothbar;
 use balkr::clockbar;
 use balkr::cpubar;
 use balkr::custombar;
+use balkr::diskbar;
 use balkr::keyboardbar;
 use balkr::languagebar;
 use balkr::memorybar;
 use balkr::powerprofilebar;
 use balkr::session::Session;
+use balkr::temperaturebar;
 use balkr::wifibar;
 use balkr::windowbar;
 use gtk4::glib;
@@ -770,4 +773,95 @@ fn a_desktop_with_no_pack_has_no_power_card() {
     battery_pack(&supply, "AC", "Mains", "100", "Not charging", "1");
 
     assert!(batterybar::card_at(&supply, None).is_none());
+}
+
+#[test]
+fn disk_reads_a_mount_point_and_rounds_the_percentage() {
+    let directory = tempfile::tempdir().expect("temporary mount point");
+    let usage = diskbar::usage_at(directory.path()).expect("statvfs on a temporary directory");
+
+    assert!(usage.total_kb > 0);
+    assert!(usage.used_kb() <= usage.total_kb);
+    assert!((0..=100).contains(&usage.percentage()));
+    // The reserved blocks are free but not available to us.
+    assert!(usage.available_kb <= usage.free_kb);
+
+    let half = diskbar::Usage {
+        total_kb: 1000,
+        free_kb: 400,
+        available_kb: 300,
+    };
+
+    assert_eq!(half.used_kb(), 600);
+    assert_eq!(half.percentage(), 60);
+    assert_eq!(diskbar::Usage::default().percentage(), 0);
+    assert!(diskbar::usage_at(&directory.path().join("missing")).is_none());
+}
+
+fn hwmon_fixture(chips: &[(&str, &str)]) -> TempDir {
+    let root = tempfile::tempdir().expect("temporary hwmon root");
+
+    for (index, (name, millidegrees)) in chips.iter().enumerate() {
+        let chip = root.path().join(format!("hwmon{index}"));
+
+        fs::create_dir_all(&chip).expect("hwmon fixture directory");
+        fs::write(chip.join("name"), format!("{name}\n")).expect("chip name fixture");
+        fs::write(chip.join("temp1_input"), format!("{millidegrees}\n"))
+            .expect("temperature fixture");
+    }
+
+    root
+}
+
+#[test]
+fn temperature_picks_the_hottest_chip_or_the_named_one() {
+    let hwmon = hwmon_fixture(&[("acpitz", "42000"), ("coretemp", "61000")]);
+    let thermal = tempfile::tempdir().expect("empty thermal root");
+    let hottest =
+        temperaturebar::reading_at(hwmon.path(), thermal.path(), None).expect("a reading");
+
+    assert_eq!(hottest.sensor, "coretemp");
+    assert_eq!(hottest.celsius(), 61);
+
+    let acpi = temperaturebar::reading_at(hwmon.path(), thermal.path(), Some("acpitz"))
+        .expect("the named chip");
+
+    assert_eq!(acpi.millidegrees, 42_000);
+    assert_eq!(acpi.celsius(), 42);
+
+    // A substring finds the chip whose name carries a suffix.
+    let suffixed = hwmon_fixture(&[("coretemp-isa-0000", "55000")]);
+    let found = temperaturebar::reading_at(suffixed.path(), thermal.path(), Some("coretemp"))
+        .expect("a chip named by prefix");
+
+    assert_eq!(found.celsius(), 55);
+
+    // A sensor this machine does not have is not another sensor's number.
+    assert!(temperaturebar::reading_at(hwmon.path(), thermal.path(), Some("nvme")).is_none());
+    assert!(
+        temperaturebar::reading_at(&hwmon.path().join("missing"), thermal.path(), None).is_none()
+    );
+}
+
+#[test]
+fn temperature_falls_back_to_the_thermal_zones() {
+    let hwmon = tempfile::tempdir().expect("empty hwmon root");
+    let thermal = tempfile::tempdir().expect("temporary thermal root");
+    let zone = thermal.path().join("thermal_zone0");
+
+    fs::create_dir_all(&zone).expect("thermal fixture directory");
+    fs::write(zone.join("type"), "x86_pkg_temp\n").expect("zone type fixture");
+    fs::write(zone.join("temp"), "47500\n").expect("zone temperature fixture");
+
+    let reading = temperaturebar::reading_at(hwmon.path(), thermal.path(), None).expect("a zone");
+
+    assert_eq!(reading.sensor, "x86_pkg_temp");
+    assert_eq!(reading.celsius(), 48);
+
+    // Millidegrees are signed and round away from zero.
+    assert_eq!(temperaturebar::parse_millidegrees(" -5000\n"), Some(-5_000));
+    assert_eq!(temperaturebar::celsius(-5_000), -5);
+    assert_eq!(temperaturebar::celsius(45_500), 46);
+    assert!(temperaturebar::parse_millidegrees("warm").is_none());
+    assert!(temperaturebar::parse_millidegrees("").is_none());
 }

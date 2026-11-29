@@ -32,9 +32,9 @@
             module
             action
             clock calendar tasks window workspaces menu start tray
-            audio backlight battery bluetooth cpu custom inhibit keyboard
-            language media-controls memory mpris power-profile wifi
-            scheme))
+            audio backlight battery bluetooth cpu custom disk inhibit keyboard
+            language media-controls memory mpris power-profile temperature
+            wifi scheme))
 
 ;; The bars this configuration describes.  A settings file that says nothing
 ;; gets one bar with a clock, which is what `balkr' draws before it is told
@@ -86,6 +86,7 @@
 (define-kind bluetooth "bluetooth")
 (define-kind cpu "cpu")
 (define-kind custom "custom")
+(define-kind disk "disk")
 (define-kind inhibit "inhibit")
 (define-kind keyboard "keyboard")
 (define-kind language "language")
@@ -93,6 +94,7 @@
 (define-kind memory "memory")
 (define-kind mpris "mpris")
 (define-kind power-profile "power-profile")
+(define-kind temperature "temperature")
 (define-kind wifi "wifi")
 
 ;; One bar.  Every keyword has the same name and default the Rust type has, so
