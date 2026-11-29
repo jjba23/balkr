@@ -124,7 +124,8 @@ copy_tree() {
 rustup_toolchain() {
   export RUSTUP_HOME=/opt/rustup CARGO_HOME=/opt/cargo
   curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs |
-    sh -s -- -y --profile minimal --default-toolchain "$MSRV" --no-modify-path
+    env RUSTUP_INIT_SKIP_PATH_CHECK=yes sh -s -- -y --profile minimal \
+      --default-toolchain "$MSRV" --no-modify-path
   export PATH="/opt/cargo/bin:$PATH"
   # makepkg runs as an unprivileged user, and cargo writes its registry cache
   # under CARGO_HOME: both directories have to be writable, not just readable.
