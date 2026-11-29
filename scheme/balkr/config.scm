@@ -1,4 +1,4 @@
-;; sill -- a bar surface for GTK4 Wayland shells
+;; balkr -- a bar surface for GTK4 Wayland shells
 ;;
 ;; SPDX-License-Identifier: MIT
 ;; Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -9,9 +9,9 @@
 ;; evaluate one for it.  A settings file is Scheme that imports this module and
 ;; says what the bars are:
 ;;
-;;   (use-modules (sill config))
+;;   (use-modules (balkr config))
 ;;
-;;   (sill!
+;;   (balkr!
 ;;    #:bars
 ;;    (list (bar #:name 'main
 ;;               #:edge 'top
@@ -25,9 +25,9 @@
 ;; module is the whole contract: no field is added in Rust that a settings file
 ;; cannot name, and an option this page does not know still reaches the module
 ;; that owns it.
-(define-module (sill config)
-  #:export (sill!
-            sill-bars->alists
+(define-module (balkr config)
+  #:export (balkr!
+            balkr-bars->alists
             bar
             module
             action
@@ -37,7 +37,7 @@
             scheme))
 
 ;; The bars this configuration describes.  A settings file that says nothing
-;; gets one bar with a clock, which is what `sill' draws before it is told
+;; gets one bar with a clock, which is what `balkr' draws before it is told
 ;; anything else.
 (define *bars* #f)
 
@@ -62,7 +62,7 @@
   (list (cons 'kind (if (symbol? kind) (symbol->string kind) kind))
         (cons 'options (options->alist options))))
 
-;; A document's entry in a bar's context menu, from `(sill actions ...)`.
+;; A document's entry in a bar's context menu, from `(balkr actions ...)`.
 ;; The Rust side runs the command it names.
 (define* (action label #:key (command #f))
   (list (cons 'label label) (cons 'command (or command ""))))
@@ -181,12 +181,12 @@
         (cons 'overflow-expanded? overflow-expanded?)))
 
 ;; The entry point: the bars this configuration asks for.
-(define* (sill!
+(define* (balkr!
           #:key (bars (list (bar #:right (list (clock)))))
           #:allow-other-keys)
   (set! *bars* bars)
   *bars*)
 
 ;; What the Rust reader asks for.
-(define (sill-bars->alists)
+(define (balkr-bars->alists)
   (or *bars* (list (bar #:right (list (clock))))))

@@ -1,4 +1,4 @@
-// sill -- a bar surface for GTK4 Wayland shells
+// balkr -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -113,7 +113,7 @@ pub fn kinds() -> impl Iterator<Item = &'static str> {
 pub fn build(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> {
     let Some(factory) = factory(&module.kind) else {
         eprintln!(
-            "sill: module: unknown kind '{}': it is left out of the bar",
+            "balkr: module: unknown kind '{}': it is left out of the bar",
             module.kind
         );
 

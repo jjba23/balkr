@@ -1,4 +1,4 @@
-;; sill -- a bar surface for GTK4 Wayland shells
+;; balkr -- a bar surface for GTK4 Wayland shells
 ;;
 ;; SPDX-License-Identifier: MIT
 ;; Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -17,10 +17,10 @@
 (define %source-dir
   (dirname (current-filename)))
 
-(define-public sill
+(define-public balkr
   (package
-    (name "sill")
-    (version "0.6.1")
+    (name "balkr")
+    (version "0.7.0")
     (source
      (local-file %source-dir
                  #:recursive? #t
@@ -41,28 +41,30 @@
          (replace 'install
            (lambda* (#:key outputs #:allow-other-keys)
              (let ((out (assoc-ref outputs "out")))
-               (install-file "target/release/sill"
+               (install-file "target/release/balkr"
                              (string-append out "/bin"))
-               (copy-recursively "scheme/sill"
+               (copy-recursively "scheme/balkr"
                                  (string-append out
-                                                "/share/guile/site/3.0/sill"))
+                                                "/share/guile/site/3.0/balkr"))
                (install-file "README.org"
-                             (string-append out "/share/doc/sill"))
+                             (string-append out "/share/doc/balkr"))
                (install-file "LICENSE"
-                             (string-append out "/share/licenses/sill"))))))))
+                             (string-append out "/share/licenses/balkr"))))))))
     (native-inputs (list pkg-config))
     (inputs
      (append
       (cargo-inputs-from-lockfile "Cargo.lock")
       (list gtk gtk4-layer-shell wayland)))
-    (home-page "https://github.com/jjba23/sill")
+    (home-page "https://github.com/jjba23/balkr")
     (synopsis "GTK4 Wayland bar program")
     (description
-     "Whelk-bar owns a GTK4 layer-shell bar's typed configuration, monitor
-placement, priority fold, auto-hide, keyboard path and module lifecycle.  Its
-built-in modules cover the global menu, window and workspace tracking, the
-taskbar and the clock, including LabWC through wlr-foreign-toplevel-management.
-A host may add its own modules, stylesheet and overflow state.")
+     "Balkr is a GTK4 layer-shell bar program for Wayland, and the library behind
+it.  It reads its own Scheme configuration, owns a bar's typed settings, monitor
+placement, priority fold, auto-hide, keyboard path and module lifecycle, and
+ships the global-menu corpus it uses.  Its built-in modules cover the global
+menu, window and workspace tracking, the taskbar and the clock, including LabWC
+through wlr-foreign-toplevel-management.  A host may add its own modules,
+stylesheet and overflow state.")
     (license license:expat)))
 
-sill
+balkr

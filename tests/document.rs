@@ -1,4 +1,4 @@
-// sill -- a bar surface for GTK4 Wayland shells
+// balkr -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -10,8 +10,8 @@
 
 use std::fs;
 
-use sill::bar::{Edge, Layer, SchemeValue, When};
-use sill::document::{self, VERSION};
+use balkr::bar::{Edge, Layer, SchemeValue, When};
+use balkr::document::{self, VERSION};
 
 /// One bar, spelled the way the shell's writer spells it.
 fn snapshot(bars: &str) -> String {
@@ -25,7 +25,7 @@ fn snapshot(bars: &str) -> String {
 
 const MAIN: &str = r##"{
     "name": "main", "widget_id": "whelk-main",
-    "host_css": "window#whelk-main .sill { color: #f4f4f6; }",
+    "host_css": "window#whelk-main .balkr { color: #f4f4f6; }",
     "theme": null,
     "edge": "bottom", "layer": "overlay", "monitor": "DP-1", "monitors": ["DP-1"],
     "when": "multi",
@@ -61,7 +61,7 @@ fn a_bar_decodes_into_the_engine_settings_and_the_hosts_half() {
     let bar = &document.bars[0];
 
     assert_eq!(bar.widget_id, "whelk-main");
-    assert_eq!(bar.host_css, "window#whelk-main .sill { color: #f4f4f6; }");
+    assert_eq!(bar.host_css, "window#whelk-main .balkr { color: #f4f4f6; }");
 
     let settings = &bar.settings;
 
@@ -136,7 +136,7 @@ fn a_snapshot_without_a_version_is_refused() {
 fn a_missing_key_takes_the_engines_default() {
     let document = document::decode(&snapshot(r#"{"name": "main"}"#)).expect("a usable snapshot");
     let settings = &document.bars[0].settings;
-    let default = sill::bar::BarSettings::default();
+    let default = balkr::bar::BarSettings::default();
 
     assert_eq!(settings.name, "main");
     assert_eq!(settings.edge, default.edge);
@@ -147,7 +147,7 @@ fn a_missing_key_takes_the_engines_default() {
     assert!(settings.left.is_empty());
     assert!(settings.right.is_empty());
     // A bar with no `widget_id` still gets a usable CSS id and no sheet.
-    assert_eq!(document.bars[0].widget_id, "sill-main");
+    assert_eq!(document.bars[0].widget_id, "balkr-main");
     assert_eq!(document.bars[0].host_css, "");
 }
 

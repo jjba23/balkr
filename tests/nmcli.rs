@@ -1,4 +1,4 @@
-// sill -- a bar surface for GTK4 Wayland shells
+// balkr -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -7,7 +7,7 @@
 // are the two halves of that: reading nmcli's terse answers, and the editor
 // script that carries the key on standard input.
 
-use sill::nmcli;
+use balkr::nmcli;
 
 #[test]
 fn split_plain() {

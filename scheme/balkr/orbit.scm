@@ -15,7 +15,7 @@
 
 ;;; Code:
 
-(define-module (sill orbit)
+(define-module (balkr orbit)
   #:export (orbit-apps))
 
 (define orbit-apps

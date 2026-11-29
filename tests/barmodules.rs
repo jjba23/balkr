@@ -1,4 +1,4 @@
-// sill -- a bar surface for GTK4 Wayland shells
+// balkr -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -11,21 +11,21 @@
 use std::fs;
 use std::path::Path;
 
+use balkr::audiobar;
+use balkr::backlightbar;
+use balkr::batterybar;
+use balkr::bluetoothbar;
+use balkr::clockbar;
+use balkr::cpubar;
+use balkr::custombar;
+use balkr::keyboardbar;
+use balkr::languagebar;
+use balkr::memorybar;
+use balkr::powerprofilebar;
+use balkr::session::Session;
+use balkr::wifibar;
+use balkr::windowbar;
 use gtk4::glib;
-use sill::audiobar;
-use sill::backlightbar;
-use sill::batterybar;
-use sill::bluetoothbar;
-use sill::clockbar;
-use sill::cpubar;
-use sill::custombar;
-use sill::keyboardbar;
-use sill::languagebar;
-use sill::memorybar;
-use sill::powerprofilebar;
-use sill::session::Session;
-use sill::wifibar;
-use sill::windowbar;
 use tempfile::TempDir;
 
 #[test]
@@ -398,7 +398,7 @@ fn memory_uses_available_memory_and_rounds_the_percentage() {
     assert_eq!(info.used_kb(), 4_096_000);
     assert_eq!(info.swap_used_kb(), 1_024_000);
     assert_eq!(info.percentage(), 50);
-    assert_eq!(sill::format::str_gib(info.used_kb()), "3.9 GiB");
+    assert_eq!(balkr::format::str_gib(info.used_kb()), "3.9 GiB");
     assert!(memorybar::parse("MemFree: 4096 kB\n").is_none());
 }
 

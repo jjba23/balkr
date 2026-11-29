@@ -1,9 +1,9 @@
-// sill -- a bar surface for GTK4 Wayland shells
+// balkr -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
-use sill::json::Json;
+use balkr::json::Json;
 
 /* The shapes below are the ones niri actually answers with:
  *   niri msg -j focused-window  -> {"id":3,"title":"...","app_id":"..."}

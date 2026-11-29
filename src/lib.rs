@@ -1,4 +1,4 @@
-// sill -- a bar surface for GTK4 Wayland shells
+// balkr -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -8,7 +8,7 @@
 //! A host describes bars as typed [`bar::BarSettings`], supplies one widget per
 //! configured module and a stylesheet, and gets a presented layer-shell bar
 //! back.  The project owns placement, folding, auto-hide, the module host and
-//! the keyboard/accessibility path.  The =sill= program on top of it is a
+//! the keyboard/accessibility path.  The =balkr= program on top of it is a
 //! complete bar: it reads its own Scheme configuration and its own menu corpus
 //! with libguile, spawns the programs a click asks for (see [`actions`]), and
 //! keeps the overflow shelf's state itself (see [`state`]).  No shell process

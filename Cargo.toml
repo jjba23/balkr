@@ -1,11 +1,11 @@
-# sill -- a bar surface for GTK4 Wayland shells
+# balkr -- a bar surface for GTK4 Wayland shells
 #
 # SPDX-License-Identifier: MIT
 # Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
 [package]
-name = "sill"
-version = "0.6.1"
+name = "balkr"
+version = "0.7.0"
 edition = "2024"
 rust-version = "1.92"
 license = "MIT"
@@ -13,11 +13,11 @@ description = "A bar surface for GTK4 Wayland shells, split out of WheLK"
 publish = false
 
 [lib]
-name = "sill"
+name = "balkr"
 path = "src/lib.rs"
 
 [[bin]]
-name = "sill"
+name = "balkr"
 path = "src/main.rs"
 
 [dependencies]

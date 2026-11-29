@@ -1,9 +1,9 @@
-// sill -- a bar surface for GTK4 Wayland shells
+// balkr -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
-use sill::tray;
+use balkr::tray;
 
 #[test]
 fn watcher_entries_become_a_service_and_path() {

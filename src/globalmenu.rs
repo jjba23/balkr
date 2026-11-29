@@ -1,4 +1,4 @@
-// sill -- a Wayland shell written in Rust, GTK4 and GNU Guile Scheme
+// balkr -- a Wayland shell written in Rust, GTK4 and GNU Guile Scheme
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -337,7 +337,7 @@ fn on_focused_window(state: &Rc<RefCell<MenuState>>, text: &str) {
 ///
 /// An empty answer is not the same thing as a different application: the
 /// compositor reports no focused window while the desktop, the overview or one
-/// of sill's own surfaces holds the keyboard -- which is exactly the case
+/// of balkr's own surfaces holds the keyboard -- which is exactly the case
 /// while the user is clicking one of these menus.  Rebuilding there would
 /// replace the application's menus with the fallback and destroy the popover
 /// that opened in the first place, so the row is left alone; the next answer

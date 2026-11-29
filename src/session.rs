@@ -1,4 +1,4 @@
-// sill -- a Wayland shell written in Rust, GTK4 and GNU Guile Scheme
+// balkr -- a Wayland shell written in Rust, GTK4 and GNU Guile Scheme
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -284,12 +284,12 @@ impl Session {
 
             match detected.evidence {
                 Some(evidence) => eprintln!(
-                    "sill: session {}, from {}",
+                    "balkr: session {}, from {}",
                     detected.session.name(),
                     evidence
                 ),
                 None => eprintln!(
-                    "sill: session: no compositor answered (niri msg, swaymsg, \
+                    "balkr: session: no compositor answered (niri msg, swaymsg, \
                      hyprctl, riverctl, or LabWC's foreign-toplevel manager); the window and menu modules stay empty \
                      until one does"
                 ),

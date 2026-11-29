@@ -1,4 +1,4 @@
-// sill -- a bar surface for GTK4 Wayland shells
+// balkr -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -197,7 +197,7 @@ fn start_watcher(state: &Rc<RefCell<TrayState>>) {
             let bus = match result {
                 Ok(bus) => bus,
                 Err(error) => {
-                    eprintln!("sill: tray: no session bus, so there is no tray: {error}");
+                    eprintln!("balkr: tray: no session bus, so there is no tray: {error}");
                     return;
                 }
             };
@@ -262,7 +262,7 @@ fn open_watcher(state: &Rc<RefCell<TrayState>>, connection: &gio::DBusConnection
             let watcher = match result {
                 Ok(watcher) => watcher,
                 Err(error) => {
-                    eprintln!("sill: tray: StatusNotifierWatcher is not reachable: {error}");
+                    eprintln!("balkr: tray: StatusNotifierWatcher is not reachable: {error}");
                     return;
                 }
             };
@@ -381,7 +381,7 @@ fn add_entry(state: &Rc<RefCell<TrayState>>, entry: &str) {
             let proxy = match result {
                 Ok(proxy) => proxy,
                 Err(error) => {
-                    eprintln!("sill: tray: item {callback_entry} is not reachable: {error}");
+                    eprintln!("balkr: tray: item {callback_entry} is not reachable: {error}");
                     return;
                 }
             };
@@ -401,7 +401,7 @@ fn add_entry(state: &Rc<RefCell<TrayState>>, entry: &str) {
                 hide_bluetooth,
             ) {
                 eprintln!(
-                    "sill: tray: hiding '{}': sill reads this itself",
+                    "balkr: tray: hiding '{}': balkr reads this itself",
                     id.or(title).unwrap_or_else(|| callback_entry.clone())
                 );
                 return;
@@ -768,7 +768,7 @@ fn fetch_layout(
                     ChordStyle::Cua,
                 ),
                 Err(error) => {
-                    eprintln!("sill: tray: could not read the applet menu: {error}");
+                    eprintln!("balkr: tray: could not read the applet menu: {error}");
                     Vec::new()
                 }
             };

@@ -1,4 +1,4 @@
-// sill -- a bar surface for GTK4 Wayland shells
+// balkr -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -8,8 +8,8 @@
 //! A run can also be handed a snapshot ([`crate::document`]); a bar that is
 //! started by the session reads its own Scheme.  This module is that path, and
 //! it needs no other program:
-//! libguile evaluates `$XDG_CONFIG_HOME/sill/settings.scm` (or `--config PATH`),
-//! `(sill config)` builds the alists, and [`crate::bar::BarSettings::from_alist`]
+//! libguile evaluates `$XDG_CONFIG_HOME/balkr/settings.scm` (or `--config PATH`),
+//! `(balkr config)` builds the alists, and [`crate::bar::BarSettings::from_alist`]
 //! turns them into the engine's types.
 //!
 //! A missing settings file is not an error: a bar with nothing configured draws
@@ -26,7 +26,7 @@ use crate::style;
 
 /// The settings file a bar reads when no path is given.
 pub fn default_config_path() -> PathBuf {
-    config_directory().join("sill/settings.scm")
+    config_directory().join("balkr/settings.scm")
 }
 
 /// `$XDG_CONFIG_HOME`, or `~/.config` when it is unset.
@@ -42,14 +42,15 @@ pub fn config_directory() -> PathBuf {
     PathBuf::from(".")
 }
 
-/// The directories `(sill config)` may live in, most specific first.
+/// The directories `(balkr config)` may live in, most specific first.
 ///
 /// Only paths the user or the installer chose: a packaged bar must not load
 /// whatever happens to sit beside the caller.
 pub fn scheme_paths() -> Vec<PathBuf> {
     let mut candidates = Vec::new();
 
-    if let Some(directory) = std::env::var_os("SILL_SCHEME_DIR").filter(|value| !value.is_empty()) {
+    if let Some(directory) = std::env::var_os("BALKR_SCHEME_DIR").filter(|value| !value.is_empty())
+    {
         candidates.push(PathBuf::from(directory));
     }
 
@@ -95,8 +96,8 @@ impl Settings {
     /// The global-menu corpus this program ships, read through the same Guile
     /// runtime as the configuration.
     ///
-    /// The dictionary and the Orbit corpus are data in `(sill menudict)` and
-    /// `(sill orbit)`, re-exported by `(sill menu)`.  A module that is missing
+    /// The dictionary and the Orbit corpus are data in `(balkr menudict)` and
+    /// `(balkr orbit)`, re-exported by `(balkr menu)`.  A module that is missing
     /// or raises is returned as an error; the caller logs it and draws the bar
     /// with an empty corpus rather than refusing to start.
     pub fn menu_sources(&self) -> Result<MenuSources, String> {
@@ -164,7 +165,7 @@ fn document_for(bars: Vec<BarSettings>, config: &Path) -> Document {
         // A bar that reads Scheme is its own source, so there is no host
         // generation to speak of; every read is the current one.
         generation: 0,
-        whelk: format!("sill {}", crate::VERSION),
+        whelk: format!("balkr {}", crate::VERSION),
         config: config.display().to_string(),
         bars: bars
             .iter()
@@ -173,7 +174,7 @@ fn document_for(bars: Vec<BarSettings>, config: &Path) -> Document {
                 let widget_id = ids
                     .get(index)
                     .cloned()
-                    .unwrap_or_else(|| "sill-main".to_owned());
+                    .unwrap_or_else(|| "balkr-main".to_owned());
 
                 BarDocument {
                     host_css: style::base_css(&widget_id, bar),
@@ -197,7 +198,7 @@ mod tests {
     fn the_default_config_path_is_under_the_config_directory() {
         let path = default_config_path();
 
-        assert!(path.ends_with("sill/settings.scm"));
+        assert!(path.ends_with("balkr/settings.scm"));
     }
 
     #[test]
@@ -206,10 +207,10 @@ mod tests {
         let bar = &document.bars[0];
 
         assert_eq!(document.bars.len(), 1);
-        assert_eq!(bar.widget_id, "sill-main");
+        assert_eq!(bar.widget_id, "balkr-main");
         assert_eq!(bar.settings.right.len(), 1);
         assert_eq!(bar.settings.right[0].kind, "clock");
-        assert!(bar.host_css.contains("sill-main"));
+        assert!(bar.host_css.contains("balkr-main"));
     }
 
     #[test]

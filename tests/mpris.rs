@@ -1,4 +1,4 @@
-// sill -- a bar surface for GTK4 Wayland shells
+// balkr -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -6,8 +6,8 @@
 //! The MPRIS reading, without a bus: what a player's metadata says, which
 //! player a bar follows, and how its time is printed.
 
+use balkr::mpris::{Playback, choose, format_time, parse_metadata, player_name, progress_percent};
 use gtk4::glib;
-use sill::mpris::{Playback, choose, format_time, parse_metadata, player_name, progress_percent};
 
 fn variant(variant_type: &str, text: &str) -> glib::Variant {
     let variant_type = glib::VariantTy::new(variant_type).expect("known variant type");
@@ -171,9 +171,9 @@ fn the_playback_state_decides_the_word_and_the_glyph() {
 #[test]
 fn only_a_local_cover_becomes_a_picture() {
     assert_eq!(
-        sill::mpris::art_path("file:///tmp/cover.png"),
+        balkr::mpris::art_path("file:///tmp/cover.png"),
         Some(std::path::PathBuf::from("/tmp/cover.png"))
     );
-    assert_eq!(sill::mpris::art_path("https://example.com/a.png"), None);
-    assert_eq!(sill::mpris::art_path(""), None);
+    assert_eq!(balkr::mpris::art_path("https://example.com/a.png"), None);
+    assert_eq!(balkr::mpris::art_path(""), None);
 }

@@ -1,13 +1,13 @@
-// sill -- a bar surface for GTK4 Wayland shells
+// balkr -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
-//! The `sill` program: the bars, the snapshot and the clicks.
+//! The `balkr` program: the bars, the snapshot and the clicks.
 //!
 //! This is a complete program, not a shell's helper.  It reads its own Scheme
-//! configuration (`--config`, or `$XDG_CONFIG_HOME/sill/settings.scm`), loads
-//! the global-menu corpus that ships in its own `scheme/sill/`, builds one
+//! configuration (`--config`, or `$XDG_CONFIG_HOME/balkr/settings.scm`), loads
+//! the global-menu corpus that ships in its own `scheme/balkr/`, builds one
 //! surface per bar for the output its monitor rule selects, and starts the
 //! programs its clicks ask for.  There is no shell process and no control
 //! socket: SIGTERM, a click on the context menu, or the session ending are all
@@ -28,27 +28,27 @@ use std::time::Duration;
 use gtk::prelude::*;
 use gtk4 as gtk;
 
-use sill::actions;
-use sill::bar::{BarSettings, ModuleSpec};
-use sill::barmonitors::{BarPlacement, DEFAULT_MONITOR, plan_bars};
-use sill::document::{self, BarDocument, Document};
-use sill::menuapps::MenuSources;
-use sill::modules::StandardHost;
-use sill::session::Session;
-use sill::settings::{self, Settings};
-use sill::state;
-use sill::surface::{BarHost, BarWindow};
+use balkr::actions;
+use balkr::bar::{BarSettings, ModuleSpec};
+use balkr::barmonitors::{BarPlacement, DEFAULT_MONITOR, plan_bars};
+use balkr::document::{self, BarDocument, Document};
+use balkr::menuapps::MenuSources;
+use balkr::modules::StandardHost;
+use balkr::session::Session;
+use balkr::settings::{self, Settings};
+use balkr::state;
+use balkr::surface::{BarHost, BarWindow};
 
 const USAGE: &str = "\
-sill -- a standalone GTK4 layer-shell bar for Wayland
+balkr -- a standalone GTK4 layer-shell bar for Wayland
 
-Usage: sill [OPTIONS]
+Usage: balkr [OPTIONS]
 
 Options:
   --settings PATH  Read this bar snapshot instead of a Scheme file
-                   (default: $XDG_RUNTIME_DIR/sill/bar.json)
+                   (default: $XDG_RUNTIME_DIR/balkr/bar.json)
   --config PATH    Read this Scheme settings file
-                   (default: $XDG_CONFIG_HOME/sill/settings.scm)
+                   (default: $XDG_CONFIG_HOME/balkr/settings.scm)
   --print-css      Print the stylesheet each bar carries and exit, without
                    needing a display
   --print-config   Print the bars the configuration resolves to and exit,
@@ -65,14 +65,14 @@ bar exits when the session sends SIGTERM or the context menu asks it to quit.
 ";
 
 /// The GApplication id.  Two bars are two processes, so the flags say so: a
-/// second `sill` must not hand its windows to the first one and quit.
-const APPLICATION_ID: &str = "org.sill.Sill";
+/// second `balkr` must not hand its windows to the first one and quit.
+const APPLICATION_ID: &str = "org.balkr.Balkr";
 
 fn main() -> ExitCode {
     match run() {
         Ok(code) => code,
         Err(message) => {
-            eprintln!("sill: {message}");
+            eprintln!("balkr: {message}");
 
             ExitCode::FAILURE
         }
@@ -89,7 +89,7 @@ fn run() -> Result<ExitCode, String> {
     }
 
     if options.version {
-        println!("sill {}", sill::VERSION);
+        println!("balkr {}", balkr::VERSION);
 
         return Ok(ExitCode::SUCCESS);
     }
@@ -128,7 +128,7 @@ fn run() -> Result<ExitCode, String> {
     let _hold = application.hold();
 
     if let Err(error) = install_sigterm() {
-        eprintln!("sill: {error}");
+        eprintln!("balkr: {error}");
     }
 
     quit_on_signal(&application);
@@ -136,7 +136,7 @@ fn run() -> Result<ExitCode, String> {
     // The arguments are this program's own -- `--settings` and the rest -- and
     // GApplication would refuse the ones it does not know, so it is given the
     // program's name and nothing else.
-    let code = application.run_with_args::<&str>(&["sill"]);
+    let code = application.run_with_args::<&str>(&["balkr"]);
 
     Ok(match code.get() {
         0 => ExitCode::SUCCESS,
@@ -165,7 +165,7 @@ fn print_css(options: &Options) -> Result<ExitCode, String> {
     let document = source_document(options)?;
 
     if document.bars.is_empty() {
-        eprintln!("sill: {} describes no bars", path.display());
+        eprintln!("balkr: {} describes no bars", path.display());
     }
 
     for (index, bar) in document.bars.iter().enumerate() {
@@ -174,8 +174,8 @@ fn print_css(options: &Options) -> Result<ExitCode, String> {
         }
 
         println!(
-            "/* sill {}: bar \"{}\", window {} */",
-            sill::VERSION,
+            "/* balkr {}: bar \"{}\", window {} */",
+            balkr::VERSION,
             bar.settings.name,
             bar.widget_id
         );
@@ -197,8 +197,8 @@ fn print_config(options: &Options) -> Result<ExitCode, String> {
     };
 
     println!(
-        "sill {}: {} bar(s) from {}",
-        sill::VERSION,
+        "balkr {}: {} bar(s) from {}",
+        balkr::VERSION,
         document.bars.len(),
         source
     );
@@ -233,13 +233,13 @@ fn kinds(modules: &[ModuleSpec]) -> String {
 }
 
 /// The `--print-menu` half: how much the shipped global-menu corpus holds.
-/// It is the headless proof that `(sill menu)` loads, which the bar itself can
+/// It is the headless proof that `(balkr menu)` loads, which the bar itself can
 /// only show on a display.
 fn print_menu() -> Result<ExitCode, String> {
     let sources = match Settings::open().and_then(|settings| settings.menu_sources()) {
         Ok(sources) => sources,
         Err(error) => {
-            eprintln!("sill: {error}; no menu corpus is available");
+            eprintln!("balkr: {error}; no menu corpus is available");
 
             MenuSources::default()
         }
@@ -312,15 +312,15 @@ impl Options {
 
 /// The default directory for a `--settings` snapshot.  A snapshot is still
 /// understood for a host that writes one, and this is where such a host has
-/// always put it: `$SILL_RUNTIME_DIR`, then `$XDG_RUNTIME_DIR/sill`, then
-/// `$TMPDIR/sill-$UID`.  A bar configured by its own Scheme does not read it.
+/// always put it: `$BALKR_RUNTIME_DIR`, then `$XDG_RUNTIME_DIR/balkr`, then
+/// `$TMPDIR/balkr-$UID`.  A bar configured by its own Scheme does not read it.
 fn runtime_directory() -> PathBuf {
-    if let Some(value) = std::env::var_os("SILL_RUNTIME_DIR") {
+    if let Some(value) = std::env::var_os("BALKR_RUNTIME_DIR") {
         return PathBuf::from(value);
     }
 
     if let Some(value) = std::env::var_os("XDG_RUNTIME_DIR") {
-        return PathBuf::from(value).join("sill");
+        return PathBuf::from(value).join("balkr");
     }
 
     let temporary = std::env::var_os("TMPDIR")
@@ -330,7 +330,7 @@ fn runtime_directory() -> PathBuf {
     // SAFETY: `geteuid` takes no arguments and cannot fail.
     let uid = unsafe { libc::geteuid() };
 
-    temporary.join(format!("sill-{uid}"))
+    temporary.join(format!("balkr-{uid}"))
 }
 
 // ---------------------------------------------------------------------------
@@ -372,7 +372,7 @@ impl Surface {
         let guile = match Settings::open() {
             Ok(settings) => Some(settings),
             Err(error) => {
-                eprintln!("sill: {error}; a Scheme configuration cannot be read");
+                eprintln!("balkr: {error}; a Scheme configuration cannot be read");
 
                 None
             }
@@ -441,7 +441,7 @@ impl Surface {
             Ok(monitor) => monitor,
             Err(error) => {
                 eprintln!(
-                    "sill: cannot watch {}: {error}; a save needs a restart",
+                    "balkr: cannot watch {}: {error}; a save needs a restart",
                     self.config.display()
                 );
 
@@ -476,7 +476,7 @@ impl Surface {
 
         match self.document(&options) {
             Ok(document) => self.build(document),
-            Err(message) => eprintln!("sill: {message}; the bar keeps what it has"),
+            Err(message) => eprintln!("balkr: {message}; the bar keeps what it has"),
         }
     }
 
@@ -493,7 +493,7 @@ impl Surface {
         match guile.menu_sources() {
             Ok(sources) => *self.menu_sources.borrow_mut() = Rc::new(sources),
             Err(error) => eprintln!(
-                "sill: {error}; the bar uses the menu corpus it already has ({} dictionary, {} Orbit app(s))",
+                "balkr: {error}; the bar uses the menu corpus it already has ({} dictionary, {} Orbit app(s))",
                 self.menu_sources.borrow().dictionary.len(),
                 self.menu_sources.borrow().orbit.len()
             ),
@@ -526,7 +526,7 @@ impl Surface {
         state.bars.clear();
 
         if document.bars.is_empty() {
-            eprintln!("sill: the configuration describes no bars; nothing to draw");
+            eprintln!("balkr: the configuration describes no bars; nothing to draw");
 
             return;
         }
@@ -561,7 +561,7 @@ impl Surface {
                 Rc::clone(&self.overflow),
             ));
 
-            state.bars.push(sill::surface::build(
+            state.bars.push(balkr::surface::build(
                 &self.application,
                 &bar.settings,
                 monitor,
@@ -574,7 +574,7 @@ impl Surface {
 
         if built == 0 {
             eprintln!(
-                "sill: none of the configuration's {} bar(s) matches the current outputs; \
+                "balkr: none of the configuration's {} bar(s) matches the current outputs; \
                  waiting for one that does",
                 document.bars.len()
             );
@@ -643,9 +643,9 @@ fn label(settings: &Path, document: &Document) -> String {
     };
 
     format!(
-        "{config} · generation {} · sill {}",
+        "{config} · generation {} · balkr {}",
         document.generation,
-        sill::VERSION
+        balkr::VERSION
     )
 }
 
@@ -743,7 +743,7 @@ fn quit_on_signal(application: &gtk::Application) {
             return gtk::glib::ControlFlow::Continue;
         }
 
-        eprintln!("sill: signal {signal} received: shutting down");
+        eprintln!("balkr: signal {signal} received: shutting down");
         application.quit();
 
         gtk::glib::ControlFlow::Break

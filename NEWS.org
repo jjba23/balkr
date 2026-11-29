@@ -1,10 +1,48 @@
 #+title: Changelog and News 📰
 #+options: toc:nil
 
-All notable changes to sill. Changes are listed per release, and within each
+All notable changes to balkr. Changes are listed per release, and within each
 release under what was added, changed or verified.
 
-*[Unreleased]
+* [Unreleased]
+
+** v0.7.0 (2026-11-29)
+
+*** The project is now called Bálkr
+
+*** Changed
+
+- *The project is now called Bálkr, and the program is =balkr=.*  Sill was the
+  name of the bar engine that was split out of WheLK; the whole project is now
+  one thing with one name, so the crate, the library, the binary and the
+  Scheme modules all agree on it.
+- The crate and the binary are =balkr=; the Scheme modules live in
+  =scheme/balkr/= and are imported as =(balkr config)=, =(balkr menu)=,
+  =(balkr menudict)=, =(balkr orbit)= and =(balkr logger)=.
+- The settings file is =$XDG_CONFIG_HOME/balkr/settings.scm=, the state file is
+  =$XDG_STATE_HOME/balkr/state.scm=, the snapshot default is
+  =$XDG_RUNTIME_DIR/balkr/bar.json=, and =BALKR_SCHEME_DIR= replaces
+  =SILL_SCHEME_DIR=.
+- The GApplication id is =org.balkr.Balkr=, the layer namespace is =balkr=, and
+  the CSS widget ids are =balkr-main=, =balkr-main-2= and so on.
+- The packaging paths follow: the Scheme is installed into
+  =share/guile/site/3.0/balkr=, the documentation into =share/doc/balkr=, and
+  the Nix and Guix metadata name =balkr=.
+
+*** Notes
+
+- A settings file written for the old name keeps working once its
+  =(use-modules ...)= line and constructor are renamed: the language itself did
+  not change shape, only its name.
+- The compatibility snapshot (=bar.json=) and everything a host embeds through
+  =balkr::surface= and =balkr::modules= keep their types and rules.
+
+*** Fixed
+
+- =manifest.scm= names the Guile development files, =xz= (for the =liblzma.pc=
+  that GTK's dependency chain asks for) and the module imports its packages
+  live in, so =guix shell -m manifest.scm= starts a shell that can actually
+  build the project.
 
 ** v0.6.1 (2026-11-29)
 
@@ -22,20 +60,20 @@ release under what was added, changed or verified.
 *** Added
 
 - *The global-menu corpus moved here.*  =orbit.scm= and =menudict.scm= left
-  WheLK's =scheme/= and now ship as =(sill orbit)= and =(sill menudict)= under
-  =scheme/sill/=, with =(sill menu)= as the runtime's entry point and
-  =(sill logger)= for their diagnostics.  The program loads it once at startup
+  WheLK's =scheme/= and now ship as =(balkr orbit)= and =(balkr menudict)= under
+  =scheme/balkr/=, with =(balkr menu)= as the runtime's entry point and
+  =(balkr logger)= for their diagnostics.  The program loads it once at startup
   through its own Guile runtime and hands =MenuSources= to every =StandardHost=,
   so the =menu= module reads the real dictionary and Orbit corpus.  A missing or
   broken module is logged and the bar starts with an empty corpus.
   The corpus is read again on every reload, and a settings-file save is a reload.
-- =sill --print-menu=, which prints how many dictionary and Orbit applications
+- =balkr --print-menu=, which prints how many dictionary and Orbit applications
   loaded and exits without a display.  A =harness = false= test loads the corpus
   and asserts that Firefox and Akregator are present.
-- =sill --print-config=, which prints the bars a configuration resolves to and
+- =balkr --print-config=, which prints the bars a configuration resolves to and
   exits without a display.
-- =sill::actions=, one table for the programs a click starts, and =sill::state=,
-  which keeps the overflow shelf's state in =$XDG_STATE_HOME/sill/state.scm=.
+- =balkr::actions=, one table for the programs a click starts, and =balkr::state=,
+  which keeps the overflow shelf's state in =$XDG_STATE_HOME/balkr/state.scm=.
 
 *** Changed
 
@@ -45,13 +83,13 @@ release under what was added, changed or verified.
 - *Clicks spawn programs.*  launcher → =flit= (=$FLIT_BIN= when set, with an
   optional =--mode=), clipboard → =flit --mode clipboard=, network →
   =nm-connection-editor= (nothing if absent), settings → =$EDITOR= or =xdg-open=
-  on sill's own settings file, lock → =hasp=, notifications → =chime --toggle=,
-  night light → =dusk --toggle=, and reload is sill's own reload.
+  on balkr's own settings file, lock → =hasp=, notifications → =chime --toggle=,
+  night light → =dusk --toggle=, and reload is balkr's own reload.
 - The overflow shelf's state is the program's own: it is kept in memory and
-  written to =$XDG_STATE_HOME/sill/state.scm=, so no preference is asked of
+  written to =$XDG_STATE_HOME/balkr/state.scm=, so no preference is asked of
   another program.
 - Every module, its options and its widget behaviour are unchanged.
-- The program's application id is =org.sill.Sill=.
+- The program's application id is =org.balkr.Balkr=.
 
 *** Verified
 
@@ -64,17 +102,17 @@ release under what was added, changed or verified.
 
 *** Added
 
-- *Sill reads its own Scheme configuration.*  The bar no longer needs a shell to
-  evaluate settings for it: `sill --config PATH` evaluates a Scheme file with
+- *Balkr reads its own Scheme configuration.*  The bar no longer needs a shell to
+  evaluate settings for it: `balkr --config PATH` evaluates a Scheme file with
   libguile and draws what it says.  The default is
-  =$XDG_CONFIG_HOME/sill/settings.scm=, the language is =(sill config)=, and a
+  =$XDG_CONFIG_HOME/balkr/settings.scm=, the language is =(balkr config)=, and a
   file that says nothing draws one clock.  A save is picked up by a file watch,
   so a session-started bar is configured like any other program.
-- The language: =(sill! #:bars (list (bar ...)))=, a =bar= record whose keywords
+- The language: =(balkr! #:bars (list (bar ...)))=, a =bar= record whose keywords
   match =BarSettings=, and a constructor for every module kind this build
   draws.  Options a kind adds travel through untyped, so a new module option
   needs no change here.
-- =SILL_SCHEME_DIR=, and =share/guile/site/3.0/sill= installed beside the
+- =BALKR_SCHEME_DIR=, and =share/guile/site/3.0/balkr= installed beside the
   binary, for a build that is not installed.
 
 *** Changed
@@ -92,4 +130,4 @@ release under what was added, changed or verified.
 - The full suite, including a new =config= test binary that reads a two-bar
   configuration, checks every decoded field, and asserts that a broken file is
   an error, an unknown keyword is ignored, and a missing file is reported.
-- A headless =sill --print-css --config ...= run against the language.
+- A headless =balkr --print-css --config ...= run against the language.

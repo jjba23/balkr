@@ -1,4 +1,4 @@
-// sill -- a Wayland shell written in Rust, GTK4 and GNU Guile Scheme
+// balkr -- a Wayland shell written in Rust, GTK4 and GNU Guile Scheme
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -37,7 +37,7 @@ use crate::surface::{edge_for, layer_for, layer_shell_available};
 pub const HOT_EDGE: i32 = 4;
 
 /// The layer namespace of the strip, so a compositor rule can leave it alone.
-pub const HOT_EDGE_NAMESPACE: &str = "sill-hotedge";
+pub const HOT_EDGE_NAMESPACE: &str = "balkr-hotedge";
 
 struct Entry {
     window: gtk::ApplicationWindow,

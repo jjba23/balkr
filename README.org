@@ -1,85 +1,528 @@
-#+title: Sill
-#+subtitle: a standalone GTK4 layer-shell bar for Wayland
-#+options: toc:nil num:nil
+#+title: Bálkr
+#+subtitle: a small, sharp status bar for Wayland — Rust, GTK4, and a little Scheme
+#+options: toc:2 num:nil
 
-A GTK4 layer-shell bar for Wayland shells: several bars per output, vertical
-columns, a priority-based overflow fold, auto-hide with a hot edge, an
-accessible keyboard path and one shared lifecycle for every module.
+#+attr_html: :width 100%
+[[./docs/banner.jpg]]
 
-This is the bar engine split out of [[https://github.com/jjba23/whelk][whelk]], and it does not depend on
-WheLK.  The surface, placement, folding, module host, global menu, session
-tracking, taskbar, workspace strip and clock live here, along with the readings
-that are about the machine: processor, memory, audio, backlight, battery, power
-profile, inhibitors, Caps Lock, Wi-Fi, Bluetooth, keyboard layout, media player
-and tray.  A host may add its own readings and services through a small host
-boundary; it does not have to.
+#+begin_export html
+<p>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
+  <a href="NEWS.org"><img alt="Version 0.7.0" src="https://img.shields.io/badge/version-0.7.0-informational.svg"></a>
+  <img alt="Rust 1.92+" src="https://img.shields.io/badge/rust-1.92%2B-dea584.svg">
+  <img alt="GTK 4.18+" src="https://img.shields.io/badge/GTK-4.18%2B-4a90d9.svg">
+  <img alt="GNU Guile 3.0" src="https://img.shields.io/badge/Guile-3.0-3f7fbf.svg">
+  <img alt="Wayland layer-shell" src="https://img.shields.io/badge/Wayland-layer--shell-5b5bd6.svg">
+  <img alt="Platform: Linux" src="https://img.shields.io/badge/platform-Linux-lightgrey.svg">
+</p>
+#+end_export
 
-The crate is a library /and/ the =sill= program.  The program is complete on its
-own: it evaluates its own Scheme configuration, loads the global-menu corpus that
-ships in =scheme/sill/=, builds the bars, and starts the programs a click asks
-for.  There is no shell process and no control socket.  A host that embeds the
-library uses =sill::surface= and =sill::modules= directly and can ignore the
-program's own configuration path.
+* What Bálkr is
 
-* Configuring the bar
+#+begin_quote
+*Bálkr is a status bar for Wayland that you configure in Scheme.*  One slim
+GTK4 layer-shell panel — or several, on any edge of any monitor — with a clock,
+a battery, a Wi-Fi reading, a taskbar, a global menu and a tray, styled with
+CSS and read out of a single =settings.scm= that Bálkr evaluates itself.
+#+end_quote
 
-Sill reads its own settings; no other program evaluates them.  The file is
-=$XDG_CONFIG_HOME/sill/settings.scm= unless =--config PATH= says otherwise:
+It is for people running a Wayland compositor — [[https://github.com/YaLTeR/niri][Niri]], [[https://swaywm.org/][sway]],
+[[https://hypr.land/][Hyprland]], [[https://isaacfreund.com/software/river/][River]], [[https://labwc.github.io/][LabWC]] or another wlroots
+compositor — who want a bar that is *a program*, not a plugin for a desktop
+shell.  There is no daemon to supervise, no control socket to speak, and no
+other process that has to be alive for your bar to draw.
 
-#+begin_src scheme
-  (use-modules (sill config))
+Bálkr is two things in one crate, and both are first-class:
 
-  (sill!
-   #:bars
-   (list (bar #:name 'main
-              #:edge 'top
-              #:height 34
-              #:background "rgba(20, 22, 28, 0.9)"
-              #:radius 12
-              #:left (list (clock #:format "%H:%M")
-                           (battery #:format "{percent}%" #:keep? #t))
-              #:right (list (wifi)
-                            (tray #:max-items 3)))))
-#+end_src
+- the =balkr= *program*, which is complete on its own: it evaluates its own
+  Scheme configuration, loads the global-menu corpus that ships beside it,
+  builds its bars, and starts the programs a click asks for;
+- the =balkr= *library*, the bar engine itself (surface, placement, folding,
+  module host, auto-hide, keyboard path), which a host can embed and extend
+  with readings of its own.
 
-=bar= takes the same keywords as =BarSettings= (edge, layer, monitor, monitors,
-when, height, margins, =exclusive?=, =auto-hide?=, =keyboard?=,
-=auto-hide-delay=, spacing, padding, the font and palette keys, =radius=,
-=opacity=, =blur=, =shine=, =reflection=, =flare=, =css=, =left=, =center=,
-=right= and =overflow=).  Each module kind has a constructor; an option it does
-not name still reaches the module through =#:option value=.
+If you have five seconds: *it is the bar, the readings and the configuration
+language, in one binary, with no shell behind it.*
 
-=sill --settings SNAPSHOT= reads a =bar.json= snapshot instead, for a host that
-writes one; that wins over the Scheme file when both exist.  A save of the
-settings file is picked up without a restart, and the menu corpus is read again
-on that same reload (see [[*The menu corpus][the menu corpus]]).
+** The short version
 
-* What it does
+| Want                              | Bálkr gives you                                    |
+|-----------------------------------+----------------------------------------------------|
+| A bar with no desktop shell       | =balkr= runs alone; a settings file is all it needs |
+| Several bars, several monitors    | One surface per output, four edges, four layers     |
+| A bar that never runs out of room | A priority fold that keeps what matters, a =+N= shelf for the rest |
+| A bar that gets out of the way    | Auto-hide with a 4-pixel hot edge, and the pixels really come back |
+| Configuration that is a program   | Scheme, evaluated in-process, reloaded when you save it |
+| A bar a keyboard can drive        | Tab and arrow traversal, roles and names for screen readers |
+| Something to build on             | A typed Rust engine with a small host boundary      |
 
-- Builds one layer-shell surface per selected output from a typed =BarSettings=.
-- Four edges, four layers, margins, exclusive zones and one surface per monitor.
+* Why it feels different
+
+- *No shell, no socket, no daemon.*  Bálkr reads its configuration with
+  libguile in its own process and spawns the programs a click wants.  Close the
+  loop: one process, one config file, one state file.
+- *The bar is a layout, not a template.*  =left=, =center= and =right= are
+  lists of readings; =#:overflow= is a shelf for the ones that do not fit; and
+  =#:keep? #t= (or a =#:priority=) decides what survives a narrow monitor.
+- *Honest geometry.*  A hidden bar is an unmapped layer surface, so a maximised
+  window grows into those pixels instead of leaving a dead strip behind.
+- *Configuration you can diff.*  It is Scheme, so it has comments, helper
+  functions, conditionals and =~/.config/balkr/settings.scm= in your dotfiles.
+- *Your desktop, not ours.*  Bálkr draws a restrained default skin, then gets
+  out of the way: =#:background=, =#:radius=, =#:css=, and per-module
+  =#:css-class= are all yours to set.
+
+* Features
+
+** The bar
+- One layer-shell surface per selected output, built from a typed
+  =BarSettings=.
+- Four edges, four layers, margins, exclusive zones, and multi-monitor rules
+  by connector name.
 - Horizontal or vertical bars with =left=, =center= and =right= sections.
-- A priority fold: a reading that declares =#:keep?= or a high =#:priority=
+- A *priority fold*: a reading that declares =#:keep?= or a high =#:priority=
   stays while a lower one moves to a =+N= shelf.
-- A configured overflow row whose open state the program keeps for itself.
-- Auto-hide with a reveal strip, and the =forget= path a reload needs.
-- Tab and arrow navigation between modules, with roles and names for assistive
-  technology.
-- The module host: one refresh timer, one in-flight command with a deadline,
+- A configured overflow row whose open state Bálkr keeps for itself.
+- *Auto-hide* with a reveal strip, plus the =forget= path a reload needs.
+- *Tab and arrow navigation* between modules, with roles and names for
+  assistive technology.
+- The *module host*: one refresh timer, one in-flight command with a deadline,
   stale-answer tokens, click/scroll actions and exclusive popovers.
-- A global menu built from =org.gtk.Menus=, DBusMenu, AT-SPI and desktop-entry
-  fallbacks, with the curated dictionary and Orbit corpus that ship here as the
-  last answer.
-- Window tracking for Niri, sway, Hyprland, River and X11 through their native
-  IPC, and for LabWC and other wlroots compositors through
+
+** Readings about your session
+- A *global menu* built from =org.gtk.Menus=, DBusMenu, AT-SPI and
+  desktop-entry fallbacks, with the curated dictionary and Orbit corpus that
+  ship here as the last answer.
+- *Window tracking* for Niri, sway, Hyprland, River and X11 through their
+  native IPC, and for LabWC and other wlroots compositors through
   =wlr-foreign-toplevel-management=.  The =tasks= module focuses, minimizes and
   closes windows; Niri's active window and workspace are preserved.
-- A program of its own: its configuration and menu corpus are Scheme it reads
-  itself, and a click that opens another program starts that program.
+
+** Readings about your machine
+- Processor, memory, audio, backlight, battery, power profile, idle
+  inhibitors, Caps Lock, Wi-Fi, Bluetooth, keyboard layout, media player and
+  tray — see [[*Built-in modules][Built-in modules]] for the full table.
+
+** As a library
+- A host implements =BarHost= (or reuses =StandardHost=), supplies modules and
+  a stylesheet, and gets a presented layer-shell bar back.  The engine owns
+  placement, folding, auto-hide, the module lifecycle and the accessibility
+  path.
+
+* Requirements
+
+| Need                    | Why                                                      |
+|-------------------------+----------------------------------------------------------|
+| Linux + a Wayland session | the bar is a GTK4 layer-shell surface                  |
+| GTK ≥ 4.18              | the bar's toolkit, built with the =v4_18= feature         |
+| =gtk4-layer-shell= ≥ 1.0 | placing a surface on an edge, exclusive zones, hot edge  |
+| GNU Guile 3.0 (dev files) | evaluating =settings.scm= and the menu corpus            |
+| Rust ≥ 1.92             | building from source                                     |
+| =pkg-config=            | =build.rs= probes =guile-3.0=                            |
+| Wayland client protocol | the LabWC/foreign-toplevel tracker (no extra daemon)      |
+
+Optional, and only for the readings that read them: =wpctl= or =pactl=
+(audio), =nmcli= and =nm-connection-editor= (Wi-Fi, Bluetooth), =systemd-inhibit=
+(inhibitors), and the companion programs a click can start (=flit=, =hasp=,
+=chime=, =dusk=).  A missing program is never fatal: the click says so once and
+the bar keeps drawing.
+
+* Installation
+
+Bálkr is packaged for Guix and Nix, and builds with plain Cargo.  Pick the one
+that matches how you already manage your system.
+
+** Guix (recommended)
+
+The package needs Rust 1.92, so it is built from the pinned channel set that
+ships with the project:
+
+#+begin_src sh
+  guix time-machine --channels=channels.scm -- package -f guix.scm
+#+end_src
+
+That installs =balkr= into your default profile, with its Scheme modules in
+=share/guile/site/3.0/balkr= and its documentation in =share/doc/balkr= — both
+already on Guile's load path, so nothing else needs wiring.
+
+To try it without installing:
+
+#+begin_src sh
+  guix time-machine --channels=channels.scm -- build -f guix.scm
+  ./result/bin/balkr --version
+#+end_src
+
+** Nix
+
+=default.nix= is a plain package expression (there is no flake to pin):
+
+#+begin_src sh
+  nix-build -E 'with import <nixpkgs> {}; callPackage ./default.nix {}'
+  ./result/bin/balkr --version
+#+end_src
+
+** From source
+
+With the requirements above installed and visible to =pkg-config=:
+
+#+begin_src sh
+  git clone https://github.com/jjba23/balkr
+  cd balkr
+  cargo build --release
+  ./target/release/balkr --version
+#+end_src
+
+To install it yourself, put the binary where a prefix expects it and the Scheme
+beside it.  Bálkr looks for its modules in =share/guile/site/3.0= relative to
+the binary's prefix, so this layout needs no environment variable:
+
+#+begin_src sh
+  install -Dm755 target/release/balkr ~/.local/bin/balkr
+  install -d ~/.local/share/guile/site/3.0/balkr
+  install -m644 scheme/balkr/*.scm ~/.local/share/guile/site/3.0/balkr/
+#+end_src
+
+A packaged build installs the same tree under =/usr= or your store prefix.  If
+your modules live somewhere else entirely, point =BALKR_SCHEME_DIR= at the
+directory that contains =balkr/config.scm=:
+
+#+begin_src sh
+  BALKR_SCHEME_DIR=~/src/balkr/scheme balkr
+#+end_src
+
+** Check that it is really installed
+
+Three commands that need no display, no compositor and no configuration:
+
+#+begin_src sh
+  balkr --version      # balkr 0.7.0
+  balkr --print-menu   # dictionary: 113 / orbit: 293
+  balkr --print-config # balkr 0.7.0: 1 bar(s) from ... ; bar "main" edge Top ...
+#+end_src
+
+If =--print-menu= reports counts, the shipped corpus loaded.  If
+=--print-config= prints a bar, the configuration language is on Guile's load
+path.  If either of those fails, [[*Troubleshooting][Troubleshooting]] has the answer.
+
+* Quick start (under a minute)
+
+1. Create the settings file — this is the whole configuration:
+
+   #+begin_src sh
+     mkdir -p ~/.config/balkr
+     $EDITOR ~/.config/balkr/settings.scm
+   #+end_src
+
+2. Paste this in it:
+
+   #+begin_src scheme
+     (use-modules (balkr config))
+
+     (balkr!
+      #:bars
+      (list (bar #:name 'main
+                 #:edge 'top
+                 #:height 34
+                 #:background "rgba(20, 22, 28, 0.9)"
+                 #:radius 12
+                 #:left (list (clock #:format "%H:%M")
+                              (battery #:format "{capacity}%"))
+                 #:right (list (wifi)
+                               (tray #:max-items 3)))))
+   #+end_src
+
+3. Ask Bálkr what it would draw, then run it:
+
+   #+begin_src sh
+     balkr --print-config        # balkr 0.7.0: 1 bar(s) from /home/you/.config/balkr/settings.scm
+     balkr                       # the bar appears on the top edge of every output
+   #+end_src
+
+That is a working bar: a clock and a battery on the left, Wi-Fi and three tray
+icons on the right.  A settings file that says nothing still draws one clock,
+so =balkr= with no configuration at all is a valid first run.
+
+** Start it with your session
+
+Whatever starts your compositor can start Bálkr; it stays in the foreground
+until the session sends =SIGTERM=.
+
+#+begin_src kdl
+  // niri: ~/.config/niri/config.kdl
+  spawn-at-startup "balkr"
+#+end_src
+
+#+begin_src conf
+  # sway: ~/.config/sway/config
+  exec balkr
+#+end_src
+
+#+begin_src conf
+  # Hyprland: ~/.config/hypr/hyprland.conf
+  exec-once = balkr
+#+end_src
+
+#+begin_src sh
+  # LabWC: ~/.config/labwc/autostart
+  balkr &
+#+end_src
+
+** See it before you commit
+
+No compositor at hand, or a settings file you would rather check first?  Both
+of these work over SSH with no display:
+
+#+begin_src sh
+  balkr --print-config --config ./settings.scm   # the bars, their edges and their modules
+  balkr --print-css    --config ./settings.scm   # the stylesheet each bar carries
+#+end_src
+
+* The =balkr= command
+
+#+begin_src sh
+  balkr --config ~/.config/balkr/settings.scm
+#+end_src
+
+| Flag                | Meaning                                                          |
+|---------------------+------------------------------------------------------------------|
+| =--config PATH=       | read this Scheme settings file (default =$XDG_CONFIG_HOME/balkr/settings.scm=) |
+| =--settings PATH=     | read a =bar.json= snapshot instead of Scheme (compatibility; wins when present) |
+| =--print-css=         | print each bar's stylesheet and exit (no display needed)          |
+| =--print-config=      | print the bars the configuration resolves to and exit             |
+| =--print-menu=        | print the corpus size and exit (no display needed)                |
+| =--version=, =-v=, =-V= | print the version and exit                                      |
+| =--help=, =-h=        | print the usage and exit                                          |
+
+The program runs on its own: nothing starts it with a socket, and nothing
+writes it a snapshot.  A =--settings= snapshot keeps its old default —
+=$BALKR_RUNTIME_DIR=, then =$XDG_RUNTIME_DIR/balkr/bar.json=, then
+=$TMPDIR/balkr-$UID= — because that is where a host that writes one has always
+put it.
+
+Bálkr exits when the session sends =SIGTERM=, which is what a session manager
+sends when it stops.  It deliberately does not exit because a configuration file
+has a typo: a bar that keeps drawing what it has is more useful than a bar that
+disappears.
+
+* Configuration
+
+** Where the file lives
+
+Bálkr reads its own settings; no other program evaluates them.  The file is
+=$XDG_CONFIG_HOME/balkr/settings.scm= (=~/.config/balkr/settings.scm=) unless
+=--config PATH= says otherwise.
+
+A save of the settings file is picked up without a restart.  The menu corpus is
+read again on that same reload (see [[*The menu corpus][the menu corpus]]).
+
+** The language
+
+A settings file imports =(balkr config)= and says what the bars are.  There are
+two forms and one entry point:
+
+#+begin_src scheme
+  (use-modules (balkr config))
+
+  (balkr! #:bars (list (bar ...) (bar ...)))
+#+end_src
+
+- =balkr!= — the entry point.  =#:bars= is the list of bars.  Called with no
+  arguments it draws one bar with one clock.
+- =bar= — one bar.  Its keywords are exactly the fields of =BarSettings=.
+- one constructor per module kind — =clock=, =battery=, =tray=, =workspaces=,
+  and so on.  Every constructor returns the plain alist the Rust side decodes,
+  so the language is the whole contract: an option a kind adds travels through
+  untyped and still reaches the module that owns it.
+
+Anything Scheme can do, a settings file can do — =define=, =let=, backquotes,
+your own helper procedures that return a =bar=.  It is a program, not an INI
+file.
+
+** A complete example
+
+Two bars: a horizontal one on top, a vertical column on the left of a specific
+connector, with a folded shelf, auto-hide, keyboard traversal and a custom
+reading.
+
+#+begin_src scheme
+  (use-modules (balkr config))
+
+  (define (top-bar)
+    (bar #:name 'main
+         #:edge 'top
+         #:height 34
+         #:spacing 6
+         #:padding 12
+         #:background "rgba(16, 18, 24, 0.86)"
+         #:foreground "#d8dee9"
+         #:accent "#7aa2f7"
+         #:radius 10
+         #:auto-hide? #t          ; out of the way until the pointer reaches the edge
+         #:auto-hide-delay 900    ; milliseconds after the pointer leaves
+         #:keyboard? #t           ; Tab and arrows move between readings
+         #:left (list (start)
+                      (workspaces #:format "{index}"
+                                  #:hide-empty? #t)
+                      (tasks #:max-length 28))
+         #:center (list (window #:max-length 60))
+         #:right (list (clock #:format "%a %d %b  %H:%M")
+                       (cpu #:format "{icon} {usage}%")
+                       (memory #:format "{icon} {percentage}%")
+                       (audio #:format "{icon} {volume}%")
+                       (battery #:format "{icon} {capacity}%")
+                       (wifi)
+                       (tray #:max-items 3))
+         #:overflow (list (custom #:exec "date +%Z" #:interval 60))))
+
+  (define (side-bar)
+    (bar #:name 'side
+         #:edge 'left
+         #:monitor "DP-1"          ; this bar only exists when DP-1 is plugged in
+         #:height 40               ; its thickness; a vertical bar spans the output
+         #:spacing 8
+         #:left (list (clock #:format "%H:%M")
+                      (window #:max-length 16))))
+
+  (balkr! #:bars (list (top-bar) (side-bar)))
+#+end_src
+
+A keyword Bálkr does not know is ignored rather than refused, so a
+configuration written for a newer build still draws.  A keyword a *module*
+does not know is kept in the module's options and simply never read — which is
+why every constructor can accept =#:option value= without the language having
+to grow.
+
+** =bar= keywords
+
+| Keyword            | Meaning                                                                |
+|--------------------+------------------------------------------------------------------------|
+| =#:name=             | the bar's name, used in tooltips and CSS ids (default 'main)            |
+| =#:theme=            | an optional theme name a host's stylesheet may honour                    |
+| =#:edge=             | ='top=, ='bottom=, ='left=, ='right=                                     |
+| =#:layer=            | ='background=, ='bottom=, ='top=, ='overlay=                             |
+| =#:monitor=          | ="all"=, ="default"=, or a connector name such as ="DP-1"=              |
+| =#:monitors=         | a list of connector names; takes precedence over =#:monitor=            |
+| =#:when=             | ='always=, ='single= (one output), ='multi= (more than one)              |
+| =#:height=           | thickness in pixels (default 32)                                        |
+| =#:margin-top= etc.  | =#:margin-top=, =#:margin-right=, =#:margin-bottom=, =#:margin-left=    |
+| =#:exclusive?=       | reserve the bar's space so windows do not overlap it (default #t)       |
+| =#:auto-hide?=       | hide until the pointer reaches the edge (default #f)                    |
+| =#:auto-hide-delay=  | milliseconds before hiding again (default 900, clamped to 60000)         |
+| =#:keyboard?=        | ask for on-demand keyboard focus and make modules traversable            |
+| =#:spacing=          | gap between readings (default 6)                                        |
+| =#:padding=          | padding at the bar's ends (default 12)                                  |
+| =#:font=, =#:font-size=, =#:icon-font= | font family, size and icon font                     |
+| =#:foreground=, =#:background=, =#:accent=, =#:border-color= | colours (any CSS colour)     |
+| =#:radius=           | corner radius in pixels                                                 |
+| =#:opacity=, =#:blur=, =#:shine=, =#:reflection=, =#:flare= | material knobs       |
+| =#:css=              | extra CSS appended to this bar's stylesheet                              |
+| =#:left=, =#:center=, =#:right= | lists of modules                                          |
+| =#:overflow=         | modules that only appear in the =+N= shelf                              |
+| =#:overflow-expanded?= | start with the shelf open (default #f)                                |
+| =#:modules-left= etc. | the older spelling of =#:left= — still accepted                        |
+
+** Options every module understands
+
+| Option              | Meaning                                                   |
+|---------------------+-----------------------------------------------------------|
+| =#:format=           | the text template; ={placeholders}= are filled per reading |
+| =#:icon=             | a leading glyph or icon name                              |
+| =#:tooltip=          | the tooltip text (and the first line a screen reader falls back to) |
+| =#:css-class=        | an extra class on the module's widget                     |
+| =#:interval=         | refresh period in seconds; =0= refreshes once and stops   |
+| =#:command-timeout=  | deadline for the module's own command, in seconds (default 5; =0= disables) |
+| =#:priority=         | how strongly the reading resists being folded (-1000…1000) |
+| =#:keep?=            | =#t= is the loudest claim: keep this and fold others first |
+| =#:on-click=, =#:on-click-middle=, =#:on-click-right= | commands a click runs       |
+| =#:on-scroll-up=, =#:on-scroll-down= | commands a scroll runs                     |
+
+Placeholders differ per reading, and that is the point: ={capacity}= belongs to
+the battery, ={ssid}= to Wi-Fi, ={title}= to the player.
+
+** Placeholders each reading fills
+
+| Module           | Placeholders                                                                |
+|------------------+-----------------------------------------------------------------------------|
+| =clock=            | ={time}= ={date}= ={calendar}= (a month laid out in the tooltip)              |
+| =cpu=              | ={usage}=                                                                   |
+| =memory=           | ={percentage}= ={used}= ={total}= ={avail}= ={swap-used}= ={swap-total}=      |
+| =audio=            | ={volume}=                                                                  |
+| =backlight=        | ={percent}=                                                                 |
+| =battery=          | ={capacity}= ={state}= ={device}= ={time}= ={power}= ={health}= ={detail}=   |
+| =power-profile=    | ={profile}=                                                                 |
+| =inhibit=          | ={count}=                                                                   |
+| =wifi=             | ={ssid}= ={signal}= ={state}=                                                |
+| =bluetooth=        | ={count}=                                                                   |
+| =language=         | ={text}= ={name}=                                                            |
+| =custom=           | ={text}= (the first line of the command's output)                           |
+| =mpris=            | ={player}= ={title}= ={artist}= ={album}= ={state}= ={position}= ={length}= ={progress}= ={art}= |
+| =workspaces=       | ={index}= ={name}=                                                           |
+
+** Options specific to a reading
+
+| Module            | Its own options                                                             |
+|-------------------+-----------------------------------------------------------------------------|
+| =clock=             | =#:format= is a strftime pattern (default ="%a %d %b  %H:%M"=)                |
+| =battery=           | =#:device=, =#:charging-format=, =#:charging-icon=, =#:charging-color=, =#:critical=, =#:warning= |
+| =backlight=         | =#:device= (a =/sys/class/backlight= name)                                    |
+| =audio=             | =#:muted-format=, =#:muted-icon=                                             |
+| =wifi=              | =#:disabled-format=, =#:disconnected-format=                                 |
+| =bluetooth=         | =#:disabled-format=                                                          |
+| =power-profile=     | =#:profiles= (which profiles its picker offers)                              |
+| =inhibit=           | =#:show-off?= — draw the module even when no inhibitor is held               |
+| =language=          | =#:codes= (short layout codes instead of full names)                         |
+| =custom=            | =#:exec= (the command) and =#:max-length=                                     |
+| =mpris=             | =#:player= (which player to follow), =#:max-length=, =#:art-size=             |
+| =media-controls=    | =#:player= (which player its three buttons control)                           |
+| =tray=              | =#:max-items= (then a chevron), =#:hide=, =#:spacing=                         |
+| =tasks=, =window=   | =#:max-length=                                                               |
+| =workspaces=        | =#:format= (default ="{index}"=), =#:hide-empty?=                             |
+| =menu=              | =#:shortcuts=, =#:shortcut-tool=, =#:app-name=, =#:menu-command=, =#:accelerator-style= |
+| =start=             | =#:label=, =#:tooltip=                                                       |
+
+** Styling
+
+The bar's material comes from the =bar= keywords; anything they do not cover is
+ordinary GTK CSS, and the module's widget is what your selectors see.  Each
+module root carries =whelk-module= plus =whelk-<kind>= (=whelk-clock=,
+=whelk-battery=, …), each reading's label carries =whelk-label=, and a
+=#:css-class= you name is added on top:
+
+#+begin_src scheme
+  (bar #:name 'main
+       #:background "rgba(16, 18, 24, 0.86)"
+       #:accent "#7aa2f7"
+       #:radius 10
+       #:css "window#balkr-main .whelk-clock .whelk-label {
+               font-weight: 700;
+               letter-spacing: 0.4px;
+             }")
+#+end_src
+
+To inspect the sheet a bar actually carries — the generated colours plus
+whatever =#:css= added — ask for it without a display:
+
+#+begin_src sh
+  balkr --print-css --config ./settings.scm
+#+end_src
+
+** The overflow shelf's state
+
+The =+N= shelf's open state is the program's own.  It is held in memory for the
+process lifetime and written to
+=$XDG_STATE_HOME/balkr/state.scm= (=~/.local/state/balkr/state.scm=):
+
+#+begin_src scheme
+  ;; balkr -- the state the program keeps for itself
+  ((bar-overflow-expanded? . #t))
+#+end_src
+
+A restart opens the shelf the way it was left.  No other program is asked to
+remember a preference.
 
 * Built-in modules
 
-=sill::modules= builds these kinds on their own:
+=balkr::modules= builds these kinds on their own:
 
 | Kind             | Reading                                                       |
 |------------------+---------------------------------------------------------------|
@@ -105,8 +548,80 @@ on that same reload (see [[*The menu corpus][the menu corpus]]).
 | =language=       | the active keyboard layout, from niri's listing                |
 | =tray=           | =org.kde.StatusNotifierItem= icons and their menus             |
 
+A kind this build does not know is left out of the bar with one line on stderr,
+never a crash — a configuration from a newer build still draws the rest.
+
+** The keyboard, the fold and the shelf
+
+Three behaviours are worth knowing because they show up in a screenshot:
+
+- *The fold.*  Each reading declares how much it wants to stay (=#:keep? #t=,
+  then =#:priority=, then position).  When the row runs out of width, the
+  weakest reading moves into the =+N= shelf instead of the rightmost one
+  disappearing.
+- *The shelf.*  Clicking =+N= opens the overflow row; Bálkr remembers whether
+  you left it open.
+- *The hot edge.*  A hidden bar is a 4-pixel strip at the output's edge until
+  the pointer reaches it.  It is not there while the bar is visible, so it can
+  never swallow a click meant for the bar.
+
+* The global menu
+
+The =menu= module describes the focused application from what it publishes:
+=org.gtk.Menus= first, then DBusMenu, then AT-SPI, then the application's
+desktop entry.  Most Wayland compositors do not offer the GTK shell protocol, so
+for applications that publish nothing the bar falls back to two written corpora:
+
+- the *curated dictionary*, keyed by the application's names;
+- the *Orbit shortcut corpus*, one form per program.
+
+Both ship with Bálkr and are loaded by Bálkr itself.
+
+** The menu corpus
+
+| File                          | Module              | Contents                              |
+|-------------------------------+---------------------+---------------------------------------|
+| =scheme/balkr/orbit.scm=      | =(balkr orbit)=     | the Orbit global-menu shortcut corpus |
+| =scheme/balkr/menudict.scm=   | =(balkr menudict)=  | the curated per-application dictionary |
+| =scheme/balkr/menu.scm=       | =(balkr menu)=      | re-exports both; the runtime's entry point |
+| =scheme/balkr/logger.scm=     | =(balkr logger)=    | the corpus's own diagnostics          |
+
+The program loads =(balkr menu)= through the same Guile runtime that reads its
+configuration — at startup and on every reload — builds
+=balkr::menuapps::MenuSources= from =menudict->alists= and =orbit-apps=, and
+gives that =Rc= to every =StandardHost=.  A module that is missing or raises is
+logged and the bar starts with an empty corpus; startup never fails because of
+it.
+
+The corpus is read again on every reload, and a save of the settings file is a
+reload.  That is the documented rule: editing a menu file and then saving the
+settings file (or touching it) is what picks the change up, and the menu files
+are not watched individually.
+
+#+begin_src sh
+  balkr --print-menu   # dictionary: 113 / orbit: 293 on this build
+#+end_src
+
+* Keyboard and accessibility
+
+The bar is a row of gestures, not of buttons, so it does the extra work that
+screen readers and keyboards need:
+
+- every module root carries a *role* and a *name*, and the name is the reading
+  as it is drawn — "23:41", a task button's title, "Now playing: Nightcall";
+- with =#:keyboard? #t= the bar asks the compositor for on-demand keyboard
+  focus and becomes traversable: *Tab* and the *arrows* move between modules,
+  *Home* and *End* jump to the ends, and *Return* or *Space* runs the focused
+  module's click command.
+
+Nothing about the bar requires a pointer, which is also why Bálkr ships tests
+for the naming rules: a screen-reader session per commit is not practical, a
+pure function that decides what gets announced is.
+
+* What a click runs
+
 A click that needs another program starts it; nothing is sent to a shell.  The
-commands live in one place (=sill::actions=) so every module uses the same
+commands live in one place (=balkr::actions=) so every module uses the same
 detached spawn path:
 
 | Click                       | What runs                                                    |
@@ -114,113 +629,93 @@ detached spawn path:
 | launcher                    | =flit= (=$FLIT_BIN= if set), optionally with =--mode MODE=     |
 | clipboard                   | =flit --mode clipboard=                                      |
 | =wifi=, =bluetooth= reading | =nm-connection-editor= (nothing if it is not installed)       |
-| settings                    | =$EDITOR= (or =xdg-open=) on =$XDG_CONFIG_HOME/sill/settings.scm= |
+| settings                    | =$EDITOR= (or =xdg-open=) on =$XDG_CONFIG_HOME/balkr/settings.scm= |
 | lock                        | =hasp=                                                       |
 | notifications               | =chime --toggle=                                             |
 | night light                 | =dusk --toggle=                                              |
-| reload                      | sill's own reload                                            |
+| reload                      | Bálkr's own reload                                           |
 
-Use =StandardHost= for exactly these modules and the default skin.  Hand it the
-menu corpus (see below) and the global menu has the dictionary and Orbit data:
+** Modules that stay outside the bar
+
+The bar draws from its own sources.  The features that are made of another
+program's windows are not built here; a click starts the program instead:
+
+| Kind / feature    | What happens                                                   |
+|-------------------+----------------------------------------------------------------|
+| =character=         | an emoji picker is not a bar module; a settings file can bind a =custom= command |
+| =clipboard=         | the click runs =flit --mode clipboard=                          |
+| =start= menu        | =balkr= builds its own =start= module from desktop entries       |
+| network panel     | the click runs =nm-connection-editor= (nothing when absent)      |
+| launcher panel    | the click runs =flit= (or =$FLIT_BIN=)                          |
+| settings          | the click runs =$EDITOR= (or =xdg-open=) on Bálkr's own file     |
+| lock screen       | the click runs =hasp=                                           |
+| notifications     | the click runs =chime --toggle=                                 |
+| night light       | the click runs =dusk --toggle=                                  |
+| OSD               | there is none; the =audio= and =backlight= readings draw only the number |
+
+* Using Bálkr as a library
+
+The crate is a library /and/ a program.  A host that embeds the library uses
+=balkr::surface= and =balkr::modules= directly and can ignore the program's own
+configuration path.
+
+=balkr::modules= builds every kind in the table above on its own.
+Use =StandardHost= for exactly these modules and the default skin; hand it
+the menu corpus and the global menu has the dictionary and Orbit data:
 
 #+begin_src rust
-use std::rc::Rc;
-use sill::bar::BarSettings;
-use sill::modules::StandardHost;
-use sill::session::Session;
-use sill::surface::build;
+  use std::rc::Rc;
 
-let session = Session::detect();
-let host = Rc::new(StandardHost::new(&bar, session).with_menu_sources(menu_sources));
-let window = build(&application, &bar, monitor, "sill-main", "settings.scm", host);
+  use balkr::bar::BarSettings;
+  use balkr::modules::StandardHost;
+  use balkr::session::Session;
+  use balkr::surface::build;
+
+  let session = Session::detect();
+  let host = Rc::new(StandardHost::new(&bar, session).with_menu_sources(menu_sources));
+  let window = build(&application, &bar, monitor, "balkr-main", "settings.scm", host);
 #+end_src
 
-* The host contract
+** The host contract
 
 A host with extra readings implements =BarHost=, builds its own modules, and
-falls back to =sill::modules::factory= for the kinds above.  It supplies
+falls back to =balkr::modules::factory= for the kinds above.  It supplies
 three things:
 
 #+begin_src rust
-use std::rc::Rc;
-use sill::bar::{BarSettings, ModuleSpec};
-use sill::surface::{BarHost, build};
+  use std::rc::Rc;
 
-struct Host;
+  use balkr::bar::{BarSettings, ModuleSpec};
+  use balkr::surface::{BarHost, build};
 
-impl BarHost for Host {
-    fn module(&self, spec: &ModuleSpec) -> Option<gtk::Box> {
-        // Build the host's widget for this configured kind.
-        None
-    }
+  struct Host;
 
-    fn css(&self, bar: &BarSettings, widget_id: &str) -> String {
-        // The host's palette and material.
-        String::new()
-    }
+  impl BarHost for Host {
+      fn module(&self, spec: &ModuleSpec) -> Option<gtk::Box> {
+          // Build the host's widget for this configured kind.
+          None
+      }
 
-    fn save_overflow(&self, expanded: bool) {
-        // Keep the +N shelf's open state.
-    }
-}
+      fn css(&self, bar: &BarSettings, widget_id: &str) -> String {
+          // The host's palette and material.
+          String::new()
+      }
 
-let host = Rc::new(Host);
-let window = build(&application, &bar, monitor, "sill-main", "settings.scm", host);
+      fn save_overflow(&self, expanded: bool) {
+          // Keep the +N shelf's open state.
+      }
+  }
+
+  let host = Rc::new(Host);
+  let window = build(&application, &bar, monitor, "balkr-main", "settings.scm", host);
 #+end_src
 
-The host does not have to be WheLK.  A module can be a widget from any toolkit
-code; a stylesheet can be generated by the host or written by hand.
-
-* The =sill= program
-
-The program runs on its own; nothing starts it with a socket or writes it a
-snapshot:
-
-#+begin_src sh
-sill --config ~/.config/sill/settings.scm
-#+end_src
-
-| Flag              | Meaning                                                        |
-|-------------------+----------------------------------------------------------------|
-| =--settings PATH=    | read a =bar.json= snapshot instead of Scheme (compatibility)     |
-| =--config PATH=      | read this Scheme settings file                                  |
-| =--print-css=        | print each bar's stylesheet and exit (no display needed)        |
-| =--print-config=     | print the bars the configuration resolves to and exit           |
-| =--print-menu=       | print the corpus size and exit (no display needed)              |
-| =--version=, =-v=    | print the version and exit                                      |
-| =--help=, =-h=       | print the usage and exit                                        |
-
-=--config= defaults to =\$XDG_CONFIG_HOME/sill/settings.scm=.  The snapshot path
-keeps its old default -- =\$WHELK_RUNTIME_DIR=, then
-=\$XDG_RUNTIME_DIR/whelk/bar.json=, then =\$TMPDIR/whelk-\$UID= -- because that is
-where a host that writes one has always put it.
-
-** The menu corpus
-
-The curated dictionary and the Orbit shortcut corpus used to live in WheLK's
-=scheme/= and be loaded by the shell.  They ship here now:
-
-| File                      | Module            | Contents                              |
-|---------------------------+-------------------+---------------------------------------|
-| =scheme/sill/orbit.scm=     | =(sill orbit)=      | the Orbit global-menu shortcut corpus |
-| =scheme/sill/menudict.scm=  | =(sill menudict)=   | the curated per-application dictionary |
-| =scheme/sill/menu.scm=      | =(sill menu)=       | re-exports both; the runtime's entry point |
-| =scheme/sill/logger.scm=    | =(sill logger)=     | the corpus's own diagnostics          |
-
-The program loads =(sill menu)= through the same Guile runtime that reads its
-configuration -- at startup and on every reload -- builds
-=sill::menuapps::MenuSources= from =menudict->alists= and =orbit-apps=, and gives
-that =Rc= to every =StandardHost=.  A module that is missing or raises is logged
-and the bar starts with an empty corpus; startup never fails because of it.
-
-The corpus is read again on every reload, and a save of the settings file is a
-reload.  That is the documented rule: editing a menu file and then saving the
-settings file (or touching it) is what picks the change up, and the menu files
-are not watched individually.
+The host does not have to be a desktop shell.  A module can be a widget from any
+toolkit code; a stylesheet can be generated by the host or written by hand.
 
 ** The snapshot
 
-=sill::document= decodes =bar.json= into the engine's own =BarSettings= and
+=balkr::document= decodes =bar.json= into the engine's own =BarSettings= and
 =ModuleSpec=, for a host that still writes one.  The rules are:
 
 - The document must say ="version": 1=.  Any other version is refused with an
@@ -236,79 +731,13 @@ are not watched individually.
 - A missing or unreadable snapshot is reported and the bar keeps drawing what it
   has; it is never a reason to exit.
 
-** The overflow shelf's state
-
-The =+N= shelf's open state is the program's own.  It is held in memory for the
-process lifetime and written to
-=\$XDG_STATE_HOME/sill/state.scm= (or =~/.local/state/sill/state.scm=):
-
-#+begin_src scheme
-;; sill -- the state the program keeps for itself
-((bar-overflow-expanded? . #t))
-#+end_src
-
-A restart opens the shelf the way it was left.  No other program is asked to
-remember a preference.
-
-
-* Modules that stay outside the bar
-
-The bar draws from its own sources.  The features that are made of another
-program's windows are not built here; a click starts the program instead:
-
-| Kind / feature    | What happens                                                   |
-|-------------------+----------------------------------------------------------------|
-| =character=         | an emoji picker is not a bar module; a settings file can bind a =custom= command |
-| =clipboard=         | the click runs =flit --mode clipboard=                          |
-| =start= menu        | =sill= builds its own =start= module from desktop entries       |
-| network panel     | the click runs =nm-connection-editor= (nothing when absent)     |
-| launcher panel    | the click runs =flit= (or =$FLIT_BIN=)                          |
-| settings          | the click runs =$EDITOR= (or =xdg-open=) on sill's own file     |
-| lock screen       | the click runs =hasp=                                           |
-| notifications     | the click runs =chime --toggle=                                 |
-| night light       | the click runs =dusk --toggle=                                  |
-| OSD               | there is none; the =audio= and =backlight= readings draw only the number |
-
-* Build and test
-
-GTK4, =gtk4-layer-shell=, GNU Guile 3.0 and =pkg-config= are needed.  The LabWC
-tracker uses the Wayland client protocol; there is no extra daemon.
-
-#+begin_src sh
-cargo build
-cargo test
-cargo fmt --check
-cargo clippy --all-targets -- -D warnings
-#+end_src
-
-The tests cover configuration, monitor planning, folding, the module host,
-command deadlines, source cancellation, the menu producers, the snapshot decoder,
-the overflow state and the shipped menu corpus (two =harness = false= binaries,
-one for the configuration language and one for =(sill menu)=) without a
-compositor.  A live bar needs a Wayland session; the protocol tracker is only
-connected when the session is LabWC.
-
-* Install
-
-The project is a library and a program.  A host that embeds the library builds
-its own binary; a session starts this one.  =default.nix=, =guix.scm= and
-=manifest.scm= provide the standalone Nix and Guix packages and the development
-shell.  The program installs its Scheme under =share/guile/site/3.0/sill= beside
-the binary, which is where =~/.guix-profile/share/guile/site/3.0= and the like
-are already on Guile's load path.
-
-The Guix package needs Rust 1.92:
-#+begin_src sh
-guix time-machine --channels=channels.scm -- build -f guix.scm
-#+end_src
-
-* Layout
+* Project layout
 
 | Path | What lives there |
 | --- | --- |
-| =src/main.rs= | the =sill= program: arguments, configuration, menu corpus, bars, SIGTERM |
+| =src/main.rs= | the =balkr= program: arguments, configuration, menu corpus, bars, SIGTERM |
 | =src/actions.rs= | what a click runs: launcher, clipboard, network, settings, lock, notifications, night light |
-| =src/state.rs= | the overflow shelf's state, in memory and in =$XDG_STATE_HOME/sill/state.scm= |
+| =src/state.rs= | the overflow shelf's state, in memory and in =$XDG_STATE_HOME/balkr/state.scm= |
 | =src/document.rs= | the optional =bar.json= snapshot decoded into the engine's types |
 | =src/bar.rs= | the typed bar and module configuration, priorities, folding |
 | =src/barmonitors.rs= | monitor rules and per-output placement |
@@ -321,8 +750,8 @@ guix time-machine --channels=channels.scm -- build -f guix.scm
 | =src/session.rs= | compositor detection, focused window, window verbs |
 | =src/foreign_toplevel.rs= | the wlr-foreign-toplevel tracker for LabWC |
 | =src/globalmenu.rs=, =src/menubar.rs=, =src/menuapps.rs=, =src/atspi.rs= | the global menu and its producers |
-| =scheme/sill/config.scm= | the configuration language |
-| =scheme/sill/orbit.scm=, =scheme/sill/menudict.scm=, =scheme/sill/menu.scm=, =scheme/sill/logger.scm= | the global-menu corpus that ships here |
+| =scheme/balkr/config.scm= | the configuration language |
+| =scheme/balkr/orbit.scm=, =scheme/balkr/menudict.scm=, =scheme/balkr/menu.scm=, =scheme/balkr/logger.scm= | the global-menu corpus that ships here |
 | =src/taskbar.rs=, =src/workspacebar.rs=, =src/windowbar.rs= | the window and workspace modules |
 | =src/cpubar.rs=, =src/memorybar.rs=, =src/audiobar.rs=, =src/backlightbar.rs= | the machine's own readings |
 | =src/batterybar.rs=, =src/powerprofilebar.rs=, =src/inhibitbar.rs=, =src/keyboardbar.rs= | the pack, the profile, the inhibitors and Caps Lock |
@@ -330,7 +759,137 @@ guix time-machine --channels=channels.scm -- build -f guix.scm
 | =src/mpris.rs=, =src/mprisbar.rs= | the session bus's media players |
 | =src/tray.rs=, =src/traybar.rs=, =src/trayicon.rs=, =src/traymenu.rs= | the status-notifier tray |
 | =src/languagebar.rs=, =src/custombar.rs= | the keyboard layout and a configured command |
+| =docs/banner.jpg= | the picture at the top of this file |
+
+* Troubleshooting
+
+*** Nothing draws at all
+
+Ask the program what the file resolves to before blaming the compositor:
+
+#+begin_src sh
+  balkr --print-config --config ~/.config/balkr/settings.scm
+#+end_src
+
+- *"balkr: the configuration describes no bars"* — =balkr!= was never called or
+  =#:bars= is an empty list.
+- *"none of the configuration's N bar(s) matches the current outputs"* — the
+  monitor rule selects nothing.  A bar pinned to ="DP-1"= disappears when DP-1
+  is unplugged (that is the point); use =#:monitor "all"= or =#:when= to
+  include other layouts.
+- *Nothing at all, no message* — check that you are in a Wayland session and
+  that =gtk4-layer-shell= is installed; without layer shell a bar has nowhere to
+  place itself.
+
+*** "Guile could not start" or a missing =(balkr config)=
+
+The build needs GNU Guile 3.0's development files (=guile-3.0.pc=).  A packaged
+build gets them from the package; a source build needs the =guile-3.0= package
+and =pkg-config= installed.  At runtime, Bálkr finds its Scheme modules in, in
+order: =BALKR_SCHEME_DIR=, =<prefix>/share/guile/site/3.0= next to the binary,
+the checkout (debug builds only), and =/usr/share/guile/site/3.0=.
+
+*** "unknown kind 'foo': it is left out of the bar"
+
+The constructor exists in your settings file but not in this build.  Either
+upgrade Bálkr, or write the module through =(module 'foo #:option value ...)=
+and see whether the engine knows it.
+
+*** The global menu is empty
+
+Applications that publish no menus, and compositors without the GTK shell
+protocol, fall back to the shipped corpus.  Check it loaded:
+
+#+begin_src sh
+  balkr --print-menu
+#+end_src
+
+If the counts are zero, the Scheme modules are not on Guile's load path — see
+above.
+
+*** My theme's colours are ignored
+
+Bálkr draws its own skin.  Set =#:background=, =#:foreground=, =#:accent=,
+=#:radius= on the bar, or take over with =#:css=.  =balkr --print-css= shows
+exactly what the bar ships.
+
+*** A reading is missing
+
+=keyboard= hides itself when no Caps Lock LED exists, =inhibit= hides when
+nothing holds a lock, =battery= needs a battery, and =wifi=, =bluetooth= and
+=audio= need =nmcli=, =bluetoothctl= and =wpctl=/=pactl=.  A missing program is
+reported once on stderr, not drawn as an error in the bar.
+
+* Development
+
+GTK4, =gtk4-layer-shell=, GNU Guile 3.0 and =pkg-config= are needed.  The LabWC
+tracker uses the Wayland client protocol; there is no extra daemon.
+
+The project's own shell pins everything, including the Rust 1.92 the crate
+asks for:
+
+#+begin_src sh
+  guix time-machine --channels=channels.scm -- shell -m manifest.scm
+  cargo build
+  cargo test
+#+end_src
+
+Without Guix, any environment with the requirements above works:
+
+#+begin_src sh
+  cargo build
+  cargo test
+  cargo fmt --all --check
+  cargo clippy --all-targets -- -D warnings
+#+end_src
+
+The tests cover configuration, monitor planning, folding, the module host,
+command deadlines, source cancellation, the menu producers, the snapshot decoder,
+the overflow state and the shipped menu corpus, without a compositor.  Two of
+them are =harness = false= binaries — one for the configuration language, one
+for =(balkr menu)= — because Guile is global and thread-affine and libtest's
+worker threads would fight over it.  A live bar needs a Wayland session; the
+protocol tracker is only connected when the session is LabWC.
+
+Releases are cut with =scripts/release.sh=, which keeps =Cargo.toml= and
+=default.nix= in agreement, runs the checks, tags, and builds the tarball.
+
+* Contributing
+
+Bálkr is small on purpose and friendly on purpose.  There is room here for a
+first patch: a new reading is one file, one constructor and one line in the
+factory table.
+
+- *Found a bug?*  Open an issue at
+  [[https://github.com/jjba23/balkr/issues][github.com/jjba23/balkr]] with what
+  you ran, what you expected and what happened.  =balkr --print-config= and
+  =balkr --print-css= output is worth more than a screenshot.
+- *Have a patch?*  Send a pull request against =trunk=.  Keep it one idea, run
+  =cargo fmt --all=, =cargo clippy --all-targets -- -D warnings= and
+  =cargo test= first.
+- *Adding a module?*  Follow an existing reading (say =src/cpubar.rs=): a pure
+  function that turns the world into values, a thin GTK half that calls it, a
+  constructor in =scheme/balkr/config.scm=, and an entry in the factory table.
+  The =config= test checks those last two against each other for you.
+- *Docs and translations of ideas* are contributions too: if something in this
+  file was hard to follow, that is a bug in the file.
+
+Please be kind.  The project follows the usual free-software expectation:
+assume good faith, critique code rather than people, and remember that everyone
+here is running this on their own desktop.
 
 * License
 
-MIT.
+Bálkr is free software under the *MIT* license.  See [[file:LICENSE][LICENSE]].
+
+Copyright © 2026 Josep Bigorra <jjbigorra@gmail.com>.
+
+* Acknowledgements
+
+- The bar engine began life inside [[https://github.com/jjba23/whelk][WheLK]], and its
+  C modules are still the reference for what each reading means.
+- The companion programs a click can start — =flit=, =hasp=, =chime=, =dusk= —
+  are separate projects on purpose: Bálkr draws the session, they own their
+  windows.
+- Thanks to the GTK, Guile and Wayland communities, whose documentation is the
+  reason any of this works.

@@ -1,4 +1,4 @@
-// sill -- a bar surface for GTK4 Wayland shells
+// balkr -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -7,8 +7,8 @@
 //!
 //! A bar is configured by a Scheme program, not by another process: this module
 //! starts libguile, evaluates the settings file and reads the alists
-//! `(sill config)` produces.  The same runtime reads the shipped menu corpus
-//! from `(sill menu)`.  The boundary has three rules:
+//! `(balkr config)` produces.  The same runtime reads the shipped menu corpus
+//! from `(balkr menu)`.  The boundary has three rules:
 //!
 //! 1. A [`Guile`] handle is created once, on the main thread, and never moved.
 //! 2. Every `SCM` that survives more than one C call is rooted with
@@ -188,7 +188,7 @@ impl Guile {
         self.eval(&source)
     }
 
-    /// The shipped global-menu corpus: `(sill menu)`'s `menudict->alists` and
+    /// The shipped global-menu corpus: `(balkr menu)`'s `menudict->alists` and
     /// `orbit-apps`, as owned Rust data.
     ///
     /// The module is loaded here, so the program does not need a settings file
@@ -196,25 +196,25 @@ impl Guile {
     /// them; a module that raises or is missing is an error the caller reports,
     /// not a reason to stop.
     pub fn menu_corpus(&self) -> Result<(SchemeValue, SchemeValue), GuileError> {
-        self.eval("(use-modules (sill menu))")?;
+        self.eval("(use-modules (balkr menu))")?;
 
         let dictionary = self.catch(|| {
-            let procedure = sys::public_ref(c"sill menu", c"menudict->alists");
+            let procedure = sys::public_ref(c"balkr menu", c"menudict->alists");
 
             Ok(sys::call_0(procedure))
         })?;
         let _dictionary_root = Root::new(dictionary);
-        let orbit = self.catch(|| Ok(sys::public_ref(c"sill menu", c"orbit-apps")))?;
+        let orbit = self.catch(|| Ok(sys::public_ref(c"balkr menu", c"orbit-apps")))?;
         let _orbit_root = Root::new(orbit);
 
         Ok((self.value(dictionary)?, self.value(orbit)?))
     }
 
     /// The bars the loaded configuration describes, as the alists
-    /// `(sill config)` builds.  The caller turns each one into `BarSettings`.
+    /// `(balkr config)` builds.  The caller turns each one into `BarSettings`.
     pub fn bars(&self) -> Result<Vec<SchemeValue>, GuileError> {
         let value = self.catch(|| {
-            let procedure = sys::public_ref(c"sill config", c"sill-bars->alists");
+            let procedure = sys::public_ref(c"balkr config", c"balkr-bars->alists");
 
             Ok(sys::call_0(procedure))
         })?;
@@ -225,7 +225,7 @@ impl Guile {
             SchemeValue::List(bars) => Ok(bars),
             SchemeValue::Other => Ok(Vec::new()),
             other => Err(GuileError::Evaluation(format!(
-                "(sill-bars->alists) answered {} instead of a list of bars",
+                "(balkr-bars->alists) answered {} instead of a list of bars",
                 describe(&other)
             ))),
         }

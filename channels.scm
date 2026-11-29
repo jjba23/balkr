@@ -1,4 +1,4 @@
-;; sill -- a bar surface for GTK4 Wayland shells
+;; balkr -- a bar surface for GTK4 Wayland shells
 ;;
 ;; SPDX-License-Identifier: MIT
 ;;

@@ -1,4 +1,4 @@
-// sill -- a bar surface for GTK4 Wayland shells
+// balkr -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -9,7 +9,7 @@
 
 use std::path::Path;
 
-use sill::settings::Settings;
+use balkr::settings::Settings;
 
 fn write(directory: &Path, body: &str) -> std::path::PathBuf {
     let path = directory.join("settings.scm");
@@ -28,8 +28,8 @@ fn main() {
     let config = write(
         directory.path(),
         r#"
-(use-modules (sill config))
-(sill!
+(use-modules (balkr config))
+(balkr!
  #:bars
  (list (bar #:name 'main
             #:edge 'top
@@ -72,14 +72,14 @@ fn main() {
     assert_eq!(side.height, 32);
 
     // The CSS ids are unique and name each bar.
-    assert_eq!(document.bars[0].widget_id, "sill-main");
-    assert_eq!(document.bars[1].widget_id, "sill-side");
-    assert!(document.bars[0].host_css.contains("sill-main"));
+    assert_eq!(document.bars[0].widget_id, "balkr-main");
+    assert_eq!(document.bars[1].widget_id, "balkr-side");
+    assert!(document.bars[0].host_css.contains("balkr-main"));
 
     // A file that raises is an error, not a panic.
     let broken = write(
         directory.path(),
-        "(use-modules (sill config)) (sill! #:bars (list (bar #:height)",
+        "(use-modules (balkr config)) (balkr! #:bars (list (bar #:height)",
     );
 
     assert!(guile.read(&broken).is_err());
@@ -88,7 +88,7 @@ fn main() {
     // engine ignores the key rather than refusing the bar.
     let extended = write(
         directory.path(),
-        "(use-modules (sill config)) (sill! #:bars (list (bar #:name 'x #:future-field 1)))",
+        "(use-modules (balkr config)) (balkr! #:bars (list (bar #:name 'x #:future-field 1)))",
     );
 
     assert_eq!(
@@ -109,7 +109,7 @@ fn main() {
     // write a bar that draws nothing.  `calendar` and `scheme` used to be in
     // this list without one; a new kind has to land in both places.
     let language = std::fs::read_to_string(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("scheme/sill/config.scm"),
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("scheme/balkr/config.scm"),
     )
     .expect("the settings language is readable");
     let mut checked = 0;
@@ -125,7 +125,7 @@ fn main() {
         let kind = kind.trim_matches('"');
 
         assert!(
-            sill::modules::supports(kind),
+            balkr::modules::supports(kind),
             "the language offers ({name} ...) for kind \"{kind}\", which the factory does not build"
         );
 
@@ -133,7 +133,7 @@ fn main() {
     }
 
     assert!(checked >= 19, "only {checked} constructors were checked");
-    eprintln!("sill config: {checked} constructors match the factory");
+    eprintln!("balkr config: {checked} constructors match the factory");
 
-    println!("sill config: ok");
+    println!("balkr config: ok");
 }

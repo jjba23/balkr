@@ -1,4 +1,4 @@
-;; sill -- a bar surface for GTK4 Wayland shells
+;; balkr -- a bar surface for GTK4 Wayland shells
 ;;
 ;; SPDX-License-Identifier: MIT
 ;; Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -6,7 +6,7 @@
 ;;; Commentary:
 ;;
 ;; Diagnostics for the configuration and menu corpus, in the shape the program
-;; logs with: [LEVEL][sill][Scheme:Subsystem] message.
+;; logs with: [LEVEL][balkr][Scheme:Subsystem] message.
 ;;
 ;; `simple-format' rather than (ice-9 format): it is already in the core module,
 ;; it understands the ~a and ~s used here, and it does not install a replacement
@@ -15,11 +15,11 @@
 
 ;;; Code:
 
-(define-module (sill logger)
+(define-module (balkr logger)
   #:export (log-debug log-info log-warn log-error))
 
 (define (log-prefix level subsystem)
-  (string-append "[" (symbol->string level) "][sill][Scheme:" subsystem "] "))
+  (string-append "[" (symbol->string level) "][balkr][Scheme:" subsystem "] "))
 
 (define (log-write! level subsystem fmt args)
   (catch #t
@@ -39,8 +39,8 @@
            (force-output (current-error-port)))))
 
 (define (log-debug subsystem fmt . args)
-  "Print a debug diagnostic, when SILL_DEBUG is set."
-  (when (getenv "SILL_DEBUG")
+  "Print a debug diagnostic, when BALKR_DEBUG is set."
+  (when (getenv "BALKR_DEBUG")
     (log-write! 'DEBUG subsystem fmt args)))
 
 (define (log-info subsystem fmt . args)

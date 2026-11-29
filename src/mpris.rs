@@ -1,4 +1,4 @@
-// sill -- a bar surface for GTK4 Wayland shells
+// balkr -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -338,7 +338,7 @@ impl Mpris {
                 match result {
                     Ok(bus) => watch_names(&inner, &bus),
                     Err(error) => {
-                        eprintln!("sill: mpris: no session bus, so no player: {error}");
+                        eprintln!("balkr: mpris: no session bus, so no player: {error}");
                     }
                 }
             },
@@ -456,7 +456,7 @@ impl Mpris {
             gio::Cancellable::NONE,
             move |result| {
                 if let Err(error) = result {
-                    eprintln!("sill: mpris: {method} failed: {error}");
+                    eprintln!("balkr: mpris: {method} failed: {error}");
                 }
             },
         );
@@ -626,7 +626,7 @@ fn add_player(inner: &Rc<RefCell<Inner>>, bus: &gio::DBusConnection, name: &str)
             let proxy = match result {
                 Ok(proxy) => proxy,
                 Err(error) => {
-                    eprintln!("sill: mpris: {bus_name} could not be watched: {error}");
+                    eprintln!("balkr: mpris: {bus_name} could not be watched: {error}");
 
                     return;
                 }

@@ -1,11 +1,11 @@
-// sill -- a bar surface for GTK4 Wayland shells
+// balkr -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
 //! `bar.json`, a snapshot a host may write and this program reads.
 //!
-//! This is a compatibility path, not the bar's normal configuration: sill
+//! This is a compatibility path, not the bar's normal configuration: balkr
 //! evaluates its own Scheme.  When a snapshot is given with `--settings`, it
 //! carries the evaluated result, so the bar does not read Scheme for it.  The
 //! document carries a version so a snapshot written by a newer writer is
@@ -64,13 +64,13 @@ pub fn decode(text: &str) -> Result<Document, String> {
 
     let Some(version) = root.get_integer("version") else {
         return Err(format!(
-            "the snapshot names no version; this sill reads version {VERSION}"
+            "the snapshot names no version; this balkr reads version {VERSION}"
         ));
     };
 
     if version != VERSION {
         return Err(format!(
-            "the snapshot is version {version}; this sill reads version {VERSION}"
+            "the snapshot is version {version}; this balkr reads version {VERSION}"
         ));
     }
 
@@ -116,7 +116,7 @@ fn bar(entry: &Json) -> Option<BarDocument> {
         .get_str("widget_id")
         .filter(|id| !id.is_empty())
         .map(str::to_owned)
-        .unwrap_or_else(|| format!("sill-{}", settings.name));
+        .unwrap_or_else(|| format!("balkr-{}", settings.name));
 
     Some(BarDocument {
         widget_id,

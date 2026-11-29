@@ -1,4 +1,4 @@
-// sill -- a bar surface for GTK4 Wayland shells
+// balkr -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -52,7 +52,7 @@ fn alpha_at_least(color: &str, floor: f32) -> String {
 /// becomes a dash.
 pub fn widget_id(name: &str) -> String {
     let source = if name.is_empty() { "surface" } else { name };
-    let mut id = String::from("sill-");
+    let mut id = String::from("balkr-");
 
     for character in source.chars() {
         id.push(
@@ -71,8 +71,8 @@ pub fn widget_id(name: &str) -> String {
 ///
 /// A bar's name is its identity in logs, but CSS ids have to be unique: two
 /// bars with the same name would otherwise share one rule set and the second
-/// one's material would paint both.  The first `main` keeps `sill-main`; a
-/// second one gets `sill-main-2`.
+/// one's material would paint both.  The first `main` keeps `balkr-main`; a
+/// second one gets `balkr-main-2`.
 pub fn unique_widget_ids(bars: &[BarSettings]) -> Vec<String> {
     let mut ids: Vec<String> = Vec::with_capacity(bars.len());
 
@@ -108,7 +108,7 @@ pub fn module_inner_spacing(spacing: i32) -> i32 {
 /// taskbar states.  A shell with its own theme replaces this through
 /// [`crate::surface::BarHost::css`]; a standalone host uses it as-is.
 pub fn base_css(widget_id: &str, bar: &BarSettings) -> String {
-    let root = format!("window#{widget_id} .sill");
+    let root = format!("window#{widget_id} .balkr");
     let mut output = String::new();
     let pad = module_padding(bar.spacing);
 

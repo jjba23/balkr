@@ -36,8 +36,8 @@
 
 ;;; Code:
 
-(define-module (sill menudict)
-  #:use-module (sill logger)
+(define-module (balkr menudict)
+  #:use-module (balkr logger)
   #:use-module (srfi srfi-1)
   #:export (menudict
             menudict->alists

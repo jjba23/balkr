@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
-use sill::bar::{BarSettings, Edge, Layer, Reading, SchemeValue, When, fold_visible};
+use balkr::bar::{BarSettings, Edge, Layer, Reading, SchemeValue, When, fold_visible};
 
 fn alist(entries: Vec<(&str, SchemeValue)>) -> Vec<(String, SchemeValue)> {
     entries
@@ -309,7 +309,7 @@ fn priorities_decide_which_reading_folds_first() {
     assert_eq!(fold_visible(&row, 120, 6), vec![1]);
 
     // A `#:keep?` reading outranks a merely high-priority one.
-    let row = [reading(40, 100), reading(40, sill::bar::KEEP_PRIORITY)];
+    let row = [reading(40, 100), reading(40, balkr::bar::KEEP_PRIORITY)];
 
     assert_eq!(fold_visible(&row, 60, 6), vec![1]);
 
@@ -347,12 +347,12 @@ fn a_module_says_how_much_it_wants_to_stay() {
     )]));
 
     assert_eq!(
-        sill::bar::module_priority(&keep.right[0]),
-        sill::bar::KEEP_PRIORITY
+        balkr::bar::module_priority(&keep.right[0]),
+        balkr::bar::KEEP_PRIORITY
     );
-    assert_eq!(sill::bar::module_priority(&tuned.right[0]), 25);
+    assert_eq!(balkr::bar::module_priority(&tuned.right[0]), 25);
     assert_eq!(
-        sill::bar::module_priority(&silent.right[0]),
-        sill::bar::DEFAULT_PRIORITY
+        balkr::bar::module_priority(&silent.right[0]),
+        balkr::bar::DEFAULT_PRIORITY
     );
 }

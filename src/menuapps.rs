@@ -1,4 +1,4 @@
-// sill -- a Wayland shell written in Rust, GTK4 and GNU Guile Scheme
+// balkr -- a Wayland shell written in Rust, GTK4 and GNU Guile Scheme
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -10,8 +10,8 @@
 //! `org.gtk.Menus`, DBusMenu and AT-SPI have found nothing, the bar can still
 //! describe an application from three sources:
 //!
-//! * the curated Scheme dictionary, in `(sill menudict)`;
-//! * the Orbit shortcut corpus, in `(sill orbit)`;
+//! * the curated Scheme dictionary, in `(balkr menudict)`;
+//! * the Orbit shortcut corpus, in `(balkr orbit)`;
 //! * the focused application's desktop entry, whose actions and `Exec` line
 //!   make a real File menu.
 //!
@@ -202,7 +202,7 @@ fn is_truthy(value: Option<&SchemeValue>) -> bool {
     !matches!(value, Some(SchemeValue::Bool(false)) | None)
 }
 
-/// Read `(sill menudict)`'s `menudict->alists` value.
+/// Read `(balkr menudict)`'s `menudict->alists` value.
 pub fn dictionary_from_scheme(value: &SchemeValue) -> Vec<DictionaryApp> {
     let SchemeValue::List(apps) = value else {
         return Vec::new();
@@ -311,7 +311,7 @@ fn sequence_from_parts(modifiers: Option<&str>, key: &str) -> Option<ChordSequen
     })
 }
 
-/// Read `(sill orbit)`'s `orbit-apps` value.
+/// Read `(balkr orbit)`'s `orbit-apps` value.
 pub fn orbit_from_scheme(value: &SchemeValue) -> Vec<OrbitApp> {
     // The generic Scheme walker classifies a list whose first element is a
     // symbol as an alist.  `orbit-apps` starts with `(app ...)`, so it arrives
@@ -726,7 +726,7 @@ pub fn app_name(app_id: &str, desktop: Option<&DesktopEntry>) -> String {
     }
 
     if app_id.is_empty() {
-        return "sill".to_owned();
+        return "balkr".to_owned();
     }
 
     let mut copy = app_id.trim_end_matches(".desktop").to_owned();

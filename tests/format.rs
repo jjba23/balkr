@@ -6,7 +6,7 @@
 //! The three helpers every module uses: substitution, markup escaping and
 //! truncation on a character boundary.
 
-use sill::format::{
+use balkr::format::{
     first_line, icon_markup, markup_escape, str_gib, strip_newline, subst, truncate_utf8,
 };
 

@@ -1,4 +1,4 @@
-// sill -- a bar surface for GTK4 Wayland shells
+// balkr -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -8,14 +8,14 @@
 //! The overflow shelf's open state is not part of a bar's settings: it changes
 //! when somebody clicks the shelf, and rebuilding a bar must not snap it shut.
 //! It is therefore held in memory for the lifetime of the process, and written
-//! to `$XDG_STATE_HOME/sill/state.scm` so the next run opens the shelf the way
+//! to `$XDG_STATE_HOME/balkr/state.scm` so the next run opens the shelf the way
 //! the last one left it.  Nothing else is asked to remember it.
 //!
 //! The file is a one-line Scheme alist, written by this program and read by
 //! this program:
 //!
 //! ```scheme
-//! ;; sill -- the state the program keeps for itself
+//! ;; balkr -- the state the program keeps for itself
 //! ((bar-overflow-expanded? . #t))
 //! ```
 //!
@@ -74,7 +74,7 @@ impl State {
 
         if let Err(error) = write_expanded(&self.path, expanded) {
             eprintln!(
-                "sill: could not write {}: {error}; the shelf's state is kept until this program exits",
+                "balkr: could not write {}: {error}; the shelf's state is kept until this program exits",
                 self.path.display()
             );
         }
@@ -96,7 +96,7 @@ pub fn state_directory() -> PathBuf {
 
 /// The file this program writes its own state to.
 pub fn state_path() -> PathBuf {
-    state_directory().join("sill/state.scm")
+    state_directory().join("balkr/state.scm")
 }
 
 fn read_expanded(path: &Path) -> Option<bool> {
@@ -124,7 +124,7 @@ fn write_expanded(path: &Path, expanded: bool) -> std::io::Result<()> {
     fs::write(
         path,
         format!(
-            ";; sill -- the state the program keeps for itself\n(({OVERFLOW_KEY} . {value}))\n"
+            ";; balkr -- the state the program keeps for itself\n(({OVERFLOW_KEY} . {value}))\n"
         ),
     )
 }
@@ -136,7 +136,7 @@ mod tests {
     #[test]
     fn a_missing_file_is_no_remembered_state() {
         let directory = tempfile::tempdir().expect("temp dir");
-        let state = State::at(directory.path().join("sill/state.scm"));
+        let state = State::at(directory.path().join("balkr/state.scm"));
 
         assert_eq!(state.expanded(), None);
     }
@@ -144,7 +144,7 @@ mod tests {
     #[test]
     fn the_shelf_state_round_trips_through_the_file() {
         let directory = tempfile::tempdir().expect("temp dir");
-        let path = directory.path().join("sill/state.scm");
+        let path = directory.path().join("balkr/state.scm");
         let state = State::at(path.clone());
 
         state.set(true);
@@ -171,6 +171,6 @@ mod tests {
     fn the_path_is_under_the_state_directory() {
         let path = state_path();
 
-        assert!(path.ends_with("sill/state.scm"), "{}", path.display());
+        assert!(path.ends_with("balkr/state.scm"), "{}", path.display());
     }
 }

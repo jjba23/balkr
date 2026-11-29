@@ -15,7 +15,7 @@ use std::rc::Rc;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use sill::sources;
+use balkr::sources;
 
 /// A `GMainContext` has one owner at a time, and the test harness runs tests in
 /// parallel, so these tests take turns owning it.

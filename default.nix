@@ -1,4 +1,4 @@
-# sill -- a bar surface for GTK4 Wayland shells
+# balkr -- a bar surface for GTK4 Wayland shells
 #
 # SPDX-License-Identifier: MIT
 # Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -13,8 +13,8 @@
 }:
 
 rustPlatform.buildRustPackage (finalAttrs: {
-  pname = "sill";
-  version = "0.6.1";
+  pname = "balkr";
+  version = "0.7.0";
 
   src = lib.cleanSourceWith {
     src = ./.;
@@ -53,18 +53,18 @@ rustPlatform.buildRustPackage (finalAttrs: {
   installPhase = ''
     runHook preInstall
 
-    install -Dm755 target/release/sill $out/bin/sill
+    install -Dm755 target/release/balkr $out/bin/balkr
     install -d $out/share/guile/site/3.0
-    cp -R scheme/sill $out/share/guile/site/3.0/sill
-    install -Dm644 README.org $out/share/doc/sill/README.org
-    install -Dm644 LICENSE $out/share/licenses/sill/LICENSE
+    cp -R scheme/balkr $out/share/guile/site/3.0/balkr
+    install -Dm644 README.org $out/share/doc/balkr/README.org
+    install -Dm644 LICENSE $out/share/licenses/balkr/LICENSE
 
     runHook postInstall
   '';
 
   meta = with lib; {
     description = "A GTK4 Wayland bar program, split out of WheLK";
-    homepage = "https://github.com/jjba23/sill";
+    homepage = "https://github.com/jjba23/balkr";
     license = licenses.mit;
     platforms = platforms.linux;
   };

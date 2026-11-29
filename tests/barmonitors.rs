@@ -6,9 +6,9 @@
 //! A bar's monitor rule is the difference between a layout and a fallback.
 //! These are the decisions the shell makes on every build and every hotplug.
 
-use sill::bar::BarSettings;
-use sill::bar::When;
-use sill::barmonitors::{BarPlacement, DEFAULT_MONITOR, plan_bars, select_monitors, when_matches};
+use balkr::bar::BarSettings;
+use balkr::bar::When;
+use balkr::barmonitors::{BarPlacement, DEFAULT_MONITOR, plan_bars, select_monitors, when_matches};
 
 fn outputs() -> Vec<String> {
     vec!["eDP-1".to_owned(), "DP-1".to_owned()]

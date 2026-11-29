@@ -1,4 +1,4 @@
-// sill -- a Wayland shell written in Rust, GTK4 and GNU Guile Scheme
+// balkr -- a Wayland shell written in Rust, GTK4 and GNU Guile Scheme
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -130,7 +130,7 @@ fn refresh(session: Session, spec: &WorkspaceBarSpec, host: &ModuleHost) {
         };
         let Some(buttons) = buttons(session, &text, &spec) else {
             eprintln!(
-                "sill: workspaces: {}'s answer was not the expected JSON",
+                "balkr: workspaces: {}'s answer was not the expected JSON",
                 session.name()
             );
 

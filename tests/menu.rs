@@ -1,13 +1,13 @@
-// sill -- a bar surface for GTK4 Wayland shells
+// balkr -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
 //! The global-menu corpus that ships with this program, read without a display:
-//! `(sill menu)` must load, both corpora must be non-empty, and the entries the
+//! `(balkr menu)` must load, both corpora must be non-empty, and the entries the
 //! README promises must be there.
 
-use sill::settings::Settings;
+use balkr::settings::Settings;
 
 fn main() {
     let settings = Settings::open().expect("Guile starts");
@@ -17,11 +17,11 @@ fn main() {
 
     assert!(
         !sources.dictionary.is_empty(),
-        "the curated dictionary is empty: (sill menudict) did not load"
+        "the curated dictionary is empty: (balkr menudict) did not load"
     );
     assert!(
         !sources.orbit.is_empty(),
-        "the Orbit corpus is empty: (sill orbit) did not load"
+        "the Orbit corpus is empty: (balkr orbit) did not load"
     );
 
     // A known application from each corpus, found by the id a compositor would
@@ -45,7 +45,7 @@ fn main() {
     );
 
     println!(
-        "sill menu: {} dictionary app(s), {} Orbit app(s)",
+        "balkr menu: {} dictionary app(s), {} Orbit app(s)",
         sources.dictionary.len(),
         sources.orbit.len()
     );

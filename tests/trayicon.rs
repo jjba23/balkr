@@ -1,4 +1,4 @@
-// sill -- a bar surface for GTK4 Wayland shells
+// balkr -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -10,7 +10,7 @@
 use std::fs;
 use std::path::Path;
 
-use sill::trayicon;
+use balkr::trayicon;
 
 fn text(path: &Path, contents: &str) {
     fs::write(path, contents).expect("write fixture");

@@ -1,4 +1,4 @@
-// sill -- a bar surface for GTK4 Wayland shells
+// balkr -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -132,7 +132,7 @@ fn installed(name: &str) -> Option<String> {
     let program = session::program_in_path(name);
 
     if program.is_none() {
-        eprintln!("sill: actions: '{name}' is not installed; the click has nothing to open");
+        eprintln!("balkr: actions: '{name}' is not installed; the click has nothing to open");
     }
 
     program
@@ -170,19 +170,19 @@ mod tests {
 
     #[test]
     fn settings_open_in_the_editor_or_with_xdg_open() {
-        let config = Path::new("/home/me/.config/sill/settings.scm");
+        let config = Path::new("/home/me/.config/balkr/settings.scm");
 
         assert_eq!(
             settings_command(config, Some("emacsclient -c")),
-            "emacsclient -c /home/me/.config/sill/settings.scm"
+            "emacsclient -c /home/me/.config/balkr/settings.scm"
         );
         assert_eq!(
             settings_command(config, None),
-            "xdg-open /home/me/.config/sill/settings.scm"
+            "xdg-open /home/me/.config/balkr/settings.scm"
         );
         assert_eq!(
             settings_command(config, Some("  ")),
-            "xdg-open /home/me/.config/sill/settings.scm"
+            "xdg-open /home/me/.config/balkr/settings.scm"
         );
     }
 

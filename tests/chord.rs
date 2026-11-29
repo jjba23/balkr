@@ -1,4 +1,4 @@
-// sill -- a bar surface for GTK4 Wayland shells
+// balkr -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
@@ -6,7 +6,7 @@
 //! C parity for `util/chord.c`: the two notations, the keys whose names are
 //! not their glyphs, and the spelling GTK puts in an exported menubar.
 
-use sill::chord::{Chord, ChordSequence, ChordStyle, display};
+use balkr::chord::{Chord, ChordSequence, ChordStyle, display};
 
 #[test]
 fn emacs_notation() {
