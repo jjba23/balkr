@@ -2,9 +2,6 @@
 #+subtitle: a small, sharp status bar for Wayland — Rust, GTK4, and a little Scheme
 #+options: toc:2 num:nil
 
-#+attr_html: :width 100%
-[[./docs/banner.jpg]]
-
 #+begin_export html
 <p>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
@@ -26,9 +23,7 @@ a battery, a Wi-Fi reading, a taskbar, a global menu and a tray, styled with
 CSS and read out of a single =settings.scm= that Bálkr evaluates itself.
 #+end_quote
 
-It is for people running a Wayland compositor — [[https://github.com/YaLTeR/niri][Niri]], [[https://swaywm.org/][sway]],
-[[https://hypr.land/][Hyprland]], [[https://isaacfreund.com/software/river/][River]], [[https://labwc.github.io/][LabWC]] or another wlroots
-compositor — who want a bar that is *a program*, not a plugin for a desktop
+A bar that is *a program*, not a plugin for a desktop
 shell.  There is no daemon to supervise, no control socket to speak, and no
 other process that has to be alive for your bar to draw.
 
@@ -41,8 +36,8 @@ Bálkr is two things in one crate, and both are first-class:
   module host, auto-hide, keyboard path), which a host can embed and extend
   with readings of its own.
 
-If you have five seconds: *it is the bar, the readings and the configuration
-language, in one binary, with no shell behind it.*
+#+attr_html: :width 100%
+[[./resources/screen-2026-11-29_13-30-03-463679.png]]
 
 ** The short version
 
@@ -129,8 +124,9 @@ the bar keeps drawing.
 
 * Installation
 
-Bálkr is packaged for Guix and Nix, and builds with plain Cargo.  Pick the one
-that matches how you already manage your system.
+Bálkr is packaged for Guix and Nix, carries Debian and Void Linux recipes, and
+builds with plain Cargo.  Pick the one that matches how you already manage your
+system.
 
 ** Guix (recommended)
 
@@ -161,6 +157,145 @@ To try it without installing:
   ./result/bin/balkr --version
 #+end_src
 
+** Debian and Ubuntu
+
+=packaging/debian= is a debhelper source package.  It builds the crate once and
+stages the same tree the Guix and Nix recipes install: the binary, =(balkr
+config)=, the =(balkr menu)= corpus, the README and the licence.  dpkg expects
+its rules in =./debian=, so the build runs with that directory linked into the
+root for as long as it takes:
+
+#+begin_src sh
+  sudo apt install cargo rustc pkg-config libgtk-4-dev libgtk4-layer-shell-dev \
+                   guile-3.0-dev libwayland-dev libglib2.0-dev
+
+  ln -s packaging/debian debian
+  dpkg-buildpackage -b -uc -us        # -> ../balkr_0.8.0-1_amd64.deb
+  rm debian
+
+  sudo apt install ../balkr_0.8.0-1_amd64.deb
+#+end_src
+
+Two things are worth knowing before you file a build failure:
+
+- The crate needs Rust 1.92 (edition 2024).  Where the distribution's =rustc= is
+  older — Debian 12 ships 1.63 — build with a newer toolchain, from backports or
+  installed beside the system one.
+- =cargo build= fetches crates.io, which a hermetic package build does not
+  allow.  Vendor the registry once (=cargo vendor= plus a
+  =.cargo/config.toml= source replacement) and add =--offline= to the three
+  cargo commands in =packaging/debian/rules=.
+
+The recipes depend on what the *bar* needs at run time: the GTK 4 stack, Guile
+and the Wayland client.  Wi-Fi, Bluetooth and audio readings are recommended,
+not required — a machine without =nmcli= draws a Wi-Fi reading that says so once
+and keeps drawing the clock.
+
+** Void Linux
+
+=packaging/voidlinux/template= is an =xbps-src= recipe.  Copy it into a
+checkout of [[https://github.com/void-linux/void-packages][void-packages]], fill
+the checksum, and build:
+
+#+begin_src sh
+  cp packaging/voidlinux/template ~/void-packages/srcpkgs/balkr/template
+  cd ~/void-packages
+  xgensum -i balkr            # writes the checksum of the release tarball
+  ./xbps-src pkg balkr
+  xi -f balkr                 # as root; or xbps-install from the built repository
+#+end_src
+
+Void needs no session manager for Bálkr, which is the point of the recipe: the
+bar reserves its pixels with =gtk4-layer-shell= and reads the machine from
+=sysfs= and =/proc= rather than from systemd.  The one reading that asks
+logind a question, =inhibit=, lists through =systemd-inhibit= or, on Void,
+through =elogind-inhibit= from the =elogind= package; without either it hides.
+
+The template's =depends= is short on purpose.  The companion programs a click can
+start (=flit=, =hasp=, =chime=, =kveld=) are their own packages, found on
+=$PATH= and never linked, so a Void user installs the ones they want.
+
+** Arch Linux
+
+=packaging/arch/PKGBUILD= builds the same tree with the same installer.  Copy it
+to a scratch directory first: =makepkg= writes =src/=, =pkg/= and the package
+beside the PKGBUILD.
+
+#+begin_src sh
+  mkdir -p /tmp/balkr-arch && cp packaging/arch/PKGBUILD /tmp/balkr-arch/
+  cd /tmp/balkr-arch
+  updpkgsums          # fills the checksum of the release tarball
+  makepkg -si         # build, then install with pacman
+#+end_src
+
+The PKGBUILD names the release it packages, so its =pkgver= moves with every
+release — =scripts/release.sh check= refuses one where it and =Cargo.toml=
+disagree.  Its =optdepends= is the list of programs a reading or a click will
+use when they happen to be installed; none of them is required.
+
+** openSUSE and Fedora (an RPM)
+
+=packaging/opensuse/balkr.spec= is a plain RPM spec, with the rpmlint filters
+and the OBS =_service= beside it.  Locally, =rpmbuild= wants the archive in its
+own source directory, so make one from the tag:
+
+#+begin_src sh
+  topdir=$(mktemp -d)
+  mkdir -p "$topdir/SOURCES"
+  git archive --format=tar.gz --prefix=balkr-0.8.0/ \
+      -o "$topdir/SOURCES/balkr-0.8.0.tar.gz" HEAD
+  rpmbuild -bb --define "_topdir $topdir" packaging/opensuse/balkr.spec
+#+end_src
+
+On the [[https://build.opensuse.org][Open Build Service]] the =_service= does
+that step from the =trunk= tag, so nothing has to be packed by hand: submit the
+three files in =packaging/opensuse/= and OBS fetches, archives and builds the
+release.  The spec is portable to Fedora — the build requirements are all
+=pkgconfig(...)= names — with the Fedora spellings of the same libraries.
+
+One caveat, and it is the same one the Debian and Void recipes carry: an OBS
+build has no network, so a build that would fetch crates.io vendors the registry
+first (the =cargo_vendor= service) and adds =--offline=.  =makepkg= has the
+network, so only a deliberately hermetic Arch build needs that step.
+
+** Testing the packages on each distribution
+
+=scripts/distro-build.sh= builds every recipe in its own distribution, in a
+container, and installs the result the way that distribution installs one:
+
+#+begin_src sh
+scripts/distro-build.sh --list                 # debian ubuntu fedora opensuse arch void
+scripts/distro-build.sh                        # all six, one after another
+scripts/distro-build.sh --distro arch --distro debian
+#+end_src
+
+It needs =podman= or =docker= and nothing else: the toolchain, the build inputs
+and the runtime libraries are installed inside the image.  A run copies the
+working tree in -- not the tag -- so what is tested is what is about to be
+committed, and then:
+
+| Distribution    | What the run does                                                            |
+|-----------------+------------------------------------------------------------------------------|
+| Debian, Ubuntu  | =dpkg-buildpackage= from =packaging/debian=, then =apt install= of the result |
+| Fedora, openSUSE | =rpmbuild -bb= of =packaging/opensuse/balkr.spec=, then the distro's install  |
+| Arch            | =makepkg= of =packaging/arch/PKGBUILD= as an unprivileged user, then =pacman -U= |
+| Void            | the template's own build and install steps, with the packages it declares    |
+
+The last step is always the same: the installed =balkr= answers its headless
+checks -- =--version=, =--print-menu= and =--print-config= -- with no display
+and no compositor, which fails if the package did not carry its Scheme modules.
+Scheme modules.  Everything a run keeps is under =dist/containers/<distro>/=:
+the script that ran (=run.sh=), its log (=build.log=) and the package it built
+(=artifacts/=).
+
+#+begin_note
+Void is the one replay rather than a real =xbps-src= run: that needs a
+void-packages checkout of a gigabyte and a half, and a template gets the
+dependency names and the staging path wrong far more often than anything else.
+The run installs exactly the packages the template's =depends= names, so a wrong
+name fails here.
+#+end_note
+
 ** From source
 
 With the requirements above installed and visible to =pkg-config=:
@@ -172,9 +307,26 @@ With the requirements above installed and visible to =pkg-config=:
   ./target/release/balkr --version
 #+end_src
 
-To install it yourself, put the binary where a prefix expects it and the Scheme
-beside it.  Bálkr looks for its modules in =share/guile/site/3.0= relative to
-the binary's prefix, so this layout needs no environment variable:
+** With the installer
+
+=scripts/install.sh= builds the binary and stages it with the Scheme modules,
+the README and the licence — the same tree the package recipes install:
+
+#+begin_src sh
+  scripts/install.sh --prefix ~/.local         # build (release) and install
+  sudo scripts/install.sh --prefix /usr/local  # system-wide
+  scripts/install.sh --prefix=/usr --destdir=/tmp/stage --no-build
+#+end_src
+
+| Flag             | What it does                                                |
+|------------------+-------------------------------------------------------------|
+| =--prefix DIR=   | install under =DIR= (default: =/usr/local=)                  |
+| =--destdir DIR=  | stage under =DIR=, as the Debian and Void recipes do         |
+| =--binary PATH=  | install this =balkr= instead of building one                 |
+| =--no-build=     | install the =target/release/balkr= that is already built     |
+
+Bálkr looks for its modules in =share/guile/site/3.0= relative to the binary's
+prefix, so this layout needs no environment variable.  To do the same by hand:
 
 #+begin_src sh
   install -Dm755 target/release/balkr ~/.local/bin/balkr
@@ -889,6 +1041,8 @@ toolkit code; a stylesheet can be generated by the host or written by hand.
 | =src/tray.rs=, =src/traybar.rs=, =src/trayicon.rs=, =src/traymenu.rs=                                     | the status-notifier tray                                                                    |
 | =src/languagebar.rs=, =src/custombar.rs=                                                                  | the keyboard layout and a configured command                                                |
 | =docs/banner.jpg=                                                                                         | the picture at the top of this file                                                         |
+| =packaging/=                                                                                              | the Debian, Void Linux, Arch and openSUSE recipes                                             |
+| =scripts/install.sh=, =scripts/release.sh=                                                                | the one install path every recipe runs, and the release gate                                 |
 
 * Troubleshooting
 
