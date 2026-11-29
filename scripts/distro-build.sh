@@ -31,8 +31,8 @@ msrv=$(sed -n 's/^rust-version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
 # packaging/debian/control, packaging/opensuse/balkr.spec and the PKGBUILD
 # carry, so a name a recipe gets wrong fails here before it fails a user.
 deps_debian="build-essential debhelper cargo rustc pkg-config libgtk-4-dev libgtk4-layer-shell-dev guile-3.0-dev libwayland-dev libglib2.0-dev"
-deps_fedora="gcc gcc-c++ make pkgconf-pkg-config gtk4-devel gtk4-layer-shell-devel guile30-devel wayland-devel glib2-devel rpm-build tar"
-deps_opensuse="gcc gcc-c++ make pkg-config gtk4-devel gtk4-layer-shell-devel guile-devel wayland-devel glib2-devel rpm-build tar"
+deps_fedora="gcc gcc-c++ make pkgconf-pkg-config gtk4-devel gtk4-layer-shell-devel guile30-devel wayland-devel glib2-devel cargo rust rpm-build tar"
+deps_opensuse="gcc gcc-c++ make pkg-config gtk4-devel gtk4-layer-shell-devel guile-devel wayland-devel glib2-devel cargo rust rpm-build tar"
 deps_arch="base-devel glib2 gtk4 gtk4-layer-shell guile hicolor-icon-theme wayland cargo pkgconf rust wayland-protocols"
 deps_void="base-devel pkg-config gtk4-devel gtk4-layer-shell-devel guile-devel wayland-devel rust cargo"
 
