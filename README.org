@@ -5,7 +5,7 @@
 #+begin_export html
 <p>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
-  <a href="NEWS.org"><img alt="Version 0.8.2" src="https://img.shields.io/badge/version-0.8.2-informational.svg"></a>
+  <a href="NEWS.org"><img alt="Version 0.8.3" src="https://img.shields.io/badge/version-0.8.3-informational.svg"></a>
   <img alt="Rust 1.92+" src="https://img.shields.io/badge/rust-1.92%2B-dea584.svg">
   <img alt="GTK 4.18+" src="https://img.shields.io/badge/GTK-4.18%2B-4a90d9.svg">
   <img alt="GNU Guile 3.0" src="https://img.shields.io/badge/Guile-3.0-3f7fbf.svg">
@@ -170,10 +170,10 @@ root for as long as it takes:
                    guile-3.0-dev libwayland-dev libglib2.0-dev
 
   ln -s packaging/debian debian
-  dpkg-buildpackage -b -uc -us        # -> ../balkr_0.8.2-1_amd64.deb
+  dpkg-buildpackage -b -uc -us        # -> ../balkr_0.8.3-1_amd64.deb
   rm debian
 
-  sudo apt install ../balkr_0.8.2-1_amd64.deb
+  sudo apt install ../balkr_0.8.3-1_amd64.deb
 #+end_src
 
 Two things are worth knowing before you file a build failure:
@@ -242,8 +242,8 @@ own source directory, so make one from the tag:
 #+begin_src sh
   topdir=$(mktemp -d)
   mkdir -p "$topdir/SOURCES"
-  git archive --format=tar.gz --prefix=balkr-0.8.2/ \
-      -o "$topdir/SOURCES/balkr-0.8.2.tar.gz" HEAD
+  git archive --format=tar.gz --prefix=balkr-0.8.3/ \
+      -o "$topdir/SOURCES/balkr-0.8.3.tar.gz" HEAD
   rpmbuild -bb --define "_topdir $topdir" packaging/opensuse/balkr.spec
 #+end_src
 
@@ -352,9 +352,9 @@ directory that contains =balkr/config.scm=:
 Three commands that need no display, no compositor and no configuration:
 
 #+begin_src sh
-  balkr --version      # balkr 0.8.2
+  balkr --version      # balkr 0.8.3
   balkr --print-menu   # dictionary: 113 / orbit: 293
-  balkr --print-config # balkr 0.8.2: 1 bar(s) from ... ; bar "main" edge Top ...
+  balkr --print-config # balkr 0.8.3: 1 bar(s) from ... ; bar "main" edge Top ...
 #+end_src
 
 If =--print-menu= reports counts, the shipped corpus loaded.  If
@@ -391,7 +391,7 @@ path.  If either of those fails, [[*Troubleshooting][Troubleshooting]] has the a
 3. Ask Bálkr what it would draw, then run it:
 
    #+begin_src sh
-     balkr --print-config        # balkr 0.8.2: 1 bar(s) from /home/you/.config/balkr/settings.scm
+     balkr --print-config        # balkr 0.8.3: 1 bar(s) from /home/you/.config/balkr/settings.scm
      balkr                       # the bar appears on the top edge of every output
    #+end_src
 
