@@ -844,6 +844,37 @@ fn temperature_picks_the_hottest_chip_or_the_named_one() {
 }
 
 #[test]
+fn temperature_finds_a_named_thermal_zone_beside_hwmon_chips() {
+    let hwmon = hwmon_fixture(&[("acpitz", "42000"), ("coretemp", "61000")]);
+    let thermal = tempfile::tempdir().expect("temporary thermal root");
+    let zone = thermal.path().join("thermal_zone1");
+
+    fs::create_dir_all(&zone).expect("thermal fixture directory");
+    fs::write(zone.join("type"), "x86_pkg_temp\n").expect("zone type fixture");
+    fs::write(zone.join("temp"), "47500\n").expect("zone temperature fixture");
+
+    // The chips do not know this name, but the zone does: naming it must find
+    // the zone instead of hiding the module.
+    let zone_reading =
+        temperaturebar::reading_at(hwmon.path(), thermal.path(), Some("x86_pkg_temp"))
+            .expect("the named thermal zone");
+
+    assert_eq!(zone_reading.sensor, "x86_pkg_temp");
+    assert_eq!(zone_reading.celsius(), 48);
+
+    // Chips still win for a name they carry, and for no name at all.
+    let chip = temperaturebar::reading_at(hwmon.path(), thermal.path(), Some("coretemp"))
+        .expect("the named chip");
+
+    assert_eq!(chip.celsius(), 61);
+
+    let hottest =
+        temperaturebar::reading_at(hwmon.path(), thermal.path(), None).expect("the hottest chip");
+
+    assert_eq!(hottest.sensor, "coretemp");
+}
+
+#[test]
 fn temperature_falls_back_to_the_thermal_zones() {
     let hwmon = tempfile::tempdir().expect("empty hwmon root");
     let thermal = tempfile::tempdir().expect("temporary thermal root");

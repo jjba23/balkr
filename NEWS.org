@@ -14,8 +14,9 @@ release under what was added, changed or verified.
   share of a mount point (=#:path=, default ="/"=) from =statvfs=, with
   ={percentage}=, ={used}=, ={total}=, ={free}= and ={available}= to format;
   =temperature= draws the hottest sensor it can find, reading hwmon chips first
-  and thermal zones second, with =#:sensor= to name one and =#:critical= to
-  mark the reading above a degree count.  Both have a constructor in
+  and thermal zones second, with =#:sensor= to name one (looked for on both
+  interfaces, so a zone is found on a machine that also has chips) and
+  =#:critical= to mark the reading above a degree count.  Both have a constructor in
   =(balkr config)=, a factory entry, placeholder documentation and tests
   against sysfs-shaped fixtures.
 

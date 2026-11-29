@@ -11,7 +11,9 @@
 //! still has.  Both report millidegrees.  This module reads hwmon first, falls
 //! back to the thermal zones, and -- unless `#:sensor` names one -- draws the
 //! hottest reading it found, because the interesting number on a bar is the
-//! one nearest trouble.
+//! one nearest trouble.  A named sensor is looked for on both interfaces: a
+//! machine with hwmon chips still has zones, and a settings file may name one
+//! of them.
 //!
 //! A sensor that cannot be found is not another sensor's temperature: an
 //! explicitly named sensor that the machine does not have hides the module
@@ -169,14 +171,17 @@ pub fn choose(readings: Vec<Reading>, sensor: Option<&str>) -> Option<Reading> {
 
 /// hwmon first, thermal zones second, both rooted at `hwmon` and `thermal` so
 /// a test can supply fixtures instead of the machine's own sensors.
+///
+/// Without a name, hwmon decides the reading and the zones only answer when no
+/// chip reported anything.  With a name, both interfaces are searched: hwmon
+/// having a chip or two says nothing about the zone a settings file may ask
+/// for, so a zone name must not hide the module on a machine that also has
+/// chips.
 pub fn reading_at(hwmon: &Path, thermal: &Path, sensor: Option<&str>) -> Option<Reading> {
-    let mut readings = hwmon_readings(hwmon);
+    let named = sensor.filter(|value| !value.is_empty());
+    let readings = hwmon_readings(hwmon);
 
-    if readings.is_empty() {
-        readings = thermal_readings(thermal);
-    }
-
-    choose(readings, sensor)
+    choose(readings, named).or_else(|| choose(thermal_readings(thermal), named))
 }
 
 pub fn reading(sensor: Option<&str>) -> Option<Reading> {

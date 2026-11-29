@@ -462,27 +462,27 @@ the battery, ={ssid}= to Wi-Fi, ={title}= to the player.
 
 ** Options specific to a reading
 
-| Module            | Its own options                                                                                              |
-|-------------------+--------------------------------------------------------------------------------------------------------------|
-| =clock=           | =#:format= is a strftime pattern (default ="%a %d %b  %H:%M"=)                                               |
-| =battery=         | =#:device=, =#:charging-format=, =#:charging-icon=, =#:charging-color=, =#:critical=, =#:warning=            |
-| =backlight=       | =#:device= (a =/sys/class/backlight= name)                                                                   |
-| =audio=           | =#:muted-format=, =#:muted-icon=                                                                             |
-| =wifi=            | =#:disabled-format=, =#:disconnected-format=                                                                 |
-| =bluetooth=       | =#:disabled-format=                                                                                          |
-| =power-profile=   | =#:profiles= (which profiles its picker offers)                                                              |
-| =inhibit=         | =#:show-off?= — draw the module even when no inhibitor is held                                               |
-| =language=        | =#:codes= (short layout codes instead of full names)                                                         |
-| =custom=          | =#:exec= (the command) and =#:max-length=                                                                    |
-| =disk=            | =#:path= (the mount point to read, default ="/"=)                                                            |
-| =temperature=     | =#:sensor= (a hwmon chip name or thermal zone type), =#:critical= (the degrees that turn it red, default 90) |
-| =mpris=           | =#:player= (which player to follow), =#:max-length=, =#:art-size=                                            |
-| =media-controls=  | =#:player= (which player its three buttons control)                                                          |
-| =tray=            | =#:max-items= (then a chevron), =#:hide=, =#:spacing=                                                        |
-| =tasks=, =window= | =#:max-length=                                                                                               |
-| =workspaces=      | =#:format= (default ="{index}"=), =#:hide-empty?=                                                            |
-| =menu=            | =#:shortcuts=, =#:shortcut-tool=, =#:app-name=, =#:menu-command=, =#:accelerator-style=                      |
-| =start=           | =#:label=, =#:tooltip=                                                                                       |
+| Module            | Its own options                                                                                                                  |
+|-------------------+----------------------------------------------------------------------------------------------------------------------------------|
+| =clock=           | =#:format= is a strftime pattern (default ="%a %d %b  %H:%M"=)                                                                   |
+| =battery=         | =#:device=, =#:charging-format=, =#:charging-icon=, =#:charging-color=, =#:critical=, =#:warning=                                |
+| =backlight=       | =#:device= (a =/sys/class/backlight= name)                                                                                       |
+| =audio=           | =#:muted-format=, =#:muted-icon=                                                                                                 |
+| =wifi=            | =#:disabled-format=, =#:disconnected-format=                                                                                     |
+| =bluetooth=       | =#:disabled-format=                                                                                                              |
+| =power-profile=   | =#:profiles= (which profiles its picker offers)                                                                                  |
+| =inhibit=         | =#:show-off?= — draw the module even when no inhibitor is held                                                                   |
+| =language=        | =#:codes= (short layout codes instead of full names)                                                                             |
+| =custom=          | =#:exec= (the command) and =#:max-length=                                                                                        |
+| =disk=            | =#:path= (the mount point to read, default ="/"=)                                                                                |
+| =temperature=     | =#:sensor= (a hwmon chip name or a thermal zone type, searched in both), =#:critical= (the degrees that turn it red, default 90) |
+| =mpris=           | =#:player= (which player to follow), =#:max-length=, =#:art-size=                                                                |
+| =media-controls=  | =#:player= (which player its three buttons control)                                                                              |
+| =tray=            | =#:max-items= (then a chevron), =#:hide=, =#:spacing=                                                                            |
+| =tasks=, =window= | =#:max-length=                                                                                                                   |
+| =workspaces=      | =#:format= (default ="{index}"=), =#:hide-empty?=                                                                                |
+| =menu=            | =#:shortcuts=, =#:shortcut-tool=, =#:app-name=, =#:menu-command=, =#:accelerator-style=                                          |
+| =start=           | =#:label=, =#:tooltip=                                                                                                           |
 
 ** Styling
 
@@ -616,7 +616,7 @@ that is a bug in this table and worth an issue.
 | =battery=, =upower=                                          | =battery=                       | reads =/sys= directly (no UPower daemon); =#:device= picks a pack |
 | =cpu=, =memory=, =backlight=                                 | =cpu=, =memory=, =backlight=    | same readings, =#:format= and placeholders                        |
 | =disk=                                                       | =disk=                          | one mount point; =#:path= selects it                              |
-| =temperature=                                                | =temperature=                   | hwmon chips, then thermal zones; =#:sensor= picks one             |
+| =temperature=                                                | =temperature=                   | hwmon chips, else thermal zones; =#:sensor= searches both         |
 | =network=                                                    | =wifi=                          | Wi-Fi state, SSID and signal; no ethernet or traffic rates        |
 | =bluetooth=                                                  | =bluetooth=                     | adapter power and connected count                                 |
 | =pulseaudio=, =wireplumber=                                  | =audio=                         | =wpctl= then =pactl=; volume and mute                             |
