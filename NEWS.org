@@ -12,13 +12,15 @@ release under what was added, changed or verified.
 
 - *Two readings the Waybar comparison named as gaps.*  =disk= draws the used
   share of a mount point (=#:path=, default ="/"=) from =statvfs=, with
-  ={percentage}=, ={used}=, ={total}=, ={free}= and ={available}= to format;
-  =temperature= draws the hottest sensor it can find, reading hwmon chips first
-  and thermal zones second, with =#:sensor= to name one (looked for on both
-  interfaces, so a zone is found on a machine that also has chips) and
-  =#:critical= to mark the reading above a degree count.  Both have a constructor in
-  =(balkr config)=, a factory entry, placeholder documentation and tests
-  against sysfs-shaped fixtures.
+  ={percentage}=, ={used}=, ={total}=, ={free}= and ={available}= to format; a
+  mount point it cannot read paints a dash and a tooltip naming the path
+  rather than leaving the default tooltip's placeholders unfilled.
+  =temperature= draws the hottest sensor it can find, reading hwmon chips
+  first and thermal zones second, with =#:sensor= to name one (looked for on
+  both interfaces, so a zone is found on a machine that also has chips) and
+  =#:critical= to mark the reading above a degree count.  Both have a
+  constructor in =(balkr config)=, a factory entry, placeholder documentation
+  and tests against sysfs-shaped fixtures.
 
 *** Changed
 

@@ -91,6 +91,13 @@ pub fn usage(path: &str) -> Option<Usage> {
     usage_at(Path::new(path))
 }
 
+/// The tooltip a mount point that cannot be read carries: the path, and the
+/// plain truth about it.  The default tooltip's placeholders have no values to
+/// render on this path, and a tooltip full of braces is worse than none.
+pub fn unavailable_tooltip(path: &str) -> String {
+    format!("{path} · not mounted or unreadable")
+}
+
 pub fn module(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> {
     let module = module.clone();
     let path = module
@@ -112,7 +119,12 @@ pub fn module(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> 
 
 fn update(path: &str, host: &ModuleHost) {
     let Some(usage) = usage(path) else {
-        host.set_text("—");
+        // The dash keeps the module in its place; the tooltip names the mount
+        // point instead of leaving placeholders behind, or the last good
+        // reading's numbers.
+        let tooltip = unavailable_tooltip(path);
+
+        host.present_with("—", DEFAULT_ICON, Some(tooltip.as_str()), &[]);
 
         return;
     };

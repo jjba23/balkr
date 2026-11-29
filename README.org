@@ -528,31 +528,31 @@ remember a preference.
 
 =balkr::modules= builds these kinds on their own:
 
-| Kind             | Reading                                                      |
-|------------------+--------------------------------------------------------------|
-| =start=          | a Start menu of installed desktop applications               |
-| =menu=           | the focused application's global menu                        |
-| =tasks=          | every open window, with focus/minimize/close                 |
-| =window=         | the focused window's title                                   |
-| =workspaces=     | the compositor's workspace strip                             |
-| =clock=          | the time and its calendar tooltip                            |
-| =cpu=            | the processor's busy share, from =/proc/stat=                |
-| =memory=         | used and available memory and swap, from =/proc/meminfo=     |
-| =disk=           | one mount point's used share, from =statvfs=                 |
-| =temperature=    | the hottest (or named) hwmon/thermal sensor, in °C           |
-| =audio=          | the default sink's volume and mute state (wpctl, then pactl) |
-| =backlight=      | the panel brightness, from =sysfs=                           |
-| =battery=        | the pack's capacity, state, time, draw and health            |
-| =custom=         | the first line of a configured command                       |
-| =power-profile=  | the active power-profiles-daemon profile, and its picker     |
-| =inhibit=        | who holds an idle inhibitor, from =systemd-inhibit --list=   |
-| =keyboard=       | Caps Lock, from the keyboard LEDs                            |
-| =wifi=           | the radio state, the SSID and the signal (nmcli)             |
-| =bluetooth=      | the adapter's power state and its connected devices          |
-| =mpris=          | the now-playing track of the player being followed           |
-| =media-controls= | previous, play/pause and next for that same player           |
-| =language=       | the active keyboard layout, from niri's listing              |
-| =tray=           | =org.kde.StatusNotifierItem= icons and their menus           |
+| Kind             | Reading                                                                                                     |
+|------------------+-------------------------------------------------------------------------------------------------------------|
+| =start=          | a Start menu of installed desktop applications                                                              |
+| =menu=           | the focused application's global menu                                                                       |
+| =tasks=          | every open window, with focus/minimize/close                                                                |
+| =window=         | the focused window's title                                                                                  |
+| =workspaces=     | the compositor's workspace strip                                                                            |
+| =clock=          | the time and its calendar tooltip                                                                           |
+| =cpu=            | the processor's busy share, from =/proc/stat=                                                               |
+| =memory=         | used and available memory and swap, from =/proc/meminfo=                                                    |
+| =disk=           | one mount point's used share, from =statvfs=; a dash, and a tooltip naming the path, when it cannot be read |
+| =temperature=    | the hottest (or named) hwmon/thermal sensor, in °C                                                          |
+| =audio=          | the default sink's volume and mute state (wpctl, then pactl)                                                |
+| =backlight=      | the panel brightness, from =sysfs=                                                                          |
+| =battery=        | the pack's capacity, state, time, draw and health                                                           |
+| =custom=         | the first line of a configured command                                                                      |
+| =power-profile=  | the active power-profiles-daemon profile, and its picker                                                    |
+| =inhibit=        | who holds an idle inhibitor, from =systemd-inhibit --list=                                                  |
+| =keyboard=       | Caps Lock, from the keyboard LEDs                                                                           |
+| =wifi=           | the radio state, the SSID and the signal (nmcli)                                                            |
+| =bluetooth=      | the adapter's power state and its connected devices                                                         |
+| =mpris=          | the now-playing track of the player being followed                                                          |
+| =media-controls= | previous, play/pause and next for that same player                                                          |
+| =language=       | the active keyboard layout, from niri's listing                                                             |
+| =tray=           | =org.kde.StatusNotifierItem= icons and their menus                                                          |
 
 A kind this build does not know is left out of the bar with one line on stderr,
 never a crash — a configuration from a newer build still draws the rest.

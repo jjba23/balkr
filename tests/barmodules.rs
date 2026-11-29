@@ -796,6 +796,16 @@ fn disk_reads_a_mount_point_and_rounds_the_percentage() {
     assert_eq!(half.percentage(), 60);
     assert_eq!(diskbar::Usage::default().percentage(), 0);
     assert!(diskbar::usage_at(&directory.path().join("missing")).is_none());
+
+    // An unreadable mount point still says which one it is, and no placeholder
+    // from the default tooltip survives into the hover text.
+    let tooltip = diskbar::unavailable_tooltip("/mnt/usb");
+
+    assert_eq!(tooltip, "/mnt/usb · not mounted or unreadable");
+    assert!(
+        !tooltip.contains('{'),
+        "a tooltip must not carry raw placeholders"
+    );
 }
 
 fn hwmon_fixture(chips: &[(&str, &str)]) -> TempDir {
