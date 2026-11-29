@@ -4,13 +4,13 @@
 
 #+begin_export html
 <p>
-  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
-  <a href="NEWS.org"><img alt="Version 0.8.3" src="https://img.shields.io/badge/version-0.8.3-informational.svg"></a>
-  <img alt="Rust 1.92+" src="https://img.shields.io/badge/rust-1.92%2B-dea584.svg">
-  <img alt="GTK 4.18+" src="https://img.shields.io/badge/GTK-4.18%2B-4a90d9.svg">
-  <img alt="GNU Guile 3.0" src="https://img.shields.io/badge/Guile-3.0-3f7fbf.svg">
-  <img alt="Wayland layer-shell" src="https://img.shields.io/badge/Wayland-layer--shell-5b5bd6.svg">
-  <img alt="Platform: Linux" src="https://img.shields.io/badge/platform-Linux-lightgrey.svg">
+  <img src="./badges/license-mit.svg" alt="MIT license" />
+  <img src="./badges/version-0.8.3.svg" alt="version 0.8.3" />
+  <img src="./badges/rust-1.92+.svg" alt="Rust 1.92+" />
+  <img src="./badges/gtk-4.18+.svg" alt="GTK 4.18+" />
+  <img src="./badges/guile-3.0.svg" alt="Guile 3.0" />
+  <img src="./badges/wayland-layer-shell.svg" alt="Wayland layer-shell" />
+  <img src="./badges/platform-linux.svg" alt="Linux" />
 </p>
 #+end_export
 
