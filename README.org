@@ -46,15 +46,15 @@ language, in one binary, with no shell behind it.*
 
 ** The short version
 
-| Want                              | Bálkr gives you                                    |
-|-----------------------------------+----------------------------------------------------|
-| A bar with no desktop shell       | =balkr= runs alone; a settings file is all it needs |
-| Several bars, several monitors    | One surface per output, four edges, four layers     |
+| Want                              | Bálkr gives you                                                    |
+|-----------------------------------+--------------------------------------------------------------------|
+| A bar with no desktop shell       | =balkr= runs alone; a settings file is all it needs                |
+| Several bars, several monitors    | One surface per output, four edges, four layers                    |
 | A bar that never runs out of room | A priority fold that keeps what matters, a =+N= shelf for the rest |
 | A bar that gets out of the way    | Auto-hide with a 4-pixel hot edge, and the pixels really come back |
-| Configuration that is a program   | Scheme, evaluated in-process, reloaded when you save it |
-| A bar a keyboard can drive        | Tab and arrow traversal, roles and names for screen readers |
-| Something to build on             | A typed Rust engine with a small host boundary      |
+| Configuration that is a program   | Scheme, evaluated in-process, reloaded when you save it            |
+| A bar a keyboard can drive        | Tab and arrow traversal, roles and names for screen readers        |
+| Something to build on             | A typed Rust engine with a small host boundary                     |
 
 * Why it feels different
 
@@ -111,15 +111,15 @@ language, in one binary, with no shell behind it.*
 
 * Requirements
 
-| Need                    | Why                                                      |
-|-------------------------+----------------------------------------------------------|
-| Linux + a Wayland session | the bar is a GTK4 layer-shell surface                  |
-| GTK ≥ 4.18              | the bar's toolkit, built with the =v4_18= feature         |
-| =gtk4-layer-shell= ≥ 1.0 | placing a surface on an edge, exclusive zones, hot edge  |
-| GNU Guile 3.0 (dev files) | evaluating =settings.scm= and the menu corpus            |
-| Rust ≥ 1.92             | building from source                                     |
-| =pkg-config=            | =build.rs= probes =guile-3.0=                            |
-| Wayland client protocol | the LabWC/foreign-toplevel tracker (no extra daemon)      |
+| Need                      | Why                                                     |
+|---------------------------+---------------------------------------------------------|
+| Linux + a Wayland session | the bar is a GTK4 layer-shell surface                   |
+| GTK ≥ 4.18                | the bar's toolkit, built with the =v4_18= feature       |
+| =gtk4-layer-shell= ≥ 1.0  | placing a surface on an edge, exclusive zones, hot edge |
+| GNU Guile 3.0 (dev files) | evaluating =settings.scm= and the menu corpus           |
+| Rust ≥ 1.92               | building from source                                    |
+| =pkg-config=              | =build.rs= probes =guile-3.0=                           |
+| Wayland client protocol   | the LabWC/foreign-toplevel tracker (no extra daemon)    |
 
 Optional, and only for the readings that read them: =wpctl= or =pactl=
 (audio), =nmcli= and =nm-connection-editor= (Wi-Fi, Bluetooth), =systemd-inhibit=
@@ -283,15 +283,15 @@ of these work over SSH with no display:
   balkr --config ~/.config/balkr/settings.scm
 #+end_src
 
-| Flag                | Meaning                                                          |
-|---------------------+------------------------------------------------------------------|
-| =--config PATH=       | read this Scheme settings file (default =$XDG_CONFIG_HOME/balkr/settings.scm=) |
-| =--settings PATH=     | read a =bar.json= snapshot instead of Scheme (compatibility; wins when present) |
-| =--print-css=         | print each bar's stylesheet and exit (no display needed)          |
-| =--print-config=      | print the bars the configuration resolves to and exit             |
-| =--print-menu=        | print the corpus size and exit (no display needed)                |
-| =--version=, =-v=, =-V= | print the version and exit                                      |
-| =--help=, =-h=        | print the usage and exit                                          |
+| Flag                    | Meaning                                                                         |
+|-------------------------+---------------------------------------------------------------------------------|
+| =--config PATH=         | read this Scheme settings file (default =$XDG_CONFIG_HOME/balkr/settings.scm=)  |
+| =--settings PATH=       | read a =bar.json= snapshot instead of Scheme (compatibility; wins when present) |
+| =--print-css=           | print each bar's stylesheet and exit (no display needed)                        |
+| =--print-config=        | print the bars the configuration resolves to and exit                           |
+| =--print-menu=          | print the corpus size and exit (no display needed)                              |
+| =--version=, =-v=, =-V= | print the version and exit                                                      |
+| =--help=, =-h=          | print the usage and exit                                                        |
 
 The program runs on its own: nothing starts it with a socket, and nothing
 writes it a snapshot.  A =--settings= snapshot keeps its old default —
@@ -394,95 +394,95 @@ to grow.
 
 ** =bar= keywords
 
-| Keyword            | Meaning                                                                |
-|--------------------+------------------------------------------------------------------------|
-| =#:name=             | the bar's name, used in tooltips and CSS ids (default 'main)            |
-| =#:theme=            | an optional theme name a host's stylesheet may honour                    |
-| =#:edge=             | ='top=, ='bottom=, ='left=, ='right=                                     |
-| =#:layer=            | ='background=, ='bottom=, ='top=, ='overlay=                             |
-| =#:monitor=          | ="all"=, ="default"=, or a connector name such as ="DP-1"=              |
-| =#:monitors=         | a list of connector names; takes precedence over =#:monitor=            |
-| =#:when=             | ='always=, ='single= (one output), ='multi= (more than one)              |
-| =#:height=           | thickness in pixels (default 32)                                        |
-| =#:margin-top= etc.  | =#:margin-top=, =#:margin-right=, =#:margin-bottom=, =#:margin-left=    |
-| =#:exclusive?=       | reserve the bar's space so windows do not overlap it (default #t)       |
-| =#:auto-hide?=       | hide until the pointer reaches the edge (default #f)                    |
-| =#:auto-hide-delay=  | milliseconds before hiding again (default 900, clamped to 60000)         |
-| =#:keyboard?=        | ask for on-demand keyboard focus and make modules traversable            |
-| =#:spacing=          | gap between readings (default 6)                                        |
-| =#:padding=          | padding at the bar's ends (default 12)                                  |
-| =#:font=, =#:font-size=, =#:icon-font= | font family, size and icon font                     |
-| =#:foreground=, =#:background=, =#:accent=, =#:border-color= | colours (any CSS colour)     |
-| =#:radius=           | corner radius in pixels                                                 |
-| =#:opacity=, =#:blur=, =#:shine=, =#:reflection=, =#:flare= | material knobs       |
-| =#:css=              | extra CSS appended to this bar's stylesheet                              |
-| =#:left=, =#:center=, =#:right= | lists of modules                                          |
-| =#:overflow=         | modules that only appear in the =+N= shelf                              |
-| =#:overflow-expanded?= | start with the shelf open (default #f)                                |
-| =#:modules-left= etc. | the older spelling of =#:left= — still accepted                        |
+| Keyword                                                      | Meaning                                                              |
+|--------------------------------------------------------------+----------------------------------------------------------------------|
+| =#:name=                                                     | the bar's name, used in tooltips and CSS ids (default 'main)         |
+| =#:theme=                                                    | an optional theme name a host's stylesheet may honour                |
+| =#:edge=                                                     | ='top=, ='bottom=, ='left=, ='right=                                 |
+| =#:layer=                                                    | ='background=, ='bottom=, ='top=, ='overlay=                         |
+| =#:monitor=                                                  | ="all"=, ="default"=, or a connector name such as ="DP-1"=           |
+| =#:monitors=                                                 | a list of connector names; takes precedence over =#:monitor=         |
+| =#:when=                                                     | ='always=, ='single= (one output), ='multi= (more than one)          |
+| =#:height=                                                   | thickness in pixels (default 32)                                     |
+| =#:margin-top= etc.                                          | =#:margin-top=, =#:margin-right=, =#:margin-bottom=, =#:margin-left= |
+| =#:exclusive?=                                               | reserve the bar's space so windows do not overlap it (default #t)    |
+| =#:auto-hide?=                                               | hide until the pointer reaches the edge (default #f)                 |
+| =#:auto-hide-delay=                                          | milliseconds before hiding again (default 900, clamped to 60000)     |
+| =#:keyboard?=                                                | ask for on-demand keyboard focus and make modules traversable        |
+| =#:spacing=                                                  | gap between readings (default 6)                                     |
+| =#:padding=                                                  | padding at the bar's ends (default 12)                               |
+| =#:font=, =#:font-size=, =#:icon-font=                       | font family, size and icon font                                      |
+| =#:foreground=, =#:background=, =#:accent=, =#:border-color= | colours (any CSS colour)                                             |
+| =#:radius=                                                   | corner radius in pixels                                              |
+| =#:opacity=, =#:blur=, =#:shine=, =#:reflection=, =#:flare=  | material knobs                                                       |
+| =#:css=                                                      | extra CSS appended to this bar's stylesheet                          |
+| =#:left=, =#:center=, =#:right=                              | lists of modules                                                     |
+| =#:overflow=                                                 | modules that only appear in the =+N= shelf                           |
+| =#:overflow-expanded?=                                       | start with the shelf open (default #f)                               |
+| =#:modules-left= etc.                                        | the older spelling of =#:left= — still accepted                      |
 
 ** Options every module understands
 
-| Option              | Meaning                                                   |
-|---------------------+-----------------------------------------------------------|
-| =#:format=           | the text template; ={placeholders}= are filled per reading |
-| =#:icon=             | a leading glyph or icon name                              |
-| =#:tooltip=          | the tooltip text (and the first line a screen reader falls back to) |
-| =#:css-class=        | an extra class on the module's widget                     |
-| =#:interval=         | refresh period in seconds; =0= refreshes once and stops   |
-| =#:command-timeout=  | deadline for the module's own command, in seconds (default 5; =0= disables) |
-| =#:priority=         | how strongly the reading resists being folded (-1000…1000) |
-| =#:keep?=            | =#t= is the loudest claim: keep this and fold others first |
-| =#:on-click=, =#:on-click-middle=, =#:on-click-right= | commands a click runs       |
-| =#:on-scroll-up=, =#:on-scroll-down= | commands a scroll runs                     |
+| Option                                                | Meaning                                                                     |
+|-------------------------------------------------------+-----------------------------------------------------------------------------|
+| =#:format=                                            | the text template; ={placeholders}= are filled per reading                  |
+| =#:icon=                                              | a leading glyph or icon name                                                |
+| =#:tooltip=                                           | the tooltip text (and the first line a screen reader falls back to)         |
+| =#:css-class=                                         | an extra class on the module's widget                                       |
+| =#:interval=                                          | refresh period in seconds; =0= refreshes once and stops                     |
+| =#:command-timeout=                                   | deadline for the module's own command, in seconds (default 5; =0= disables) |
+| =#:priority=                                          | how strongly the reading resists being folded (-1000…1000)                  |
+| =#:keep?=                                             | =#t= is the loudest claim: keep this and fold others first                  |
+| =#:on-click=, =#:on-click-middle=, =#:on-click-right= | commands a click runs                                                       |
+| =#:on-scroll-up=, =#:on-scroll-down=                  | commands a scroll runs                                                      |
 
 Placeholders differ per reading, and that is the point: ={capacity}= belongs to
 the battery, ={ssid}= to Wi-Fi, ={title}= to the player.
 
 ** Placeholders each reading fills
 
-| Module           | Placeholders                                                                |
-|------------------+-----------------------------------------------------------------------------|
-| =clock=            | ={time}= ={date}= ={calendar}= (a month laid out in the tooltip)              |
-| =cpu=              | ={usage}=                                                                   |
-| =memory=           | ={percentage}= ={used}= ={total}= ={avail}= ={swap-used}= ={swap-total}=      |
-| =disk=             | ={percentage}= ={used}= ={total}= ={free}= ={available}=                     |
-| =temperature=      | ={temperature}= ={sensor}=                                                   |
-| =audio=            | ={volume}=                                                                  |
-| =backlight=        | ={percent}=                                                                 |
-| =battery=          | ={capacity}= ={state}= ={device}= ={time}= ={power}= ={health}= ={detail}=   |
-| =power-profile=    | ={profile}=                                                                 |
-| =inhibit=          | ={count}=                                                                   |
-| =wifi=             | ={ssid}= ={signal}= ={state}=                                                |
-| =bluetooth=        | ={count}=                                                                   |
-| =language=         | ={text}= ={name}=                                                            |
-| =custom=           | ={text}= (the first line of the command's output)                           |
-| =mpris=            | ={player}= ={title}= ={artist}= ={album}= ={state}= ={position}= ={length}= ={progress}= ={art}= |
-| =workspaces=       | ={index}= ={name}=                                                           |
+| Module          | Placeholders                                                                                     |
+|-----------------+--------------------------------------------------------------------------------------------------|
+| =clock=         | ={time}= ={date}= ={calendar}= (a month laid out in the tooltip)                                 |
+| =cpu=           | ={usage}=                                                                                        |
+| =memory=        | ={percentage}= ={used}= ={total}= ={avail}= ={swap-used}= ={swap-total}=                         |
+| =disk=          | ={percentage}= ={used}= ={total}= ={free}= ={available}=                                         |
+| =temperature=   | ={temperature}= ={sensor}=                                                                       |
+| =audio=         | ={volume}=                                                                                       |
+| =backlight=     | ={percent}=                                                                                      |
+| =battery=       | ={capacity}= ={state}= ={device}= ={time}= ={power}= ={health}= ={detail}=                       |
+| =power-profile= | ={profile}=                                                                                      |
+| =inhibit=       | ={count}=                                                                                        |
+| =wifi=          | ={ssid}= ={signal}= ={state}=                                                                    |
+| =bluetooth=     | ={count}=                                                                                        |
+| =language=      | ={text}= ={name}=                                                                                |
+| =custom=        | ={text}= (the first line of the command's output)                                                |
+| =mpris=         | ={player}= ={title}= ={artist}= ={album}= ={state}= ={position}= ={length}= ={progress}= ={art}= |
+| =workspaces=    | ={index}= ={name}=                                                                               |
 
 ** Options specific to a reading
 
-| Module            | Its own options                                                             |
-|-------------------+-----------------------------------------------------------------------------|
-| =clock=             | =#:format= is a strftime pattern (default ="%a %d %b  %H:%M"=)                |
-| =battery=           | =#:device=, =#:charging-format=, =#:charging-icon=, =#:charging-color=, =#:critical=, =#:warning= |
-| =backlight=         | =#:device= (a =/sys/class/backlight= name)                                    |
-| =audio=             | =#:muted-format=, =#:muted-icon=                                             |
-| =wifi=              | =#:disabled-format=, =#:disconnected-format=                                 |
-| =bluetooth=         | =#:disabled-format=                                                          |
-| =power-profile=     | =#:profiles= (which profiles its picker offers)                              |
-| =inhibit=           | =#:show-off?= — draw the module even when no inhibitor is held               |
-| =language=          | =#:codes= (short layout codes instead of full names)                         |
-| =custom=            | =#:exec= (the command) and =#:max-length=                                     |
-| =disk=              | =#:path= (the mount point to read, default ="/"=)                              |
-| =temperature=       | =#:sensor= (a hwmon chip name or thermal zone type), =#:critical= (the degrees that turn it red, default 90) |
-| =mpris=             | =#:player= (which player to follow), =#:max-length=, =#:art-size=             |
-| =media-controls=    | =#:player= (which player its three buttons control)                           |
-| =tray=              | =#:max-items= (then a chevron), =#:hide=, =#:spacing=                         |
-| =tasks=, =window=   | =#:max-length=                                                               |
-| =workspaces=        | =#:format= (default ="{index}"=), =#:hide-empty?=                             |
-| =menu=              | =#:shortcuts=, =#:shortcut-tool=, =#:app-name=, =#:menu-command=, =#:accelerator-style= |
-| =start=             | =#:label=, =#:tooltip=                                                       |
+| Module            | Its own options                                                                                              |
+|-------------------+--------------------------------------------------------------------------------------------------------------|
+| =clock=           | =#:format= is a strftime pattern (default ="%a %d %b  %H:%M"=)                                               |
+| =battery=         | =#:device=, =#:charging-format=, =#:charging-icon=, =#:charging-color=, =#:critical=, =#:warning=            |
+| =backlight=       | =#:device= (a =/sys/class/backlight= name)                                                                   |
+| =audio=           | =#:muted-format=, =#:muted-icon=                                                                             |
+| =wifi=            | =#:disabled-format=, =#:disconnected-format=                                                                 |
+| =bluetooth=       | =#:disabled-format=                                                                                          |
+| =power-profile=   | =#:profiles= (which profiles its picker offers)                                                              |
+| =inhibit=         | =#:show-off?= — draw the module even when no inhibitor is held                                               |
+| =language=        | =#:codes= (short layout codes instead of full names)                                                         |
+| =custom=          | =#:exec= (the command) and =#:max-length=                                                                    |
+| =disk=            | =#:path= (the mount point to read, default ="/"=)                                                            |
+| =temperature=     | =#:sensor= (a hwmon chip name or thermal zone type), =#:critical= (the degrees that turn it red, default 90) |
+| =mpris=           | =#:player= (which player to follow), =#:max-length=, =#:art-size=                                            |
+| =media-controls=  | =#:player= (which player its three buttons control)                                                          |
+| =tray=            | =#:max-items= (then a chevron), =#:hide=, =#:spacing=                                                        |
+| =tasks=, =window= | =#:max-length=                                                                                               |
+| =workspaces=      | =#:format= (default ="{index}"=), =#:hide-empty?=                                                            |
+| =menu=            | =#:shortcuts=, =#:shortcut-tool=, =#:app-name=, =#:menu-command=, =#:accelerator-style=                      |
+| =start=           | =#:label=, =#:tooltip=                                                                                       |
 
 ** Styling
 
@@ -528,31 +528,31 @@ remember a preference.
 
 =balkr::modules= builds these kinds on their own:
 
-| Kind             | Reading                                                       |
-|------------------+---------------------------------------------------------------|
-| =start=          | a Start menu of installed desktop applications                 |
-| =menu=           | the focused application's global menu                          |
-| =tasks=          | every open window, with focus/minimize/close                   |
-| =window=         | the focused window's title                                     |
-| =workspaces=     | the compositor's workspace strip                               |
-| =clock=          | the time and its calendar tooltip                              |
-| =cpu=            | the processor's busy share, from =/proc/stat=                  |
-| =memory=         | used and available memory and swap, from =/proc/meminfo=       |
-| =disk=           | one mount point's used share, from =statvfs=                    |
-| =temperature=    | the hottest (or named) hwmon/thermal sensor, in °C              |
-| =audio=          | the default sink's volume and mute state (wpctl, then pactl)   |
-| =backlight=      | the panel brightness, from =sysfs=                             |
-| =battery=        | the pack's capacity, state, time, draw and health              |
-| =custom=         | the first line of a configured command                         |
-| =power-profile=  | the active power-profiles-daemon profile, and its picker       |
-| =inhibit=        | who holds an idle inhibitor, from =systemd-inhibit --list=     |
-| =keyboard=       | Caps Lock, from the keyboard LEDs                              |
-| =wifi=           | the radio state, the SSID and the signal (nmcli)               |
-| =bluetooth=      | the adapter's power state and its connected devices            |
-| =mpris=          | the now-playing track of the player being followed             |
-| =media-controls= | previous, play/pause and next for that same player             |
-| =language=       | the active keyboard layout, from niri's listing                |
-| =tray=           | =org.kde.StatusNotifierItem= icons and their menus             |
+| Kind             | Reading                                                      |
+|------------------+--------------------------------------------------------------|
+| =start=          | a Start menu of installed desktop applications               |
+| =menu=           | the focused application's global menu                        |
+| =tasks=          | every open window, with focus/minimize/close                 |
+| =window=         | the focused window's title                                   |
+| =workspaces=     | the compositor's workspace strip                             |
+| =clock=          | the time and its calendar tooltip                            |
+| =cpu=            | the processor's busy share, from =/proc/stat=                |
+| =memory=         | used and available memory and swap, from =/proc/meminfo=     |
+| =disk=           | one mount point's used share, from =statvfs=                 |
+| =temperature=    | the hottest (or named) hwmon/thermal sensor, in °C           |
+| =audio=          | the default sink's volume and mute state (wpctl, then pactl) |
+| =backlight=      | the panel brightness, from =sysfs=                           |
+| =battery=        | the pack's capacity, state, time, draw and health            |
+| =custom=         | the first line of a configured command                       |
+| =power-profile=  | the active power-profiles-daemon profile, and its picker     |
+| =inhibit=        | who holds an idle inhibitor, from =systemd-inhibit --list=   |
+| =keyboard=       | Caps Lock, from the keyboard LEDs                            |
+| =wifi=           | the radio state, the SSID and the signal (nmcli)             |
+| =bluetooth=      | the adapter's power state and its connected devices          |
+| =mpris=          | the now-playing track of the player being followed           |
+| =media-controls= | previous, play/pause and next for that same player           |
+| =language=       | the active keyboard layout, from niri's listing              |
+| =tray=           | =org.kde.StatusNotifierItem= icons and their menus           |
 
 A kind this build does not know is left out of the bar with one line on stderr,
 never a crash — a configuration from a newer build still draws the rest.
@@ -586,59 +586,65 @@ reader can drive, a window with weight applied to what survives a narrow
 screen, or a Rust engine you can embed in your own shell.
 #+end_quote
 
+Everything claimed about Waybar here was checked against its own documentation
+— =waybar(5)=, =waybar-styles(5)=, the per-module man pages and the compositor
+matrix in its README — in November 2026.  Waybar moves; if a row has drifted,
+that is a bug in this table and worth an issue.
+
 ** The two bars at a glance
 
-|                          | Bálkr                                              | Waybar                                        |
-|--------------------------+----------------------------------------------------+-----------------------------------------------|
-| Language and toolkit     | Rust, GTK4, libguile                                | C++, gtkmm3 (GTK 3)                           |
-| Configuration            | Scheme, evaluated in-process, live reload on save   | JSONC, reload with =SIGUSR2=                   |
-| Styling                  | CSS, per bar and per module class                   | CSS, per module id and class                  |
-| Bars per process         | several, with rules per connector                   | one per process, =output= selects screens      |
-| Vertical bar             | =#:edge 'left= or ='right=                           | ="position": "left"=                           |
-| When the row is too full | priority fold into a =+N= shelf                     | module groups, =expand-*=, =fixed-center=        |
-| Auto-hide                | hot edge, and the exclusive zone is given back      | =start_hidden=, =hide-on-modifier=, sway =mode=  |
-| Keyboard and screen readers | Tab/arrow traversal, roles and names            | not provided                                  |
-| Global menu              | =menu= (=org.gtk.Menus=, DBusMenu, AT-SPI, corpus) | —                                             |
-| Application menu         | =start=                                             | —                                             |
-| Embeddable engine        | =balkr= crate, =BarHost=                             | —                                             |
-| IPC                      | none: config file in, state file out                | sway IPC, signals                              |
-| Packaging                | Guix, Nix, from source                              | most distributions                            |
+|                             | Bálkr                                                             | Waybar                                                                         |
+|-----------------------------+-------------------------------------------------------------------+--------------------------------------------------------------------------------|
+| Language and toolkit        | Rust, GTK4, libguile                                              | C++, gtkmm3 (GTK 3)                                                            |
+| Configuration               | Scheme, evaluated in-process, live reload on save                 | JSONC (or an array of bars); =SIGUSR2= reloads by default                      |
+| Styling                     | CSS, per bar and per module class                                 | CSS, per module id and class                                                   |
+| Bars per process            | several, with rules per connector                                 | several, from an array of bar objects; =output= picks screens                  |
+| Vertical bar                | =#:edge 'left= or ='right=                                        | ="position": "left"=                                                           |
+| When the row is too full    | priority fold into a =+N= shelf                                   | module groups and drawers, =expand-*=, =fixed-center=                          |
+| Hiding the bar              | auto-hide on a 4-pixel hot edge; the exclusive zone is given back | =start_hidden=, or sway's =mode= with =modifier-reset=; no pointer-edge reveal |
+| Keyboard and screen readers | Tab/arrow traversal, roles and names                              | no keyboard traversal, no documented a11y naming                               |
+| Global menu                 | =menu= (=org.gtk.Menus=, DBusMenu, AT-SPI, corpus)                | —                                                                              |
+| Application menu            | =start=                                                           | —                                                                              |
+| Embeddable engine           | =balkr= crate, =BarHost=                                          | —                                                                              |
+| IPC                         | none: config file in, state file out                              | optional sway =ipc= (bar events via =swaymsg=), plus =SIGUSR1=/=SIGUSR2=       |
+| Packaging                   | Guix, Nix, from source                                            | most distributions                                                             |
 
 ** Module coverage, module by module
 
-| Waybar                        | Bálkr                | Notes                                                       |
-|-------------------------------+----------------------+-------------------------------------------------------------|
-| =battery=, =upower=            | =battery=            | reads =/sys= directly (no UPower daemon); =#:device= picks a pack |
-| =cpu=, =memory=, =backlight=   | =cpu=, =memory=, =backlight= | same readings, =#:format= and placeholders          |
-| =disk=                        | =disk=               | one mount point; =#:path= selects it                          |
-| =temperature=                 | =temperature=        | hwmon chips, then thermal zones; =#:sensor= picks one         |
-| =network=                      | =wifi=               | Wi-Fi state, SSID and signal; no ethernet or traffic rates   |
-| =bluetooth=                    | =bluetooth=          | adapter power and connected count                            |
-| =pulseaudio=, =wireplumber=    | =audio=              | =wpctl= then =pactl=; volume and mute                          |
-| =jack=, =sndio=, =cava=        | —                    | not built in                                                 |
-| =mpd=                          | —                    | =mpris= covers MPRIS players only                              |
-| =mpris=                        | =mpris=, =media-controls= | track, art, progress; the three buttons as their own module |
-| =clock=                        | =clock=              | strftime pattern, calendar tooltip                           |
-| =tray=                         | =tray=               | StatusNotifierItem, =#:max-items= with a chevron               |
-| =idle_inhibitor=               | =inhibit=            | reports who holds a lock instead of taking one               |
-| =keyboard-state=               | =keyboard=           | Caps Lock, from the keyboard LEDs                            |
-| =language=                     | =language=           | niri's layout listing                                        |
-| =privacy=, =gamemode=, =systemd-failed-units= | —       | not built in                                                 |
-| =image=, =cffi=                | —                    | not built in                                                 |
-| =custom=                       | =custom=             | first line of a command; no JSON return type                 |
-| =sway=, =hyprland=, =niri=, … =workspaces=, =window=, =mode= | =workspaces=, =window=, =tasks= | no layout and no mode reading |
-| =wlr/taskbar=                  | =tasks=              | focus, minimize and close                                    |
-| =power-profiles-daemon=        | =power-profile=      | plus its picker                                              |
-| —                              | =menu=, =start=      | Waybar has no global or application menu                     |
+| Waybar                                                       | Bálkr                           | Notes                                                             |
+|--------------------------------------------------------------+---------------------------------+-------------------------------------------------------------------|
+| =battery=, =upower=                                          | =battery=                       | reads =/sys= directly (no UPower daemon); =#:device= picks a pack |
+| =cpu=, =memory=, =backlight=                                 | =cpu=, =memory=, =backlight=    | same readings, =#:format= and placeholders                        |
+| =disk=                                                       | =disk=                          | one mount point; =#:path= selects it                              |
+| =temperature=                                                | =temperature=                   | hwmon chips, then thermal zones; =#:sensor= picks one             |
+| =network=                                                    | =wifi=                          | Wi-Fi state, SSID and signal; no ethernet or traffic rates        |
+| =bluetooth=                                                  | =bluetooth=                     | adapter power and connected count                                 |
+| =pulseaudio=, =wireplumber=                                  | =audio=                         | =wpctl= then =pactl=; volume and mute                             |
+| =jack=, =sndio=, =cava=                                      | —                               | not built in                                                      |
+| =mpd=                                                        | —                               | =mpris= covers MPRIS players only                                 |
+| =mpris=                                                      | =mpris=, =media-controls=       | track, art, progress; the three buttons as their own module       |
+| =clock=                                                      | =clock=                         | strftime pattern, calendar tooltip                                |
+| =tray=                                                       | =tray=                          | StatusNotifierItem, =#:max-items= with a chevron                  |
+| =idle_inhibitor=, =inhibitor=                                | =inhibit=                       | both take a lock; Bálkr only reports who holds one                |
+| =keyboard-state=                                             | =keyboard=                      | Caps Lock, from the keyboard LEDs                                 |
+| =language=                                                   | =language=                      | niri's layout listing                                             |
+| =privacy=, =gamemode=, =systemd-failed-units=                | —                               | not built in                                                      |
+| =image=, =cffi=                                              | —                               | not built in                                                      |
+| =custom=                                                     | =custom=                        | first line of a command; no JSON return type                      |
+| =sway=, =hyprland=, =niri=, … =workspaces=, =window=, =mode= | =workspaces=, =window=, =tasks= | no layout and no mode reading                                     |
+| =wlr/taskbar=                                                | =tasks=                         | focus, minimize and close                                         |
+| =power-profiles-daemon=                                      | =power-profile=                 | plus its picker                                                   |
+| —                                                            | =menu=, =start=                 | Waybar has no global or application menu                          |
 
 ** What Waybar has that Bálkr does not
 
 - *Sensors Bálkr has not written yet*: UPower, GPS, WWAN, JACK, sndio, Cava,
   MPD, privacy, gamemode, systemd failed units, =image=, =cffi=.
 - *Layout, mode and language for more compositors.*  Waybar has binding-mode
-  readings for sway, Hyprland, River and Mango, layout readings for River and
-  Mango, and keyboard languages for sway, Hyprland, niri and Mango.  Bálkr has
-  neither a =mode= nor a layout module, and asks niri for the keyboard layout.
+  readings for sway and River (=sway/mode=, =river/mode=), Hyprland's submap
+  for the same idea, and a layout reading for River and Mango; it has keyboard
+  languages for sway, Hyprland, niri and Mango.  Bálkr has neither a =mode= nor
+  a layout module, and asks niri for the keyboard layout.
 - *Workspace integration for Mango, DWL and Wayfire.*  Bálkr covers niri, sway,
   Hyprland, River, X11, and LabWC and other wlroots compositors through
   =wlr-foreign-toplevel-management=.
@@ -657,7 +663,9 @@ screen, or a Rust engine you can embed in your own shell.
   then =#:priority=); the weakest move to a =+N= shelf instead of the rightmost
   one vanishing.
 - *Auto-hide that gives the pixels back.*  A hidden layer surface reserves no
-  exclusive zone, and a four-pixel hot edge brings it back.
+  exclusive zone, and a four-pixel hot edge brings it back.  Waybar can start
+  hidden or follow sway's display modes, but has no hide-until-the-pointer-
+  reaches-the-edge behaviour.
 - *A keyboard and screen-reader path.*  Tab and arrow traversal, roles, and
   names that say what the reading says.
 - *A global menu and an application menu* as modules of their own.
@@ -700,12 +708,12 @@ Both ship with Bálkr and are loaded by Bálkr itself.
 
 ** The menu corpus
 
-| File                          | Module              | Contents                              |
-|-------------------------------+---------------------+---------------------------------------|
-| =scheme/balkr/orbit.scm=      | =(balkr orbit)=     | the Orbit global-menu shortcut corpus |
-| =scheme/balkr/menudict.scm=   | =(balkr menudict)=  | the curated per-application dictionary |
-| =scheme/balkr/menu.scm=       | =(balkr menu)=      | re-exports both; the runtime's entry point |
-| =scheme/balkr/logger.scm=     | =(balkr logger)=    | the corpus's own diagnostics          |
+| File                        | Module             | Contents                                   |
+|-----------------------------+--------------------+--------------------------------------------|
+| =scheme/balkr/orbit.scm=    | =(balkr orbit)=    | the Orbit global-menu shortcut corpus      |
+| =scheme/balkr/menudict.scm= | =(balkr menudict)= | the curated per-application dictionary     |
+| =scheme/balkr/menu.scm=     | =(balkr menu)=     | re-exports both; the runtime's entry point |
+| =scheme/balkr/logger.scm=   | =(balkr logger)=   | the corpus's own diagnostics               |
 
 The program loads =(balkr menu)= through the same Guile runtime that reads its
 configuration — at startup and on every reload — builds
@@ -745,34 +753,34 @@ A click that needs another program starts it; nothing is sent to a shell.  The
 commands live in one place (=balkr::actions=) so every module uses the same
 detached spawn path:
 
-| Click                       | What runs                                                    |
-|-----------------------------+--------------------------------------------------------------|
-| launcher                    | =flit= (=$FLIT_BIN= if set), optionally with =--mode MODE=     |
-| clipboard                   | =flit --mode clipboard=                                      |
-| =wifi=, =bluetooth= reading | =nm-connection-editor= (nothing if it is not installed)       |
+| Click                       | What runs                                                          |
+|-----------------------------+--------------------------------------------------------------------|
+| launcher                    | =flit= (=$FLIT_BIN= if set), optionally with =--mode MODE=         |
+| clipboard                   | =flit --mode clipboard=                                            |
+| =wifi=, =bluetooth= reading | =nm-connection-editor= (nothing if it is not installed)            |
 | settings                    | =$EDITOR= (or =xdg-open=) on =$XDG_CONFIG_HOME/balkr/settings.scm= |
-| lock                        | =hasp=                                                       |
-| notifications               | =chime --toggle=                                             |
-| night light                 | =dusk --toggle=                                              |
-| reload                      | Bálkr's own reload                                           |
+| lock                        | =hasp=                                                             |
+| notifications               | =chime --toggle=                                                   |
+| night light                 | =dusk --toggle=                                                    |
+| reload                      | Bálkr's own reload                                                 |
 
 ** Modules that stay outside the bar
 
 The bar draws from its own sources.  The features that are made of another
 program's windows are not built here; a click starts the program instead:
 
-| Kind / feature    | What happens                                                   |
-|-------------------+----------------------------------------------------------------|
-| =character=         | an emoji picker is not a bar module; a settings file can bind a =custom= command |
-| =clipboard=         | the click runs =flit --mode clipboard=                          |
-| =start= menu        | =balkr= builds its own =start= module from desktop entries       |
-| network panel     | the click runs =nm-connection-editor= (nothing when absent)      |
-| launcher panel    | the click runs =flit= (or =$FLIT_BIN=)                          |
-| settings          | the click runs =$EDITOR= (or =xdg-open=) on Bálkr's own file     |
-| lock screen       | the click runs =hasp=                                           |
-| notifications     | the click runs =chime --toggle=                                 |
-| night light       | the click runs =dusk --toggle=                                  |
-| OSD               | there is none; the =audio= and =backlight= readings draw only the number |
+| Kind / feature | What happens                                                                     |
+|----------------+----------------------------------------------------------------------------------|
+| =character=    | an emoji picker is not a bar module; a settings file can bind a =custom= command |
+| =clipboard=    | the click runs =flit --mode clipboard=                                           |
+| =start= menu   | =balkr= builds its own =start= module from desktop entries                       |
+| network panel  | the click runs =nm-connection-editor= (nothing when absent)                      |
+| launcher panel | the click runs =flit= (or =$FLIT_BIN=)                                           |
+| settings       | the click runs =$EDITOR= (or =xdg-open=) on Bálkr's own file                     |
+| lock screen    | the click runs =hasp=                                                            |
+| notifications  | the click runs =chime --toggle=                                                  |
+| night light    | the click runs =dusk --toggle=                                                   |
+| OSD            | there is none; the =audio= and =backlight= readings draw only the number         |
 
 * Using Bálkr as a library
 
@@ -854,33 +862,33 @@ toolkit code; a stylesheet can be generated by the host or written by hand.
 
 * Project layout
 
-| Path | What lives there |
-| --- | --- |
-| =src/main.rs= | the =balkr= program: arguments, configuration, menu corpus, bars, SIGTERM |
-| =src/actions.rs= | what a click runs: launcher, clipboard, network, settings, lock, notifications, night light |
-| =src/state.rs= | the overflow shelf's state, in memory and in =$XDG_STATE_HOME/balkr/state.scm= |
-| =src/document.rs= | the optional =bar.json= snapshot decoded into the engine's types |
-| =src/bar.rs= | the typed bar and module configuration, priorities, folding |
-| =src/barmonitors.rs= | monitor rules and per-output placement |
-| =src/barmodule.rs= | the shared module lifecycle, timers, commands, popovers |
-| =src/autohide.rs= | the hidden bar and its hot-edge strip |
-| =src/a11y.rs= | roles, names and keyboard traversal |
-| =src/command.rs=, =src/format.rs=, =src/sources.rs=, =src/json.rs= | the shared edges a module uses |
-| =src/surface.rs= | the layer-shell window, rows, fold, context menu and host boundary |
-| =src/style.rs= | the shared spacing rhythm and the standalone skin |
-| =src/session.rs= | compositor detection, focused window, window verbs |
-| =src/foreign_toplevel.rs= | the wlr-foreign-toplevel tracker for LabWC |
-| =src/globalmenu.rs=, =src/menubar.rs=, =src/menuapps.rs=, =src/atspi.rs= | the global menu and its producers |
-| =scheme/balkr/config.scm= | the configuration language |
-| =scheme/balkr/orbit.scm=, =scheme/balkr/menudict.scm=, =scheme/balkr/menu.scm=, =scheme/balkr/logger.scm= | the global-menu corpus that ships here |
-| =src/taskbar.rs=, =src/workspacebar.rs=, =src/windowbar.rs= | the window and workspace modules |
-| =src/cpubar.rs=, =src/memorybar.rs=, =src/audiobar.rs=, =src/backlightbar.rs= | the machine's own readings |
-| =src/batterybar.rs=, =src/powerprofilebar.rs=, =src/inhibitbar.rs=, =src/keyboardbar.rs= | the pack, the profile, the inhibitors and Caps Lock |
-| =src/wifibar.rs=, =src/bluetoothbar.rs=, =src/nmcli.rs= | the radios |
-| =src/mpris.rs=, =src/mprisbar.rs= | the session bus's media players |
-| =src/tray.rs=, =src/traybar.rs=, =src/trayicon.rs=, =src/traymenu.rs= | the status-notifier tray |
-| =src/languagebar.rs=, =src/custombar.rs= | the keyboard layout and a configured command |
-| =docs/banner.jpg= | the picture at the top of this file |
+| Path                                                                                                      | What lives there                                                                            |
+| ---                                                                                                       | ---                                                                                         |
+| =src/main.rs=                                                                                             | the =balkr= program: arguments, configuration, menu corpus, bars, SIGTERM                   |
+| =src/actions.rs=                                                                                          | what a click runs: launcher, clipboard, network, settings, lock, notifications, night light |
+| =src/state.rs=                                                                                            | the overflow shelf's state, in memory and in =$XDG_STATE_HOME/balkr/state.scm=              |
+| =src/document.rs=                                                                                         | the optional =bar.json= snapshot decoded into the engine's types                            |
+| =src/bar.rs=                                                                                              | the typed bar and module configuration, priorities, folding                                 |
+| =src/barmonitors.rs=                                                                                      | monitor rules and per-output placement                                                      |
+| =src/barmodule.rs=                                                                                        | the shared module lifecycle, timers, commands, popovers                                     |
+| =src/autohide.rs=                                                                                         | the hidden bar and its hot-edge strip                                                       |
+| =src/a11y.rs=                                                                                             | roles, names and keyboard traversal                                                         |
+| =src/command.rs=, =src/format.rs=, =src/sources.rs=, =src/json.rs=                                        | the shared edges a module uses                                                              |
+| =src/surface.rs=                                                                                          | the layer-shell window, rows, fold, context menu and host boundary                          |
+| =src/style.rs=                                                                                            | the shared spacing rhythm and the standalone skin                                           |
+| =src/session.rs=                                                                                          | compositor detection, focused window, window verbs                                          |
+| =src/foreign_toplevel.rs=                                                                                 | the wlr-foreign-toplevel tracker for LabWC                                                  |
+| =src/globalmenu.rs=, =src/menubar.rs=, =src/menuapps.rs=, =src/atspi.rs=                                  | the global menu and its producers                                                           |
+| =scheme/balkr/config.scm=                                                                                 | the configuration language                                                                  |
+| =scheme/balkr/orbit.scm=, =scheme/balkr/menudict.scm=, =scheme/balkr/menu.scm=, =scheme/balkr/logger.scm= | the global-menu corpus that ships here                                                      |
+| =src/taskbar.rs=, =src/workspacebar.rs=, =src/windowbar.rs=                                               | the window and workspace modules                                                            |
+| =src/cpubar.rs=, =src/memorybar.rs=, =src/audiobar.rs=, =src/backlightbar.rs=                             | the machine's own readings                                                                  |
+| =src/batterybar.rs=, =src/powerprofilebar.rs=, =src/inhibitbar.rs=, =src/keyboardbar.rs=                  | the pack, the profile, the inhibitors and Caps Lock                                         |
+| =src/wifibar.rs=, =src/bluetoothbar.rs=, =src/nmcli.rs=                                                   | the radios                                                                                  |
+| =src/mpris.rs=, =src/mprisbar.rs=                                                                         | the session bus's media players                                                             |
+| =src/tray.rs=, =src/traybar.rs=, =src/trayicon.rs=, =src/traymenu.rs=                                     | the status-notifier tray                                                                    |
+| =src/languagebar.rs=, =src/custombar.rs=                                                                  | the keyboard layout and a configured command                                                |
+| =docs/banner.jpg=                                                                                         | the picture at the top of this file                                                         |
 
 * Troubleshooting
 

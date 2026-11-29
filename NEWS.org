@@ -25,6 +25,19 @@ release under what was added, changed or verified.
   comparison, now list both readings; the "not written yet" list names what
   still is missing instead of these two.
 
+*** Fixed
+
+- *The Waybar comparison was checked against Waybar's own documentation, and
+  four claims were wrong.*  Waybar reads more than one bar per process (a
+  config may be an array of bar objects), it has no =hide-on-modifier= option
+  (hiding is =start_hidden=, or sway's =mode= with =modifier-reset=, and there
+  is no pointer-edge reveal), Hyprland's binding-mode module is
+  =hyprland/submap= rather than a layout reading, and Waybar has two inhibitor
+  modules (=idle_inhibitor= and =inhibitor=), both of which take a lock.
+- The comparison now says what it was checked against — =waybar(5)=,
+  =waybar-styles(5)=, the per-module man pages and Waybar's compositor
+  matrix — so the next drift is easy to spot.
+
 ** v0.7.2 (2026-11-29)
 
 *** Fixed
