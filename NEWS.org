@@ -6,6 +6,18 @@ release under what was added, changed or verified.
 
 * Releases
 
+** v0.8.4 (2026-11-29)
+
+*** Fixed
+
+- *The Nix and Guix expressions pass =guile= to =pkg-config=.*  =build.rs=
+  probes =guile-3.0.pc= and stops the build when it is missing, and neither
+  expression listed the interpreter among its inputs, so both stopped in the
+  build script with "balkr needs GNU Guile 3.0 development files".  Both now
+  take =guile= -- the input the other GTK4 programs of the set already carry --
+  so the build script finds the headers and the linker flags it asks for.  The
+  archives are otherwise unchanged.
+
 ** v0.8.3 (2026-11-29)
 
 *** Verified

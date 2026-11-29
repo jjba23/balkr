@@ -1,3 +1,10 @@
+balkr (0.8.4-1) unstable; urgency=medium
+
+  * New upstream release: the Nix and Guix expressions list guile among their
+    inputs, which is what build.rs asks pkg-config for.
+
+ -- Josep Bigorra <jjbigorra@gmail.com>  Sun, 29 Nov 2026 18:45:00 +0100
+
 balkr (0.8.3-1) unstable; urgency=medium
 
   * New upstream release: the harness now builds and installs the package on

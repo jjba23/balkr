@@ -12,6 +12,7 @@
               #:prefix license:)
              (gnu packages freedesktop)
              (gnu packages gtk)
+             (gnu packages guile)
              (gnu packages pkg-config))
 
 (define %source-dir
@@ -20,7 +21,7 @@
 (define-public balkr
   (package
     (name "balkr")
-    (version "0.8.3")
+    (version "0.8.4")
     (source
      (local-file %source-dir
                  #:recursive? #t
@@ -54,7 +55,7 @@
     (inputs
      (append
       (cargo-inputs-from-lockfile "Cargo.lock")
-      (list gtk gtk4-layer-shell wayland)))
+      (list gtk gtk4-layer-shell guile-3.0 wayland)))
     (home-page "https://github.com/jjba23/balkr")
     (synopsis "GTK4 Wayland bar program")
     (description

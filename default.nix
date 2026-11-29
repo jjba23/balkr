@@ -9,12 +9,13 @@
   pkg-config,
   gtk4,
   gtk4-layer-shell,
+  guile,
   wayland,
 }:
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "balkr";
-  version = "0.8.3";
+  version = "0.8.4";
 
   src = lib.cleanSourceWith {
     src = ./.;
@@ -34,6 +35,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
   buildInputs = [
     gtk4
     gtk4-layer-shell
+    guile
     wayland
   ];
 
