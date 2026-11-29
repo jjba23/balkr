@@ -1,0 +1,32 @@
+Source: balkr
+Section: x11
+Priority: optional
+Maintainer: Josep Bigorra <jjbigorra@gmail.com>
+Build-Depends: debhelper-compat (= 13),
+               cargo,
+               rustc,
+               pkg-config,
+               libgtk-4-dev,
+               libgtk4-layer-shell-dev,
+               guile-3.0-dev,
+               libwayland-dev,
+               libglib2.0-dev
+Standards-Version: 4.6.2
+Homepage: https://github.com/jjba23/balkr
+Rules-Requires-Root: no
+
+Package: balkr
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}, guile-3.0
+Recommends: network-manager, bluez, pipewire | pulseaudio
+Description: status bar for Wayland, configured in GNU Guile Scheme
+ Bálkr draws one or more GTK4 layer-shell bars on a Wayland session: a clock,
+ a battery, a Wi-Fi reading, a taskbar, a global menu and a tray, laid out by a
+ settings file that Bálkr evaluates itself with libguile.
+ .
+ Every reading is a Scheme form, the row folds by priority into a +N shelf when
+ the monitor runs out of room, and the bar is styled with GTK CSS.  It is a
+ program with nothing behind it: no desktop shell, no daemon and no control
+ socket.  The readings that ask the session a question -- Wi-Fi, Bluetooth,
+ audio, idle inhibitors -- go quiet when the program that answers them is not
+ installed.

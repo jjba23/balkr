@@ -1,0 +1,9 @@
+balkr (0.8.0-1) unstable; urgency=medium
+
+  * Initial packaging.  The package installs the binary, the (balkr config)
+    settings language, the (balkr menu) corpus, the README and the licence,
+    which is the layout the Guix and Nix recipes already use.
+  * Bálkr is built once by scripts/install.sh, so the Debian recipe, the
+    xbps-src template and the two declarative recipes stage the same tree.
+
+ -- Josep Bigorra <jjbigorra@gmail.com>  Sun, 29 Nov 2026 13:10:00 +0100

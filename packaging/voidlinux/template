@@ -1,0 +1,46 @@
+# Template file for 'balkr'
+#
+# SPDX-License-Identifier: MIT
+# Copyright © Josep Bigorra <jjbigorra@gmail.com>
+#
+# Bálkr is a GTK4 layer-shell bar that carries its own Scheme settings
+# language and menu corpus, so a Void package needs the GTK stack, Guile and
+# the Wayland client libraries and nothing else.  Void runs without systemd and
+# Bálkr does not need it: the readings that ask the session a question hide
+# themselves when the program that answers is missing -- nmcli (NetworkManager)
+# for Wi-Fi, bluetoothctl (BlueZ), wpctl or pactl for audio, and
+# systemd-inhibit, which elogind's elogind-inhibit replaces on Void.
+#
+# Copy this file to void-packages/srcpkgs/balkr/template, fill the checksum
+# with `xgensum -i balkr`, then `./xbps-src pkg balkr`.  A template cannot hold
+# the checksum of the archive that would contain it, so it stays empty until
+# the release that ships this directory is tagged.
+pkgname=balkr
+version=0.8.0
+revision=1
+build_style=cargo
+hostmakedepends="pkg-config"
+makedepends="gtk4-devel gtk4-layer-shell-devel guile-devel wayland-devel"
+# guile is the interpreter whose libguile the bar links and whose load path the
+# installed modules sit on.  The companion programs a click can start -- flit,
+# hasp, chime, kveld -- are separate packages: Bálkr names them on $PATH and
+# never links them, so they are recommended by the documentation, not here.
+depends="gtk4 gtk4-layer-shell guile hicolor-icon-theme"
+short_desc="Status bar for Wayland, written in Rust, GTK4 and GNU Guile Scheme"
+maintainer="Josep Bigorra <jjbigorra@gmail.com>"
+license="MIT"
+homepage="https://github.com/jjba23/balkr"
+changelog="https://raw.githubusercontent.com/jjba23/balkr/trunk/NEWS.org"
+distfiles="${homepage}/archive/refs/tags/v${version}.tar.gz"
+checksum=
+
+do_install() {
+	# scripts/install.sh stages the binary, the (balkr config) settings
+	# language, the (balkr menu) corpus and the documents under one prefix:
+	# the same tree the Guix and Nix recipes install.  The cargo build style
+	# compiles into target/$RUST_TARGET/release, and --binary names that
+	# binary so nothing is built a second time.  The licence and the README
+	# arrive with it, so vlicense and vdoc would only copy the same bytes.
+	scripts/install.sh --prefix=/usr --destdir="${DESTDIR}" \
+		--binary="target/${RUST_TARGET}/release/${pkgname}"
+}

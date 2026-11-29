@@ -1,0 +1,74 @@
+# balkr -- status bar for Wayland, written in Rust, GTK4 and GNU Guile Scheme
+#
+# SPDX-License-Identifier: MIT
+# Copyright © Josep Bigorra <jjbigorra@gmail.com>
+
+# Maintainer: Josep Bigorra <jjbigorra@gmail.com>
+pkgname=balkr
+pkgver=0.8.0
+pkgrel=1
+pkgdesc="Status bar for Wayland, written in Rust, GTK4 and GNU Guile Scheme"
+arch=('x86_64' 'aarch64')
+url="https://github.com/jjba23/balkr"
+license=('MIT')
+
+depends=(
+  'glib2'
+  'gtk4'
+  'gtk4-layer-shell'
+  'guile'
+  'hicolor-icon-theme'
+  'wayland'
+)
+
+makedepends=(
+  'cargo'
+  'pkgconf'
+  'rust'
+  'wayland-protocols'
+)
+
+# The bar's readings are its own: /proc, /sys, the compositor and the session
+# bus.  These are the programs a click or a reading will use when they are
+# installed, and every one of them is optional -- the reading hides itself.
+optdepends=(
+  'networkmanager: the Wi-Fi reading (nmcli)'
+  'bluez: the Bluetooth reading (bluetoothctl)'
+  'pipewire: the audio reading (wpctl)'
+  'flit: the launcher a click starts'
+  'hasp: the lock screen a click starts'
+  'chime: the notification centre a click toggles'
+)
+
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+# A tarball cannot carry the checksum of itself: run `updpkgsums' in this
+# directory once the release that ships this PKGBUILD is tagged, and commit what
+# it writes.  SKIP is a placeholder until then, not a policy.
+sha256sums=('SKIP')
+
+build() {
+  cd "$srcdir/$pkgname-$pkgver"
+
+  # `cargo build' fetches crates.io.  A hermetic build vendors the registry
+  # first (cargo vendor, plus a .cargo/config.toml source replacement) and adds
+  # --offline here.
+  cargo build --locked --release --bin balkr
+}
+
+check() {
+  cd "$srcdir/$pkgname-$pkgver"
+
+  # No display, no compositor: the fold, the a11y names and the menu corpus are
+  # pure decisions.
+  cargo test --locked
+}
+
+package() {
+  cd "$srcdir/$pkgname-$pkgver"
+
+  # One installer for every recipe: scripts/install.sh stages the binary, the
+  # (balkr config) settings language, the (balkr menu) corpus, the README and
+  # the licence -- the same tree the Guix, Nix, Debian, Void and RPM recipes
+  # install.
+  scripts/install.sh --prefix /usr --destdir "$pkgdir" --no-build
+}
