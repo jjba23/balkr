@@ -6,16 +6,16 @@
 //! The Wi-Fi reading, ported from `modules/wifi.c`.
 //!
 //! The radio's state and the active access point are nmcli's answer.  A bare
-//! primary click asks the shell for its network panel, on the Wi-Fi page: the
-//! panel is the shell's window, so it is reached with a bus `command` rather
-//! than by building a second one here.
+//! primary click opens the network connections editor; the shell's Wi-Fi panel
+//! is gone with the shell, so the click is one program started by
+//! [`crate::actions`].
 
 use gtk::prelude::*;
 use gtk4 as gtk;
 
+use crate::actions;
 use crate::bar::ModuleSpec;
 use crate::barmodule::ModuleHost;
-use crate::client;
 use crate::modules::ModuleContext;
 use crate::nmcli;
 
@@ -84,7 +84,7 @@ fn attach_panel(root: &gtk::Box) {
 
     gesture.set_button(gtk::gdk::BUTTON_PRIMARY);
     gesture.connect_pressed(|_, _, _, _| {
-        client::send_command("network", Some("wifi"));
+        actions::open_network();
     });
     root.add_controller(gesture);
     root.set_cursor_from_name(Some("pointer"));

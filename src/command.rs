@@ -6,7 +6,7 @@
 //! Running programs, ported from `util/command.c`.
 //!
 //! A bar polls programs (wpctl, niri, playerctl) and launches them (a
-//! launcher, a mixer, a screenshot tool).  Both go through a shell so a
+//! launcher, a mixer, a screenshot tool).  Both go through `sh -c` so a
 //! configuration can write a pipeline, and both are asynchronous: a compositor
 //! whose bar freezes while `playerctl` waits on a stopped player is not a
 //! compositor any more.
@@ -339,5 +339,5 @@ fn spawn_process(
 }
 
 fn log(message: &str) {
-    eprintln!("whelk: command: {message}");
+    eprintln!("sill: command: {message}");
 }

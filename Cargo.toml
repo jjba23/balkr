@@ -5,7 +5,7 @@
 
 [package]
 name = "sill"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2024"
 rust-version = "1.92"
 license = "MIT"
@@ -35,9 +35,14 @@ pkg-config = "0.3"
 [dev-dependencies]
 tempfile = "3"
 
-# Guile is global and thread-affine, so this test binary has its own main
+# Guile is global and thread-affine, so these test binaries have their own main
 # instead of libtest's worker threads.
 [[test]]
 name = "config"
 path = "tests/config.rs"
+harness = false
+
+[[test]]
+name = "menu"
+path = "tests/menu.rs"
 harness = false

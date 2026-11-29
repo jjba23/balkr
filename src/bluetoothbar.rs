@@ -6,16 +6,16 @@
 //! The Bluetooth adapter reading, ported from `modules/bluetooth.c`.
 //!
 //! The adapter's power state and the number of connected devices come from
-//! bluetoothctl.  A bare primary click asks the shell for its network panel on
-//! the Bluetooth page, where devices are connected and disconnected: that panel
-//! is the shell's window, so the click is a bus `command`.
+//! bluetoothctl.  A bare primary click opens the network connections editor,
+//! where devices are connected and disconnected; there is no shell panel to ask
+//! for any more, so the click is one program started by [`crate::actions`].
 
 use gtk::prelude::*;
 use gtk4 as gtk;
 
+use crate::actions;
 use crate::bar::ModuleSpec;
 use crate::barmodule::ModuleHost;
-use crate::client;
 use crate::modules::ModuleContext;
 
 pub const COMMAND: &str = "printf 'powered:%s\\n' \"$(bluetoothctl show 2>/dev/null | \
@@ -70,7 +70,7 @@ fn attach_panel(root: &gtk::Box) {
 
     gesture.set_button(gtk::gdk::BUTTON_PRIMARY);
     gesture.connect_pressed(|_, _, _, _| {
-        client::send_command("network", Some("bluetooth"));
+        actions::open_network();
     });
     root.add_controller(gesture);
     root.set_cursor_from_name(Some("pointer"));

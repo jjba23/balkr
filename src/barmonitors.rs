@@ -99,7 +99,7 @@ pub struct BarPlacement {
     pub monitor: i32,
 }
 
-/// Flatten every bar's monitor rule into the windows the shell should build.
+/// Flatten every bar's monitor rule into the windows the program should build.
 /// A bar that selects no present connector contributes nothing; a later
 /// hotplug re-runs this against the new connector list.
 pub fn plan_bars(bars: &[BarSettings], connectors: &[String]) -> Vec<BarPlacement> {

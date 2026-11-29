@@ -11,18 +11,19 @@ WheLK.  The surface, placement, folding, module host, global menu, session
 tracking, taskbar, workspace strip and clock live here, along with the readings
 that are about the machine: processor, memory, audio, backlight, battery, power
 profile, inhibitors, Caps Lock, Wi-Fi, Bluetooth, keyboard layout, media player
-and tray.  A shell may add its own readings and services through a small host
+and tray.  A host may add its own readings and services through a small host
 boundary; it does not have to.
 
-The crate is a library /and/ the =sill= program.  The program is what WheLK now
-starts: it reads the snapshot the shell wrote, builds the bars, and talks to the
-shell over a Unix socket.  A shell that embeds the library (as WheLK did before
-the split) uses =sill::surface= and =sill::modules= directly and ignores both
-=sill::document= and =sill::client=.
+The crate is a library /and/ the =sill= program.  The program is complete on its
+own: it evaluates its own Scheme configuration, loads the global-menu corpus that
+ships in =scheme/sill/=, builds the bars, and starts the programs a click asks
+for.  There is no shell process and no control socket.  A host that embeds the
+library uses =sill::surface= and =sill::modules= directly and can ignore the
+program's own configuration path.
 
 * Configuring the bar
 
-Sill reads its own settings; a shell is not needed to evaluate them.  The file is
+Sill reads its own settings; no other program evaluates them.  The file is
 =$XDG_CONFIG_HOME/sill/settings.scm= unless =--config PATH= says otherwise:
 
 #+begin_src scheme
@@ -48,9 +49,10 @@ when, height, margins, =exclusive?=, =auto-hide?=, =keyboard?=,
 =right= and =overflow=).  Each module kind has a constructor; an option it does
 not name still reaches the module through =#:option value=.
 
-=sill --settings SNAPSHOT= still reads a snapshot a shell wrote, and that wins
-over the Scheme file when both exist.  A save of the settings file is picked up
-without a restart.
+=sill --settings SNAPSHOT= reads a =bar.json= snapshot instead, for a host that
+writes one; that wins over the Scheme file when both exist.  A save of the
+settings file is picked up without a restart, and the menu corpus is read again
+on that same reload (see [[*The menu corpus][the menu corpus]]).
 
 * What it does
 
@@ -59,26 +61,25 @@ without a restart.
 - Horizontal or vertical bars with =left=, =center= and =right= sections.
 - A priority fold: a reading that declares =#:keep?= or a high =#:priority=
   stays while a lower one moves to a =+N= shelf.
-- A configured overflow row whose open state the host can remember.
+- A configured overflow row whose open state the program keeps for itself.
 - Auto-hide with a reveal strip, and the =forget= path a reload needs.
 - Tab and arrow navigation between modules, with roles and names for assistive
   technology.
 - The module host: one refresh timer, one in-flight command with a deadline,
   stale-answer tokens, click/scroll actions and exclusive popovers.
 - A global menu built from =org.gtk.Menus=, DBusMenu, AT-SPI and desktop-entry
-  fallbacks.  The curated dictionary and Orbit corpus are optional input; the
-  producer chain works without them.
+  fallbacks, with the curated dictionary and Orbit corpus that ship here as the
+  last answer.
 - Window tracking for Niri, sway, Hyprland, River and X11 through their native
   IPC, and for LabWC and other wlroots compositors through
   =wlr-foreign-toplevel-management=.  The =tasks= module focuses, minimizes and
   closes windows; Niri's active window and workspace are preserved.
-- Reads the shell's =bar.json= snapshot and follows the control bus
-  =====bus.sock=, so it can be started as its own program rather than linked into
-  the shell.
+- A program of its own: its configuration and menu corpus are Scheme it reads
+  itself, and a click that opens another program starts that program.
 
 * Built-in modules
 
-=sill::modules= builds these kinds without a shell:
+=sill::modules= builds these kinds on their own:
 
 | Kind             | Reading                                                       |
 |------------------+---------------------------------------------------------------|
@@ -104,11 +105,23 @@ without a restart.
 | =language=       | the active keyboard layout, from niri's listing                |
 | =tray=           | =org.kde.StatusNotifierItem= icons and their menus             |
 
-A click that needs something the bar does not own is sent to the shell over the
-bus: the =wifi= and =bluetooth= readings ask for the shell's network panel, and
-the bar's own context menu asks for its settings window or a reload.
+A click that needs another program starts it; nothing is sent to a shell.  The
+commands live in one place (=sill::actions=) so every module uses the same
+detached spawn path:
 
-Use =StandardHost= for exactly these modules and the default skin:
+| Click                       | What runs                                                    |
+|-----------------------------+--------------------------------------------------------------|
+| launcher                    | =flit= (=$FLIT_BIN= if set), optionally with =--mode MODE=     |
+| clipboard                   | =flit --mode clipboard=                                      |
+| =wifi=, =bluetooth= reading | =nm-connection-editor= (nothing if it is not installed)       |
+| settings                    | =$EDITOR= (or =xdg-open=) on =$XDG_CONFIG_HOME/sill/settings.scm= |
+| lock                        | =hasp=                                                       |
+| notifications               | =chime --toggle=                                             |
+| night light                 | =dusk --toggle=                                              |
+| reload                      | sill's own reload                                            |
+
+Use =StandardHost= for exactly these modules and the default skin.  Hand it the
+menu corpus (see below) and the global menu has the dictionary and Orbit data:
 
 #+begin_src rust
 use std::rc::Rc;
@@ -118,13 +131,13 @@ use sill::session::Session;
 use sill::surface::build;
 
 let session = Session::detect();
-let host = Rc::new(StandardHost::new(&bar, session));
-let window = build(&application, &bar, monitor, "whelk-main", "settings.scm", host);
+let host = Rc::new(StandardHost::new(&bar, session).with_menu_sources(menu_sources));
+let window = build(&application, &bar, monitor, "sill-main", "settings.scm", host);
 #+end_src
 
 * The host contract
 
-A shell with extra readings implements =BarHost=, builds its own modules, and
+A host with extra readings implements =BarHost=, builds its own modules, and
 falls back to =sill::modules::factory= for the kinds above.  It supplies
 three things:
 
@@ -147,12 +160,12 @@ impl BarHost for Host {
     }
 
     fn save_overflow(&self, expanded: bool) {
-        // Persist the +N shelf's open state.
+        // Keep the +N shelf's open state.
     }
 }
 
 let host = Rc::new(Host);
-let window = build(&application, &bar, monitor, "whelk-main", "settings.scm", host);
+let window = build(&application, &bar, monitor, "sill-main", "settings.scm", host);
 #+end_src
 
 The host does not have to be WheLK.  A module can be a widget from any toolkit
@@ -160,93 +173,106 @@ code; a stylesheet can be generated by the host or written by hand.
 
 * The =sill= program
 
-WheLK does not link this crate any more.  It starts the program with the socket
-it answers on and the snapshot it wrote:
+The program runs on its own; nothing starts it with a socket or writes it a
+snapshot:
 
 #+begin_src sh
-sill --bus /run/user/1000/whelk/bus.sock --settings /run/user/1000/whelk/bar.json
+sill --config ~/.config/sill/settings.scm
 #+end_src
 
 | Flag              | Meaning                                                        |
 |-------------------+----------------------------------------------------------------|
-| =--bus PATH=         | the shell's control socket                                      |
-| =--settings PATH=    | the =bar.json= snapshot to draw                                  |
-| =--print-css=        | print each bar's generated stylesheet and exit (no display needed) |
-| =--version=, =-v=    | print the version and exit                                       |
-| =--help=, =-h=       | print the usage and exit                                         |
+| =--settings PATH=    | read a =bar.json= snapshot instead of Scheme (compatibility)     |
+| =--config PATH=      | read this Scheme settings file                                  |
+| =--print-css=        | print each bar's stylesheet and exit (no display needed)        |
+| =--print-config=     | print the bars the configuration resolves to and exit           |
+| =--print-menu=       | print the corpus size and exit (no display needed)              |
+| =--version=, =-v=    | print the version and exit                                      |
+| =--help=, =-h=       | print the usage and exit                                        |
 
-Both paths default to the shell's runtime directory -- =\$WHELK_RUNTIME_DIR=,
-then =\$XDG_RUNTIME_DIR/whelk=, then =\$TMPDIR/whelk-\$UID= -- so a bar started by
-hand finds a running shell without arguments.
+=--config= defaults to =\$XDG_CONFIG_HOME/sill/settings.scm=.  The snapshot path
+keeps its old default -- =\$WHELK_RUNTIME_DIR=, then
+=\$XDG_RUNTIME_DIR/whelk/bar.json=, then =\$TMPDIR/whelk-\$UID= -- because that is
+where a host that writes one has always put it.
+
+** The menu corpus
+
+The curated dictionary and the Orbit shortcut corpus used to live in WheLK's
+=scheme/= and be loaded by the shell.  They ship here now:
+
+| File                      | Module            | Contents                              |
+|---------------------------+-------------------+---------------------------------------|
+| =scheme/sill/orbit.scm=     | =(sill orbit)=      | the Orbit global-menu shortcut corpus |
+| =scheme/sill/menudict.scm=  | =(sill menudict)=   | the curated per-application dictionary |
+| =scheme/sill/menu.scm=      | =(sill menu)=       | re-exports both; the runtime's entry point |
+| =scheme/sill/logger.scm=    | =(sill logger)=     | the corpus's own diagnostics          |
+
+The program loads =(sill menu)= through the same Guile runtime that reads its
+configuration -- at startup and on every reload -- builds
+=sill::menuapps::MenuSources= from =menudict->alists= and =orbit-apps=, and gives
+that =Rc= to every =StandardHost=.  A module that is missing or raises is logged
+and the bar starts with an empty corpus; startup never fails because of it.
+
+The corpus is read again on every reload, and a save of the settings file is a
+reload.  That is the documented rule: editing a menu file and then saving the
+settings file (or touching it) is what picks the change up, and the menu files
+are not watched individually.
 
 ** The snapshot
 
 =sill::document= decodes =bar.json= into the engine's own =BarSettings= and
-=ModuleSpec=.  The rules are the shell's, restated where the bar has to honour
-them:
+=ModuleSpec=, for a host that still writes one.  The rules are:
 
 - The document must say ="version": 1=.  Any other version is refused with an
-  error that names it, because a newer shell may mean something else by the
+  error that names it, because a newer writer may mean something else by the
   same key.
-- A key this build does not know is ignored, so a snapshot from a newer shell
+- A key this build does not know is ignored, so a snapshot from a newer host
   still draws.
 - A key that is absent takes =BarSettings::default()=.
 - An option keeps the type the settings file gave it: a boolean, a whole number,
   a fraction, a string, an array, or an object for a Scheme alist.
 - =widget_id= and =host_css= are the host's half of a bar, not the engine's, and
   are kept beside the settings rather than inside them.
-- A missing or unreadable snapshot is reported and retried when the shell
-  announces a new generation.  It is never a reason to exit before the bus is up.
+- A missing or unreadable snapshot is reported and the bar keeps drawing what it
+  has; it is never a reason to exit.
 
-** The bus
+** The overflow shelf's state
 
-One JSON object per line over a Unix domain socket, in both directions: a
-request carries an =id= and its reply echoes it, an event carries neither, and a
-client may receive an event while it waits for a reply.
+The =+N= shelf's open state is the program's own.  It is held in memory for the
+process lifetime and written to
+=\$XDG_STATE_HOME/sill/state.scm= (or =~/.local/state/sill/state.scm=):
 
-#+begin_src json
-{"id":1,"method":"hello","params":{"role":"bar"}}
-{"id":1,"ok":true,"result":{"version":"0.59.0","socket":"…","generation":4}}
-{"event":"config-changed","data":{"generation":5,"bar":"/run/user/1000/whelk/bar.json"}}
+#+begin_src scheme
+;; sill -- the state the program keeps for itself
+((bar-overflow-expanded? . #t))
 #+end_src
 
-What the bar does with its half:
+A restart opens the shelf the way it was left.  No other program is asked to
+remember a preference.
 
-| Frame                                  | What =sill= does                                     |
-|----------------------------------------+------------------------------------------------------|
-| =hello= with role =bar=                   | says who it is, and logs the shell's version and generation |
-| =event: config-changed=                   | re-reads =--settings= and rebuilds every bar          |
-| =event: bar.reveal=                       | reveals every auto-hiding bar                        |
-| =event: quit=                             | exits                                                |
-| =SIGTERM=                                 | exits through the same path                          |
-| =command= with =name= and =argument?=       | sent for a click the bar does not own: =network=, =clipboard=, =launcher=, =settings=, =reload=, =lock=, =quit= … |
-| =preference.set= with =key= and =value=       | sent when the overflow shelf is opened or closed     |
 
-If the socket disappears -- the shell is restarting -- the bar keeps drawing what
-it has and retries after half a second, then a second, two and four.  Nothing in
-this path panics: a closed socket is an error a click reports once, and the next
-generation is read when the shell comes back.
+* Modules that stay outside the bar
 
-* Modules that stay in WheLK
+The bar draws from its own sources.  The features that are made of another
+program's windows are not built here; a click starts the program instead:
 
-The bar draws from its own sources, so the modules that are *made of* WheLK's
-windows and services are still the shell's, and are named in the bus's =command=
-verbs rather than built here:
-
-| Kind / feature    | Why it is not here                                              |
+| Kind / feature    | What happens                                                   |
 |-------------------+----------------------------------------------------------------|
-| =character=         | the emoji picker writes into WheLK's clipboard service          |
-| =clipboard=         | the clipboard history, its picker and its pause/undo verbs are WheLK's |
-| =start= menu        | the Start menu reads WheLK's shell menu and launches its entries; =sill= builds its own =start= module from desktop entries instead |
-| network panel     | a WheLK window: =sill= asks for it with =command network=         |
-| launcher panel    | Flit's window: =sill= asks for it with =command launcher=         |
-| settings window   | a WheLK window: =sill= asks for it with =command settings=        |
-| lock screen, OSD  | the shell's own surfaces; the =audio= and =backlight= readings draw only the number |
+| =character=         | an emoji picker is not a bar module; a settings file can bind a =custom= command |
+| =clipboard=         | the click runs =flit --mode clipboard=                          |
+| =start= menu        | =sill= builds its own =start= module from desktop entries       |
+| network panel     | the click runs =nm-connection-editor= (nothing when absent)     |
+| launcher panel    | the click runs =flit= (or =$FLIT_BIN=)                          |
+| settings          | the click runs =$EDITOR= (or =xdg-open=) on sill's own file     |
+| lock screen       | the click runs =hasp=                                           |
+| notifications     | the click runs =chime --toggle=                                 |
+| night light       | the click runs =dusk --toggle=                                  |
+| OSD               | there is none; the =audio= and =backlight= readings draw only the number |
 
 * Build and test
 
-GTK4, =gtk4-layer-shell= and =pkg-config= are needed.  The LabWC tracker uses
-the Wayland client protocol; there is no extra daemon.
+GTK4, =gtk4-layer-shell=, GNU Guile 3.0 and =pkg-config= are needed.  The LabWC
+tracker uses the Wayland client protocol; there is no extra daemon.
 
 #+begin_src sh
 cargo build
@@ -256,19 +282,20 @@ cargo clippy --all-targets -- -D warnings
 #+end_src
 
 The tests cover configuration, monitor planning, folding, the module host,
-command deadlines, source cancellation, the menu producers, the snapshot decoder
-and the bus client (against a real socket) without a compositor.  A live bar
-needs a Wayland session; the protocol tracker is only connected when the session
-is LabWC.
+command deadlines, source cancellation, the menu producers, the snapshot decoder,
+the overflow state and the shipped menu corpus (two =harness = false= binaries,
+one for the configuration language and one for =(sill menu)=) without a
+compositor.  A live bar needs a Wayland session; the protocol tracker is only
+connected when the session is LabWC.
 
 * Install
 
 The project is a library and a program.  A host that embeds the library builds
-its own binary; a shell that starts =sill= installs this one.
-=default.nix=, =guix.scm= and =manifest.scm= provide the standalone Nix and Guix
-packages and the development shell.  WheLK carries a pinned source snapshot
-under =rust/vendor/sill=, so a release tarball builds offline without a
-sibling checkout.
+its own binary; a session starts this one.  =default.nix=, =guix.scm= and
+=manifest.scm= provide the standalone Nix and Guix packages and the development
+shell.  The program installs its Scheme under =share/guile/site/3.0/sill= beside
+the binary, which is where =~/.guix-profile/share/guile/site/3.0= and the like
+are already on Guile's load path.
 
 The Guix package needs Rust 1.92:
 #+begin_src sh
@@ -279,9 +306,10 @@ guix time-machine --channels=channels.scm -- build -f guix.scm
 
 | Path | What lives there |
 | --- | --- |
-| =src/main.rs= | the =sill= program: arguments, the snapshot, the bars, the bus, SIGTERM |
-| =src/client.rs= | the control bus: requests, replies, events, reconnection |
-| =src/document.rs= | the =bar.json= snapshot decoded into the engine's types |
+| =src/main.rs= | the =sill= program: arguments, configuration, menu corpus, bars, SIGTERM |
+| =src/actions.rs= | what a click runs: launcher, clipboard, network, settings, lock, notifications, night light |
+| =src/state.rs= | the overflow shelf's state, in memory and in =$XDG_STATE_HOME/sill/state.scm= |
+| =src/document.rs= | the optional =bar.json= snapshot decoded into the engine's types |
 | =src/bar.rs= | the typed bar and module configuration, priorities, folding |
 | =src/barmonitors.rs= | monitor rules and per-output placement |
 | =src/barmodule.rs= | the shared module lifecycle, timers, commands, popovers |
@@ -293,6 +321,8 @@ guix time-machine --channels=channels.scm -- build -f guix.scm
 | =src/session.rs= | compositor detection, focused window, window verbs |
 | =src/foreign_toplevel.rs= | the wlr-foreign-toplevel tracker for LabWC |
 | =src/globalmenu.rs=, =src/menubar.rs=, =src/menuapps.rs=, =src/atspi.rs= | the global menu and its producers |
+| =scheme/sill/config.scm= | the configuration language |
+| =scheme/sill/orbit.scm=, =scheme/sill/menudict.scm=, =scheme/sill/menu.scm=, =scheme/sill/logger.scm= | the global-menu corpus that ships here |
 | =src/taskbar.rs=, =src/workspacebar.rs=, =src/windowbar.rs= | the window and workspace modules |
 | =src/cpubar.rs=, =src/memorybar.rs=, =src/audiobar.rs=, =src/backlightbar.rs= | the machine's own readings |
 | =src/batterybar.rs=, =src/powerprofilebar.rs=, =src/inhibitbar.rs=, =src/keyboardbar.rs= | the pack, the profile, the inhibitors and Caps Lock |

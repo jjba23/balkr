@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
-//! The modules a bar can build without a shell behind it.
+//! The modules a bar can build on its own.
 //!
 //! A host may still supply every widget through [`crate::surface::BarHost`].
 //! This table is the other half: the readings that are about the bar's own
@@ -11,7 +11,7 @@
 //! that read the machine (processor, memory, audio, backlight, battery, power
 //! profile, inhibitors, Caps Lock, Wi-Fi, Bluetooth, the keyboard layout, the
 //! media player and the tray) live here, so a standalone bar gets a useful row
-//! without depending on WheLK.  A host that wants its own extra modules builds
+//! without a shell behind it.  A host that wants its own extra modules builds
 //! those itself and falls back to this table for the kinds it does not own.
 
 use std::rc::Rc;

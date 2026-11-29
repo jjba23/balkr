@@ -9,11 +9,11 @@
 //! over and over; only a move should raise the on-screen display, and the first
 //! reading a module ever gets is not a move -- nobody pressed anything.
 //!
-//! The display itself is a surface of the shell's, not of the bar, so the
-//! `audio` and `backlight` readings draw only their number and this detector has
-//! no widget to raise.  It stays here because "did the number move?" is the
-//! question any host that *does* own an OSD asks, and it is the one piece of
-//! that decision that can be tested without a display.
+//! The display itself is not the bar's, so the `audio` and `backlight` readings
+//! draw only their number and this detector has no widget to raise.  It stays
+//! here because "did the number move?" is the question any host that *does* own
+//! an OSD asks, and it is the one piece of that decision that can be tested
+//! without a display.
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Level {

@@ -51,7 +51,7 @@ pub fn module_name(kind: &str) -> String {
         "notifications" => "notifications",
         "power-profile" => "power profile",
         "scheme" => "Scheme reading",
-        "start" => "the shell menu",
+        "start" => "the applications menu",
         "tasks" => "open windows",
         "tray" => "status icons",
         "wallpaper" => "wallpaper",

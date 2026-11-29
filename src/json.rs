@@ -5,13 +5,13 @@
 
 //! A small JSON reader and writer, ported from `util/json.c`.
 //!
-//! niri's IPC answers (`niri msg -j workspaces`) are JSON, and the control bus
-//! speaks one JSON object per line; the shell has no JSON library to lean on:
-//! adding one for a handful of fields would be a dependency the build does not
-//! otherwise need.  This reader is deliberately small -- the subset an IPC
-//! answer uses -- and owns its tree: a [`Json`] value contains its children, and
-//! lookups return references into it.  [`Json::encode`] is the other direction,
-//! because a request has to be written before it can be answered.
+//! niri's IPC answers (`niri msg -j workspaces`) are JSON, and a `--settings`
+//! snapshot is one; the program has no JSON library to lean on: adding one for a
+//! handful of fields would be a dependency the build does not otherwise need.
+//! This reader is deliberately small -- the subset an IPC answer uses -- and
+//! owns its tree: a [`Json`] value contains its children, and lookups return
+//! references into it.  [`Json::encode`] is the other direction, for a value
+//! that has to be written before it can be read.
 
 use std::fmt;
 

@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
-//! Removing main-loop sources without aborting the shell.
+//! Removing main-loop sources without aborting the program.
 //!
 //! [`SourceId::remove`] is not a request that can fail: GLib treats the id of a
 //! source that no longer exists as a programmer error, prints a critical and
@@ -11,7 +11,7 @@
 //! one-shot source is gone the moment it fires, so every stored id is a
 //! potential stale one -- and the cancellation that removes it usually runs
 //! inside a GIO or GTK callback, which cannot unwind.  The panic therefore
-//! aborts the whole shell instead of ending one bar's work.
+//! aborts the whole program instead of ending one bar's work.
 //!
 //! [`SourceId::remove`]: gtk::glib::SourceId::remove
 

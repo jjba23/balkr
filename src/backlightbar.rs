@@ -6,8 +6,7 @@
 //! The panel brightness, ported from `modules/backlight.c`.
 //!
 //! A machine without a backlight hides the module rather than showing a zero.
-//! The brightness HUD the reading used to raise belongs to the shell, which
-//! owns that surface; a bar only draws the number.
+//! There is no shell to draw a brightness HUD, so a bar only draws the number.
 
 use std::fs;
 use std::path::{Path, PathBuf};

@@ -291,7 +291,7 @@ pub fn health_percent(packs: &[Pack]) -> Option<i32> {
     Some(((full.saturating_mul(100) / design).clamp(0, 100)) as i32)
 }
 
-/// The facts a reading can put in a tooltip, joined with the shell's own
+/// The facts a reading can put in a tooltip, joined with the bar's own
 /// separator.  A fact that is not known is left out rather than printed as a
 /// dash: "2h 05m · 12.3 W" says more than "- · - · -".
 pub fn detail(seconds: Option<i64>, power_microwatts: Option<i64>, health: Option<i32>) -> String {

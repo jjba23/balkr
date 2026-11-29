@@ -8,7 +8,7 @@
 //! Orbit ships its corpus as one JSON file per application.  The built-in
 //! Scheme corpus is the common case, but a user can put a reviewed correction
 //! under `global-menu/shortcuts/apps` (or point `WHELK_SHORTCUT_MAPS` at one
-//! file or directory) without rebuilding the shell.  The identifier index is
+//! file or directory) without rebuilding the bar.  The identifier index is
 //! read once with the configuration; the matching file's menus are parsed only
 //! when an application asks for them.
 //!

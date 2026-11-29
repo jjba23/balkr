@@ -9,9 +9,8 @@
 //! glyph by default; a configuration that wants the number writes it in its
 //! own `#:format`.
 //!
-//! The reading used to raise the shell's on-screen display when the volume
-//! moved.  That display is the shell's surface, not the bar's, so this module
-//! only draws the reading: a bar has no OSD to raise.
+//! A bar has no OSD to raise: an on-screen display is a shell's surface, and
+//! this program is a bar.  The module therefore draws the reading only.
 
 use gtk4 as gtk;
 

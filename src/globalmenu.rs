@@ -293,9 +293,9 @@ fn update(host: &ModuleHost, state: &Rc<RefCell<MenuState>>, session: Session) {
     }
 
     let Some(command_line) = session.focused_window_command() else {
-        // No query verb (River, plain Wayland): there is still a shell-owned
+        // No query verb (River, plain Wayland): there is still a fallback
         // application menu and the user's own `#:menu-command`.
-        show_shell_menu_if_uninitialized(state);
+        show_fallback_menu_if_uninitialized(state);
 
         return;
     };
@@ -303,7 +303,7 @@ fn update(host: &ModuleHost, state: &Rc<RefCell<MenuState>>, session: Session) {
 
     host.run_command(&command_line, move |text| {
         let Some(text) = text else {
-            show_shell_menu_if_uninitialized(&state);
+            show_fallback_menu_if_uninitialized(&state);
 
             return;
         };
@@ -315,7 +315,7 @@ fn update(host: &ModuleHost, state: &Rc<RefCell<MenuState>>, session: Session) {
 fn on_focused_window(state: &Rc<RefCell<MenuState>>, text: &str) {
     let session = state.borrow().session;
     let Some(window) = session.parse_focused(text) else {
-        show_shell_menu_if_uninitialized(state);
+        show_fallback_menu_if_uninitialized(state);
 
         return;
     };
@@ -333,16 +333,16 @@ fn on_focused_window(state: &Rc<RefCell<MenuState>>, text: &str) {
     rebuild(state, &window.app_id, paths, pid);
 }
 
-/// Put the shell's own menu on the bar when no application has been shown yet.
+/// Put the fallback menu on the bar when no application has been shown yet.
 ///
 /// An empty answer is not the same thing as a different application: the
 /// compositor reports no focused window while the desktop, the overview or one
-/// of whelk's own surfaces holds the keyboard -- which is exactly the case
+/// of sill's own surfaces holds the keyboard -- which is exactly the case
 /// while the user is clicking one of these menus.  Rebuilding there would
-/// replace the application's menus with the shell's fallback and destroy the
-/// popover that opened in the first place, so the row is left alone; the next
-/// answer that names a window updates it.
-fn show_shell_menu_if_uninitialized(state: &Rc<RefCell<MenuState>>) {
+/// replace the application's menus with the fallback and destroy the popover
+/// that opened in the first place, so the row is left alone; the next answer
+/// that names a window updates it.
+fn show_fallback_menu_if_uninitialized(state: &Rc<RefCell<MenuState>>) {
     if !state.borrow().initialized {
         rebuild(state, "", FocusedPaths::default(), 0);
     }

@@ -13,7 +13,7 @@
 //! session with no IPC.
 //!
 //! The connection is the client's own, like the C module's: binding status
-//! globals for the shell must not depend on GTK's display connection or on
+//! globals for the program must not depend on GTK's display connection or on
 //! another module's registry.  `glib-rs` has no `g_unix_fd_source_new`, so the
 //! socket is polled with a zero timeout and dispatched on GTK's main loop.  A
 //! focused-view title has no sub-second deadline, and the poll only runs on a

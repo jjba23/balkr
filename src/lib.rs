@@ -8,17 +8,16 @@
 //! A host describes bars as typed [`bar::BarSettings`], supplies one widget per
 //! configured module and a stylesheet, and gets a presented layer-shell bar
 //! back.  The project owns placement, folding, auto-hide, the module host and
-//! the keyboard/accessibility path; it does not depend on WheLK.
-//!
-//! Two of the modules here describe how a standalone bar finds its
-//! configuration and reaches the shell it belongs to: [`document`] decodes the
-//! `bar.json` snapshot the shell writes, and [`client`] talks to the shell's
-//! control socket.  Neither is needed by an embedded host, which already has
-//! both.
+//! the keyboard/accessibility path.  The =sill= program on top of it is a
+//! complete bar: it reads its own Scheme configuration and its own menu corpus
+//! with libguile, spawns the programs a click asks for (see [`actions`]), and
+//! keeps the overflow shelf's state itself (see [`state`]).  No shell process
+//! and no control socket are involved.
 
 #![deny(unsafe_op_in_unsafe_fn)]
 
 pub mod a11y;
+pub mod actions;
 pub mod applets;
 pub mod appmenu;
 pub mod atspi;
@@ -31,7 +30,6 @@ pub mod barmonitors;
 pub mod batterybar;
 pub mod bluetoothbar;
 pub mod chord;
-pub mod client;
 pub mod clockbar;
 pub mod command;
 pub mod cpubar;
@@ -65,6 +63,7 @@ pub mod session;
 pub mod settings;
 pub mod shortcutmaps;
 pub mod sources;
+pub mod state;
 pub mod style;
 pub mod surface;
 pub mod taskbar;

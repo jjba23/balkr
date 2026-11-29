@@ -5,9 +5,9 @@
 
 //! The bar's own settings: a Scheme file read by this program.
 //!
-//! A bar that is started by a shell can be handed a snapshot
-//! ([`crate::document`]); a bar that is started by the session reads its own
-//! Scheme.  This module is that second path, and it needs no other program:
+//! A run can also be handed a snapshot ([`crate::document`]); a bar that is
+//! started by the session reads its own Scheme.  This module is that path, and
+//! it needs no other program:
 //! libguile evaluates `$XDG_CONFIG_HOME/sill/settings.scm` (or `--config PATH`),
 //! `(sill config)` builds the alists, and [`crate::bar::BarSettings::from_alist`]
 //! turns them into the engine's types.
@@ -21,6 +21,7 @@ use std::path::{Path, PathBuf};
 use crate::bar::BarSettings;
 use crate::document::{BarDocument, Document};
 use crate::guile::{Guile, GuileError};
+use crate::menuapps::{self, MenuSources};
 use crate::style;
 
 /// The settings file a bar reads when no path is given.
@@ -91,6 +92,26 @@ impl Settings {
         Ok(Self { guile })
     }
 
+    /// The global-menu corpus this program ships, read through the same Guile
+    /// runtime as the configuration.
+    ///
+    /// The dictionary and the Orbit corpus are data in `(sill menudict)` and
+    /// `(sill orbit)`, re-exported by `(sill menu)`.  A module that is missing
+    /// or raises is returned as an error; the caller logs it and draws the bar
+    /// with an empty corpus rather than refusing to start.
+    pub fn menu_sources(&self) -> Result<MenuSources, String> {
+        let (dictionary, orbit) = self
+            .guile
+            .menu_corpus()
+            .map_err(|error| describe("read the menu corpus", error))?;
+
+        Ok(MenuSources {
+            dictionary: menuapps::dictionary_from_scheme(&dictionary),
+            orbit: menuapps::orbit_from_scheme(&orbit),
+            ..MenuSources::default()
+        })
+    }
+
     /// Read `config` and return the bars it describes, ready to draw.
     pub fn read(&self, config: &Path) -> Result<Document, String> {
         if !config.is_file() {
@@ -140,7 +161,7 @@ fn document_for(bars: Vec<BarSettings>, config: &Path) -> Document {
     let ids = style::unique_widget_ids(&bars);
 
     Document {
-        // A bar that reads Scheme is its own source, so there is no shell
+        // A bar that reads Scheme is its own source, so there is no host
         // generation to speak of; every read is the current one.
         generation: 0,
         whelk: format!("sill {}", crate::VERSION),

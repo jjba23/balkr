@@ -5,7 +5,7 @@
 
 //! The plain bar configuration, ported from `bar_from_alist` in the C bridge.
 //!
-//! The Scheme side hands the shell an alist of plain values; this is
+//! The Scheme side hands the program an alist of plain values; this is
 //! the same shape as Rust types.  A missing field takes the C `SillConfig`
 //! default, and every conversion stays testable without Guile or a display.
 
@@ -97,7 +97,7 @@ pub enum When {
 }
 
 /// The half of a bar a module was configured in.  The C factory walks left,
-/// centre, then right; naming the half lets the Rust shell put the few
+/// centre, then right; naming the half lets the Rust side put the few
 /// implemented modules where the configuration asked for them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Section {

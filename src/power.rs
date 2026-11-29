@@ -37,10 +37,9 @@ impl Action {
     /// normal answer on the machines that do not have it.
     pub fn command(self) -> &'static str {
         match self {
-            // The lock is the shell's own surface, not the session's, and it
-            // is reached with the bus `lock` command; there is no program for
-            // this build to start.
-            Self::Lock => "",
+            // The lock is Hasp's window; this build starts it like any other
+            // program a click opens.
+            Self::Lock => "hasp",
             // A session without logind has no portable "end my session": the
             // compositor owns it, so the chain stops at the two loginctl
             // verbs rather than guessing at a process to signal.
@@ -140,9 +139,9 @@ mod tests {
     }
 
     #[test]
-    fn the_lock_is_asked_of_the_shell_and_is_not_a_program() {
-        // A bar cannot lock a session; the shell that owns the lock screen is
-        // reached with its `lock` command over the bus.
-        assert_eq!(Action::Lock.command(), "");
+    fn the_lock_starts_hasp_instead_of_asking_a_shell() {
+        // The lock screen is Hasp's window, so the click is a program like any
+        // other.
+        assert_eq!(Action::Lock.command(), "hasp");
     }
 }

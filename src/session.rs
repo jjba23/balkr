@@ -284,12 +284,12 @@ impl Session {
 
             match detected.evidence {
                 Some(evidence) => eprintln!(
-                    "whelk: session {}, from {}",
+                    "sill: session {}, from {}",
                     detected.session.name(),
                     evidence
                 ),
                 None => eprintln!(
-                    "whelk: session: no compositor answered (niri msg, swaymsg, \
+                    "sill: session: no compositor answered (niri msg, swaymsg, \
                      hyprctl, riverctl, or LabWC's foreign-toplevel manager); the window and menu modules stay empty \
                      until one does"
                 ),

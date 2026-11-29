@@ -3,18 +3,20 @@
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
-//! `bar.json`, the snapshot the shell writes and the bar reads.
+//! `bar.json`, a snapshot a host may write and this program reads.
 //!
-//! The shell evaluates the user's Scheme and writes the result here; the bar
-//! never reads Scheme, and the shell never reads a bar's widgets.  The document
-//! carries a version so a snapshot written by a newer shell is refused rather
-//! than half-understood, and it carries the two things that belong to the host
-//! rather than to the bar -- the window's CSS id and the stylesheet the shell
-//! generated for it -- beside the [`BarSettings`] the engine understands.
+//! This is a compatibility path, not the bar's normal configuration: sill
+//! evaluates its own Scheme.  When a snapshot is given with `--settings`, it
+//! carries the evaluated result, so the bar does not read Scheme for it.  The
+//! document carries a version so a snapshot written by a newer writer is
+//! refused rather than half-understood, and it carries the two things that
+//! belong to the host rather than to the bar -- the window's CSS id and the
+//! stylesheet generated for it -- beside the [`BarSettings`] the engine
+//! understands.
 //!
 //! Two rules keep a bar forward compatible: a key this build does not know is
 //! ignored, and a key that is absent takes [`BarSettings::default`]'s value.  A
-//! snapshot from a shell with a new material option therefore still draws.
+//! snapshot with a new material option therefore still draws.
 
 use std::path::Path;
 
@@ -28,20 +30,20 @@ pub const VERSION: i64 = 1;
 /// One bar: the host's half and the engine's half.
 #[derive(Debug, Clone, PartialEq)]
 pub struct BarDocument {
-    /// The CSS id the shell generated, so the snapshot's own rules -- which
+    /// The CSS id the writer generated, so the snapshot's own rules -- which
     /// name `window#<id>` -- match the window this program builds.
     pub widget_id: String,
-    /// The stylesheet the shell generated for this bar, palette and material
+    /// The stylesheet the writer generated for this bar, palette and material
     /// included.  It is the host's sheet, not something a bar invents.
     pub host_css: String,
     pub settings: BarSettings,
 }
 
-/// A whole snapshot: what the shell knew when it wrote the file.
+/// A whole snapshot: what the writer knew when it wrote the file.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Document {
     pub generation: u64,
-    /// The shell's version, for a log line and for `--print-css`.
+    /// The writer's version, for a log line and for `--print-css`.
     pub whelk: String,
     /// The settings file the snapshot was evaluated from.
     pub config: String,
@@ -91,14 +93,14 @@ pub fn decode(text: &str) -> Result<Document, String> {
 }
 
 /// Decode one bar entry.  An entry without a `settings` object at all is still
-/// a bar -- a shell may describe a bare bar in one line -- but an entry that is
+/// a bar -- a writer may describe a bare bar in one line -- but an entry that is
 /// not an object is not a bar and is left out.
 fn bar(entry: &Json) -> Option<BarDocument> {
     entry.object()?;
 
     let settings = BarSettings::from_alist(&scheme_alist(entry));
     // `from_alist` derives these from the module list; the snapshot states
-    // them, and the shell's verdict is the one the tray reads, so it wins when
+    // them, and the writer's verdict is the one the tray reads, so it wins when
     // it is present.
     let mut settings = settings;
 
@@ -129,7 +131,7 @@ fn bar(entry: &Json) -> Option<BarDocument> {
 /// `auto_hide` -- while the Scheme alist spells them the way the user wrote
 /// them -- `margin-top`, `auto-hide?`.  Translating here means there is one
 /// conversion into [`BarSettings`], the tested one, and a bar decodes exactly
-/// as it did when the shell read its own settings file.
+/// as it did when the program read its own settings file.
 const FIELDS: &[(&str, &str)] = &[
     ("name", "name"),
     ("theme", "theme"),

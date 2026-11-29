@@ -6,6 +6,49 @@ release under what was added, changed or verified.
 
 *[Unreleased]
 
+** v0.6.0 (2026-11-29)
+
+*** Added
+
+- *The global-menu corpus moved here.*  =orbit.scm= and =menudict.scm= left
+  WheLK's =scheme/= and now ship as =(sill orbit)= and =(sill menudict)= under
+  =scheme/sill/=, with =(sill menu)= as the runtime's entry point and
+  =(sill logger)= for their diagnostics.  The program loads it once at startup
+  through its own Guile runtime and hands =MenuSources= to every =StandardHost=,
+  so the =menu= module reads the real dictionary and Orbit corpus.  A missing or
+  broken module is logged and the bar starts with an empty corpus.
+  The corpus is read again on every reload, and a settings-file save is a reload.
+- =sill --print-menu=, which prints how many dictionary and Orbit applications
+  loaded and exits without a display.  A =harness = false= test loads the corpus
+  and asserts that Firefox and Akregator are present.
+- =sill --print-config=, which prints the bars a configuration resolves to and
+  exits without a display.
+- =sill::actions=, one table for the programs a click starts, and =sill::state=,
+  which keeps the overflow shelf's state in =$XDG_STATE_HOME/sill/state.scm=.
+
+*** Changed
+
+- *The control bus is gone.*  src/client.rs, the =--bus= flag, the connect,
+  retry and backoff machinery, the event loop and =install_commands= are
+  deleted.  The bar no longer talks to a socket.
+- *Clicks spawn programs.*  launcher → =flit= (=$FLIT_BIN= when set, with an
+  optional =--mode=), clipboard → =flit --mode clipboard=, network →
+  =nm-connection-editor= (nothing if absent), settings → =$EDITOR= or =xdg-open=
+  on sill's own settings file, lock → =hasp=, notifications → =chime --toggle=,
+  night light → =dusk --toggle=, and reload is sill's own reload.
+- The overflow shelf's state is the program's own: it is kept in memory and
+  written to =$XDG_STATE_HOME/sill/state.scm=, so no preference is asked of
+  another program.
+- Every module, its options and its widget behaviour are unchanged.
+- The program's application id is =org.sill.Sill=.
+
+*** Verified
+
+- =cargo fmt --all=, =cargo clippy --all-targets --offline -- -D warnings= and
+  =cargo test --offline= pass; =--print-config=, =--print-menu= and
+  =--print-css= work headless.  The new =menu= test reports 113 dictionary and
+  293 Orbit applications.
+
 ** v0.5.0 (2026-11-29)
 
 *** Added
