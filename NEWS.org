@@ -6,23 +6,38 @@ release under what was added, changed or verified.
 
 * [Unreleased]
 
+** v0.7.1 (2026-11-29)
+
+*** Added
+
+- *A Waybar comparison in the README.*  One table for the two bars at a
+  glance, one for module coverage, and two honest lists — what Waybar has that
+  Bálkr does not, and the other way round — ending with a Waybar-to-Bálkr
+  translation of the concepts that map.
+
+*** Changed
+
+- Nothing of the previous name is left in the tree: the changelog refers to
+  earlier releases without repeating it, and the stale release tarball from
+  before the rename is gone from the build directory.
+
 ** v0.7.0 (2026-11-29)
 
 *** The project is now called Bálkr
 
 *** Changed
 
-- *The project is now called Bálkr, and the program is =balkr=.*  Sill was the
-  name of the bar engine that was split out of WheLK; the whole project is now
-  one thing with one name, so the crate, the library, the binary and the
+- *The project is now called Bálkr, and the program is =balkr=.*  The bar
+  engine was split out of WheLK under an interim name; the whole project is
+  now one thing with one name, so the crate, the library, the binary and the
   Scheme modules all agree on it.
 - The crate and the binary are =balkr=; the Scheme modules live in
   =scheme/balkr/= and are imported as =(balkr config)=, =(balkr menu)=,
   =(balkr menudict)=, =(balkr orbit)= and =(balkr logger)=.
 - The settings file is =$XDG_CONFIG_HOME/balkr/settings.scm=, the state file is
   =$XDG_STATE_HOME/balkr/state.scm=, the snapshot default is
-  =$XDG_RUNTIME_DIR/balkr/bar.json=, and =BALKR_SCHEME_DIR= replaces
-  =SILL_SCHEME_DIR=.
+  =$XDG_RUNTIME_DIR/balkr/bar.json=, and =BALKR_SCHEME_DIR= replaces the
+  interim name's environment variable.
 - The GApplication id is =org.balkr.Balkr=, the layer namespace is =balkr=, and
   the CSS widget ids are =balkr-main=, =balkr-main-2= and so on.
 - The packaging paths follow: the Scheme is installed into

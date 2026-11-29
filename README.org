@@ -8,7 +8,7 @@
 #+begin_export html
 <p>
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
-  <a href="NEWS.org"><img alt="Version 0.7.0" src="https://img.shields.io/badge/version-0.7.0-informational.svg"></a>
+  <a href="NEWS.org"><img alt="Version 0.7.1" src="https://img.shields.io/badge/version-0.7.1-informational.svg"></a>
   <img alt="Rust 1.92+" src="https://img.shields.io/badge/rust-1.92%2B-dea584.svg">
   <img alt="GTK 4.18+" src="https://img.shields.io/badge/GTK-4.18%2B-4a90d9.svg">
   <img alt="GNU Guile 3.0" src="https://img.shields.io/badge/Guile-3.0-3f7fbf.svg">
@@ -195,9 +195,9 @@ directory that contains =balkr/config.scm=:
 Three commands that need no display, no compositor and no configuration:
 
 #+begin_src sh
-  balkr --version      # balkr 0.7.0
+  balkr --version      # balkr 0.7.1
   balkr --print-menu   # dictionary: 113 / orbit: 293
-  balkr --print-config # balkr 0.7.0: 1 bar(s) from ... ; bar "main" edge Top ...
+  balkr --print-config # balkr 0.7.1: 1 bar(s) from ... ; bar "main" edge Top ...
 #+end_src
 
 If =--print-menu= reports counts, the shipped corpus loaded.  If
@@ -234,7 +234,7 @@ path.  If either of those fails, [[*Troubleshooting][Troubleshooting]] has the a
 3. Ask Bálkr what it would draw, then run it:
 
    #+begin_src sh
-     balkr --print-config        # balkr 0.7.0: 1 bar(s) from /home/you/.config/balkr/settings.scm
+     balkr --print-config        # balkr 0.7.1: 1 bar(s) from /home/you/.config/balkr/settings.scm
      balkr                       # the bar appears on the top edge of every output
    #+end_src
 
@@ -564,6 +564,120 @@ Three behaviours are worth knowing because they show up in a screenshot:
 - *The hot edge.*  A hidden bar is a 4-pixel strip at the output's edge until
   the pointer reaches it.  It is not there while the bar is visible, so it can
   never swallow a click meant for the bar.
+
+* How Bálkr compares to Waybar
+
+[[https://github.com/Alexays/Waybar][Waybar]] is the bar most Wayland users meet first, and for good reason: it is
+mature, packaged almost everywhere, and has a module for nearly every sensor a
+desktop can have.  Bálkr is younger and narrower, and it makes different bets.
+This section is the honest version of that sentence.
+
+#+begin_quote
+*Choose Waybar* for a JSONC configuration, the widest module coverage, and the
+largest collection of shared themes.  *Choose Bálkr* if you want the bar's
+configuration to be a program, a GTK4 surface, a bar a keyboard and a screen
+reader can drive, a window with weight applied to what survives a narrow
+screen, or a Rust engine you can embed in your own shell.
+#+end_quote
+
+** The two bars at a glance
+
+|                          | Bálkr                                              | Waybar                                        |
+|--------------------------+----------------------------------------------------+-----------------------------------------------|
+| Language and toolkit     | Rust, GTK4, libguile                                | C++, gtkmm3 (GTK 3)                           |
+| Configuration            | Scheme, evaluated in-process, live reload on save   | JSONC, reload with =SIGUSR2=                   |
+| Styling                  | CSS, per bar and per module class                   | CSS, per module id and class                  |
+| Bars per process         | several, with rules per connector                   | one per process, =output= selects screens      |
+| Vertical bar             | =#:edge 'left= or ='right=                           | ="position": "left"=                           |
+| When the row is too full | priority fold into a =+N= shelf                     | module groups, =expand-*=, =fixed-center=        |
+| Auto-hide                | hot edge, and the exclusive zone is given back      | =start_hidden=, =hide-on-modifier=, sway =mode=  |
+| Keyboard and screen readers | Tab/arrow traversal, roles and names            | not provided                                  |
+| Global menu              | =menu= (=org.gtk.Menus=, DBusMenu, AT-SPI, corpus) | —                                             |
+| Application menu         | =start=                                             | —                                             |
+| Embeddable engine        | =balkr= crate, =BarHost=                             | —                                             |
+| IPC                      | none: config file in, state file out                | sway IPC, signals                              |
+| Packaging                | Guix, Nix, from source                              | most distributions                            |
+
+** Module coverage, module by module
+
+| Waybar                        | Bálkr                | Notes                                                       |
+|-------------------------------+----------------------+-------------------------------------------------------------|
+| =battery=, =upower=            | =battery=            | reads =/sys= directly (no UPower daemon); =#:device= picks a pack |
+| =cpu=, =memory=, =backlight=   | =cpu=, =memory=, =backlight= | same readings, =#:format= and placeholders          |
+| =disk=, =temperature=          | —                    | no module yet; a =custom= command can stand in               |
+| =network=                      | =wifi=               | Wi-Fi state, SSID and signal; no ethernet or traffic rates   |
+| =bluetooth=                    | =bluetooth=          | adapter power and connected count                            |
+| =pulseaudio=, =wireplumber=    | =audio=              | =wpctl= then =pactl=; volume and mute                          |
+| =jack=, =sndio=, =cava=        | —                    | not built in                                                 |
+| =mpd=                          | —                    | =mpris= covers MPRIS players only                              |
+| =mpris=                        | =mpris=, =media-controls= | track, art, progress; the three buttons as their own module |
+| =clock=                        | =clock=              | strftime pattern, calendar tooltip                           |
+| =tray=                         | =tray=               | StatusNotifierItem, =#:max-items= with a chevron               |
+| =idle_inhibitor=               | =inhibit=            | reports who holds a lock instead of taking one               |
+| =keyboard-state=               | =keyboard=           | Caps Lock, from the keyboard LEDs                            |
+| =language=                     | =language=           | niri's layout listing                                        |
+| =privacy=, =gamemode=, =systemd-failed-units= | —       | not built in                                                 |
+| =image=, =cffi=                | —                    | not built in                                                 |
+| =custom=                       | =custom=             | first line of a command; no JSON return type                 |
+| =sway=, =hyprland=, =niri=, … =workspaces=, =window=, =mode= | =workspaces=, =window=, =tasks= | no layout and no mode reading |
+| =wlr/taskbar=                  | =tasks=              | focus, minimize and close                                    |
+| =power-profiles-daemon=        | =power-profile=      | plus its picker                                              |
+| —                              | =menu=, =start=      | Waybar has no global or application menu                     |
+
+** What Waybar has that Bálkr does not
+
+- *Sensors Bálkr has not written yet*: =disk=, =temperature=, UPower, GPS,
+  WWAN, JACK, sndio, Cava, MPD, privacy, gamemode, systemd failed units,
+  =image=, =cffi=.
+- *Layout, mode and language for more compositors.*  Waybar reads sway's and
+  Hyprland's layout and binding mode; Bálkr has no =mode= module and asks niri
+  for the keyboard layout.
+- *Workspace integration for Mango, DWL and Wayfire.*  Bálkr covers niri, sway,
+  Hyprland, River, X11, and LabWC and other wlroots compositors through
+  =wlr-foreign-toplevel-management=.
+- *Module groups and drawers*, and =passthrough= for a bar that ignores the
+  pointer entirely.
+- *A JSON return type for =custom=*, so a script can set text and tooltip
+  separately.
+- *Distribution packaging nearly everywhere*, and a large corpus of shared
+  themes to copy.
+
+** What Bálkr has that Waybar does not
+
+- *A configuration that is a program.*  Helpers, conditionals and loops, in the
+  same language that builds the module list, with a live reload on save.
+- *A priority fold.*  Readings declare how much they want to stay (=#:keep? #t=,
+  then =#:priority=); the weakest move to a =+N= shelf instead of the rightmost
+  one vanishing.
+- *Auto-hide that gives the pixels back.*  A hidden layer surface reserves no
+  exclusive zone, and a four-pixel hot edge brings it back.
+- *A keyboard and screen-reader path.*  Tab and arrow traversal, roles, and
+  names that say what the reading says.
+- *A global menu and an application menu* as modules of their own.
+- *A GTK4 surface*, and a Rust engine with a host boundary a shell can embed.
+- *No IPC.*  One process, one settings file, one state file — nothing to
+  hand-shake with.
+
+** If you are coming from Waybar
+
+The concepts map directly; the syntax does not.  A Waybar fragment and the same
+bar in Bálkr:
+
+#+begin_src json
+  { "modules-right": ["cpu", "memory", "battery", "clock"],
+    "cpu":     { "format": "CPU {usage}%" },
+    "clock":   { "format": "{:%H:%M}" } }
+#+end_src
+
+#+begin_src scheme
+  (bar #:right (list (cpu #:format "CPU {usage}%")
+                     (memory #:format "{percentage}%")
+                     (battery #:format "{capacity}%")
+                     (clock #:format "%H:%M")))
+#+end_src
+
+The clock is the one real difference in that pair: Waybar's format string wraps
+the time pattern in braces, while Bálkr takes the strftime pattern directly.
 
 * The global menu
 
