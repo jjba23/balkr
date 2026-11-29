@@ -6,6 +6,15 @@ release under what was added, changed or verified.
 
 * [Unreleased]
 
+** v0.7.2 (2026-11-29)
+
+*** Fixed
+
+- The Waybar comparison names the right compositor readings: Waybar has
+  binding-mode support for sway, Hyprland, River and Mango, layout for River
+  and Mango, and keyboard languages for sway, Hyprland, niri and Mango.  Bálkr's
+  own column was already right — no =mode= module and no layout reading.
+
 ** v0.7.1 (2026-11-29)
 
 *** Added
