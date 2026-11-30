@@ -18,8 +18,10 @@
 /// One verb a session menu offers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Action {
+    Lock,
     LogOut,
     Suspend,
+    Hibernate,
     Restart,
     ShutDown,
 }
@@ -35,6 +37,9 @@ impl Action {
     /// normal answer on the machines that do not have it.
     pub fn command(self) -> &'static str {
         match self {
+            // The lock is Loka's window; this build starts it like any other
+            // program a click opens.
+            Self::Lock => "loka --lock",
             // A session without logind has no portable "end my session": the
             // compositor owns it, so the chain stops at the two loginctl
             // verbs rather than guessing at a process to signal.
@@ -43,6 +48,9 @@ impl Action {
                  loginctl terminate-user \"$USER\" 2>/dev/null"
             }
             Self::Suspend => "loginctl suspend 2>/dev/null || systemctl suspend 2>/dev/null || zzz",
+            Self::Hibernate => {
+                "loginctl hibernate 2>/dev/null || systemctl hibernate 2>/dev/null || ZZZ"
+            }
             Self::Restart => {
                 "loginctl reboot 2>/dev/null || systemctl reboot 2>/dev/null || reboot"
             }
@@ -55,26 +63,32 @@ impl Action {
     /// The verb, as a log line and a test name spell it.
     pub fn name(self) -> &'static str {
         match self {
+            Self::Lock => "lock",
             Self::LogOut => "log-out",
             Self::Suspend => "suspend",
+            Self::Hibernate => "hibernate",
             Self::Restart => "restart",
             Self::ShutDown => "shut-down",
         }
     }
 }
 
+/// The order a session menu lists the ways out, after the lock.
+pub const MENU: [Action; 5] = [
+    Action::Suspend,
+    Action::Hibernate,
+    Action::Restart,
+    Action::ShutDown,
+    Action::LogOut,
+];
+
 #[cfg(test)]
 mod tests {
-    use super::Action;
+    use super::{Action, MENU};
 
     #[test]
     fn every_verb_tries_the_session_manager_before_the_plain_tool() {
-        for action in [
-            Action::Suspend,
-            Action::Restart,
-            Action::ShutDown,
-            Action::LogOut,
-        ] {
+        for action in MENU {
             let command = action.command();
 
             assert!(
@@ -86,6 +100,7 @@ mod tests {
 
         assert!(Action::Suspend.command().starts_with("loginctl suspend"));
         assert!(Action::Suspend.command().ends_with("zzz"));
+        assert!(Action::Hibernate.command().ends_with("ZZZ"));
         assert!(Action::Restart.command().ends_with("reboot"));
         assert!(Action::ShutDown.command().ends_with("poweroff"));
     }
@@ -94,7 +109,12 @@ mod tests {
     fn a_machine_without_systemd_still_has_a_whole_chain() {
         // Each manager-first attempt is followed by at least one other way, so
         // a Void or Alpine session is not left without a row that works.
-        for action in [Action::Suspend, Action::Restart, Action::ShutDown] {
+        for action in [
+            Action::Suspend,
+            Action::Hibernate,
+            Action::Restart,
+            Action::ShutDown,
+        ] {
             let links: Vec<&str> = action.command().split("||").map(str::trim).collect();
 
             assert!(
@@ -116,5 +136,12 @@ mod tests {
             !command.contains("pkill") && !command.contains("kill -"),
             "ending a session by signal can take the wrong session with it"
         );
+    }
+
+    #[test]
+    fn the_lock_starts_loka_instead_of_asking_a_shell() {
+        // The lock screen is Loka's window, so the click is a program like any
+        // other.
+        assert_eq!(Action::Lock.command(), "loka --lock");
     }
 }
