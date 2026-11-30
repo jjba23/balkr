@@ -6,6 +6,12 @@ release under what was added, changed or verified.
 
 * Releases
 
+** v0.9.1 (2026-11-30)
+
+*** Changed
+
+- Keep the bundled marks portable and the chrome legible: icon extraction falls back to the cache or a temporary directory, a missing mark no longer paints GTK's broken-image glyph, the start key and overflow controls take the bar's palette, the confirmation button keeps its contrast, five weak marks were redrawn, and the README now shows the bar and menu as they render.
+
 ** v0.9.0 (2026-11-30)
 
 *** Added
