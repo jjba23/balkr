@@ -6,6 +6,12 @@ release under what was added, changed or verified.
 
 * Releases
 
+** v0.8.7 (2026-11-30)
+
+*** Changed
+
+- The release logic is one ritual, the same in every project: `maak release' writes the copies, the notes, the commit, the tag, the push and the release on the forge.
+
 ** v0.8.6 (2026-11-30)
 
 *** Changed
@@ -282,9 +288,3 @@ release under what was added, changed or verified.
   configuration, checks every decoded field, and asserts that a broken file is
   an error, an unknown keyword is ignored, and a missing file is reported.
 - A headless =balkr --print-css --config ...= run against the language.
-** 0.8.7 (2026-11-30)
-
-*** Changed
-
-- The release logic is one ritual, the same in every project: `maak release' writes the copies, the notes, the commit, the tag, the push and the release on the forge.
-
