@@ -16,7 +16,7 @@
 #
 
 Name:           balkr
-Version:        0.8.6
+Version:        0.8.7
 Release:        0
 Summary:        Status bar for Wayland, written in Rust, GTK4 and GNU Guile Scheme
 License:        MIT
@@ -94,6 +94,8 @@ scripts/install.sh --prefix /usr --destdir %{buildroot} --no-build
 %{_datadir}/guile/site/3.0/balkr
 
 %changelog
+* Mon Nov 30 2026 Josep Bigorra <jjbigorra@gmail.com> - 0.8.7
+- The release logic is one ritual, the same in every project: `maak release' writes the copies, the notes, the commit, the tag, the push and the release on the forge.
 * Mon Nov 30 2026 Josep Bigorra <jjbigorra@gmail.com> - 0.8.6
 - Continuous integration: every pull request now runs the suite on Byggsteg
 

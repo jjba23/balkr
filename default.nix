@@ -15,7 +15,7 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "balkr";
-  version = "0.8.6";
+  version = "0.8.7";
 
   src = lib.cleanSourceWith {
     src = ./.;
