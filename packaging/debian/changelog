@@ -1,3 +1,9 @@
+balkr (0.9.0-1) unstable; urgency=medium
+
+  * Bundled vector icons for every reading, a macOS-style start menu with search and session verbs, and the clicks open the family's own programs: hittir, loka, gna, kveld, gagn and skyla.
+
+ -- Josep Bigorra <jjbigorra@gmail.com>  Mon, 30 Nov 2026 22:43:02 +0100
+
 balkr (0.8.7-1) unstable; urgency=medium
 
   * The release logic is one ritual, the same in every project: `maak release' writes the copies, the notes, the commit, the tag, the push and the release on the forge.
