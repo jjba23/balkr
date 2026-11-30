@@ -16,7 +16,7 @@
 #
 
 Name:           balkr
-Version:        0.9.0
+Version:        0.9.1
 Release:        0
 Summary:        Status bar for Wayland, written in Rust, GTK4 and GNU Guile Scheme
 License:        MIT
