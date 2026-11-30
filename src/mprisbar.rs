@@ -134,11 +134,14 @@ pub fn controls_module(module: &ModuleSpec, context: &ModuleContext) -> Option<g
     let weak_play_image = play_image.downgrade();
     let mpris = Mpris::start(module.text("player"), move |reading| {
         if let Some(image) = weak_play_image.upgrade() {
-            image.set_icon_name(Some(if reading.playback.is_playing() {
-                icons::MPRIS_PAUSE
-            } else {
-                icons::MPRIS_PLAY
-            }));
+            icons::show(
+                &image,
+                if reading.playback.is_playing() {
+                    icons::MPRIS_PAUSE
+                } else {
+                    icons::MPRIS_PLAY
+                },
+            );
         }
 
         let Some(host) = weak_host.upgrade() else {

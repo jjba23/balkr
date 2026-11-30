@@ -36,8 +36,13 @@ Bálkr is two things in one crate, and both are first-class:
   module host, auto-hide, keyboard path), which a host can embed and extend
   with readings of its own.
 
+#+caption: The bar: every reading's mark is its own vector artwork, drawn at the output's scale in the bar's colour -- no icon font, no theme.
 #+attr_html: :width 100%
-[[./resources/screen-2026-11-29_13-30-03-463679.png]]
+[[file:resources/bar.png]]
+
+#+caption: The start key opens a searchable system menu, not a list of every application.  Results keep each application's own icon.
+#+attr_html: :width 320
+[[file:resources/start-menu.png]]
 
 ** The short version
 
@@ -675,7 +680,10 @@ A reading's mark is vector artwork that ships inside the binary: the SVGs in
 font, of the desktop's icon theme, or of a file beside the binary.  The bar
 writes the set into
 =$XDG_RUNTIME_DIR/balkr/icons/<hash>/hicolor/scalable/apps/=
-once per build and adds that directory to GTK's icon search path; GTK renders
+once per build and adds that directory to GTK's icon search path.  A session
+where that directory cannot be written (a sandbox, a read-only runtime dir)
+falls back to =$XDG_CACHE_HOME/balkr/icons/<hash>= (or
+=~/.cache/balkr/icons/<hash>=), then the temporary directory.  GTK renders
 the artwork at whatever size and device scale the output uses, in the widget's
 CSS =color=, so a mark takes the bar's palette (or a warning colour) without a
 second copy of the drawing.

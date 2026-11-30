@@ -503,7 +503,17 @@ fn start_child(module: &ModuleSpec, context: &ModuleContext) -> gtk::Widget {
         .unwrap_or_else(|| icons::START.to_owned());
 
     if icons::is_icon_name(&value) {
-        return icons::image(&value).upcast();
+        if icons::has_icon(&value) {
+            return icons::image(&value).upcast();
+        }
+
+        // The bundled theme could not be installed, or a configuration named
+        // an icon this build does not carry: a word still opens the menu.
+        let label = gtk::Label::new(Some("Menu"));
+
+        label.add_css_class("whelk-start-fallback");
+
+        return label.upcast();
     }
 
     let label = gtk::Label::new(None);
@@ -543,16 +553,7 @@ fn result_row(application: &Application, launch: &Rc<dyn Fn(Application)>) -> gt
 }
 
 fn application_image(application: &Application) -> gtk::Image {
-    let image = match application.icon.as_deref() {
-        Some(icon) if icon.starts_with('/') => gtk::Image::from_file(icon),
-        Some(icon) => gtk::Image::from_icon_name(icon),
-        None => icons::image(icons::START),
-    };
-
-    image.set_pixel_size(icons::SIZE);
-    image.add_css_class("balkr-icon");
-
-    image
+    icons::application(application.icon.as_deref())
 }
 
 /// Rebuild the result list for `query`.  An empty query shows nothing at all:
@@ -772,13 +773,14 @@ fn install_css(bar: &BarSettings) -> Option<gtk::CssProvider> {
     // the bar's own choice too.
     let start_style = if bar.foreground.is_some() || bar.background.is_some() {
         format!(
-            ".whelk-start-button {{\n  color: {foreground};\n  background: none;\n  box-shadow: none;\n  padding: 0 6px;\n  min-height: 0;\n}}\n\
-             .whelk-start-button:hover {{ background-color: alpha({foreground}, 0.12); }}\n\
-             .whelk-start-button:active,\n\
-             .whelk-start-button:checked {{ background-color: alpha({foreground}, 0.20); }}\n"
+            "menubutton.whelk-start-button > button {{\n  color: {foreground};\n  background: none;\n  box-shadow: none;\n  padding: 0 6px;\n  min-height: 0;\n}}\n\
+             menubutton.whelk-start-button > button:hover {{ background-color: alpha({foreground}, 0.12); }}\n\
+             menubutton.whelk-start-button > button:active,\n\
+             menubutton.whelk-start-button > button:checked {{ background-color: alpha({foreground}, 0.20); }}\n"
         )
     } else {
-        ".whelk-start-button {\n  padding: 0 6px;\n  min-height: 0;\n}\n".to_owned()
+        "menubutton.whelk-start-button > button {\n  padding: 0 6px;\n  min-height: 0;\n}\n"
+            .to_owned()
     };
 
     css.load_from_string(&format!(
@@ -821,7 +823,8 @@ fn install_css(bar: &BarSettings) -> Option<gtk::CssProvider> {
          .whelk-start-question {{ color: {foreground}; font-weight: 600; }}\n\
          .whelk-start-detail {{ color: {foreground}; opacity: 0.72; }}\n\
          .whelk-start-confirm button {{ color: {foreground}; min-height: 0; }}\n\
-         .whelk-start-confirm button.destructive-action {{ color: #ff453a; }}\n"
+         .whelk-start-confirm button.destructive-action {{ color: #ffffff; }}\n\
+         .whelk-start-fallback {{ color: {foreground}; font-weight: 600; }}\n"
     ));
     gtk::style_context_add_provider_for_display(
         &display,

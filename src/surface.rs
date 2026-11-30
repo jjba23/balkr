@@ -453,7 +453,7 @@ fn append_overflow(
 
     toggle.set_active(expanded);
     overflow.set_visible(expanded);
-    icon.set_icon_name(Some(if expanded { open_icon } else { closed_icon }));
+    crate::icons::show(&icon, if expanded { open_icon } else { closed_icon });
     toggle.set_tooltip_text(Some(if expanded {
         "Extra items · click to hide"
     } else {
@@ -467,7 +467,10 @@ fn append_overflow(
 
         overflow_for_toggle.set_visible(expanded);
         host.save_overflow(expanded);
-        icon_for_toggle.set_icon_name(Some(if expanded { open_icon } else { closed_icon }));
+        crate::icons::show(
+            &icon_for_toggle,
+            if expanded { open_icon } else { closed_icon },
+        );
         button.set_tooltip_text(Some(if expanded {
             "Extra items · click to hide"
         } else {
@@ -916,9 +919,50 @@ fn install_css(bar: &BarSettings, widget_id: &str, host: &dyn BarHost) -> Option
             background-color: alpha({foreground}, 0.10);
         }}"
     );
+    // The overflow chrome is part of the bar, so it takes the bar's ink too.
+    // Left to the theme, the chevron is dark on a dark bar and the folded
+    // count is a white theme pill.
+    let chrome = format!(
+        "button.whelk-overflow-toggle {{
+            color: {foreground};
+            background: none;
+            border-width: 0;
+            box-shadow: none;
+            padding: 0 4px;
+            min-width: 0;
+            min-height: 0;
+        }}
+        button.whelk-overflow-toggle:hover {{
+            background-color: alpha({foreground}, 0.12);
+            border-radius: 6px;
+        }}
+        button.whelk-overflow-toggle:checked {{
+            background-color: alpha({foreground}, 0.18);
+            border-radius: 6px;
+        }}
+        menubutton.whelk-overflow-more > button {{
+            color: {foreground};
+            background: none;
+            background-color: alpha({foreground}, 0.10);
+            background-image: none;
+            border-width: 0;
+            border-radius: 7px;
+            box-shadow: none;
+            padding: 0 5px;
+            min-height: 0;
+        }}
+        menubutton.whelk-overflow-more > button:hover {{
+            background-color: alpha({foreground}, 0.16);
+        }}
+        label.whelk-folded-count,
+        menubutton.whelk-overflow-more .whelk-folded-count {{
+            color: {foreground};
+            font-weight: 600;
+        }}"
+    );
     let css = gtk::CssProvider::new();
 
-    css.load_from_string(&format!("{base}\n{menu}\n{generated}"));
+    css.load_from_string(&format!("{base}\n{menu}\n{chrome}\n{generated}"));
 
     gtk::style_context_add_provider_for_display(
         &display,

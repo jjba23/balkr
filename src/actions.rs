@@ -45,11 +45,6 @@ pub fn open_launcher(mode: Option<&str>) {
     command::spawn(&launcher_command(&program, mode));
 }
 
-/// Open the clipboard history.
-pub fn open_clipboard() {
-    open_launcher(Some("clipboard"));
-}
-
 /// Open the network connections editor, which is where a Wi-Fi or Bluetooth
 /// reading sends a click.  A machine without NetworkManager's editor has no
 /// such panel, so the click is quietly nothing.

@@ -577,8 +577,7 @@ impl ModuleHost {
                     }
                 };
 
-                image.set_icon_name(Some(name));
-                image.set_visible(true);
+                icons::show(&image, name);
             }
             None => {
                 if let Some(image) = self.inner.icon.borrow().as_ref() {

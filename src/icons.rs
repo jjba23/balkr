@@ -374,64 +374,169 @@ pub fn is_icon_name(value: &str) -> bool {
     value.starts_with("balkr-") || value.ends_with("-symbolic")
 }
 
+/// How far the bundled set has got with this thread's display.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Installed {
+    /// No display has been seen yet, or the theme has not been written.
+    Pending,
+    /// The theme is registered, and every name resolves to the bundled file.
+    Ready,
+    /// Every candidate directory refused the write; the bar draws without
+    /// marks and does not try again on every module.
+    Failed,
+}
+
 thread_local! {
     /// Whether the bundled set is registered with this thread's display.  A
-    /// thread without one leaves the flag clear, so a later call can finish
+    /// thread without one leaves the state pending, so a later call can finish
     /// the job once a display exists.
-    static INSTALLED: Cell<bool> = const { Cell::new(false) };
+    static INSTALLED: Cell<Installed> = const { Cell::new(Installed::Pending) };
 }
 
 /// Make the bundled set the first answer for its names on the default display.
 ///
 /// Idempotent, and cheap after the first call: the files are written only when
-/// they are missing or stale.
+/// they are missing or stale, and a write that failed everywhere is remembered
+/// so a bar of twenty modules does not print twenty failures.
 pub fn install() {
-    if INSTALLED.with(Cell::get) {
-        return;
-    }
+    INSTALLED.with(|state| {
+        if state.get() != Installed::Pending {
+            return;
+        }
 
-    let Some(display) = gtk::gdk::Display::default() else {
-        return;
-    };
+        let Some(display) = gtk::gdk::Display::default() else {
+            return;
+        };
 
-    let directory = bundle_directory();
+        let hash = format!("{:016x}", artwork_hash());
+        let mut failure = None;
 
-    if let Err(error) = extract(&directory) {
-        eprintln!(
-            "balkr: icons: could not write {} ({error}); readings draw without icons",
-            directory.display()
-        );
+        for directory in icon_bases().into_iter().map(|base| base.join(&hash)) {
+            match extract(&directory) {
+                Ok(()) => {
+                    gtk::IconTheme::for_display(&display).add_search_path(&directory);
+                    state.set(Installed::Ready);
 
-        return;
-    }
+                    return;
+                }
+                Err(error) => failure = Some((directory, error)),
+            }
+        }
 
-    gtk::IconTheme::for_display(&display).add_search_path(&directory);
-    INSTALLED.with(|installed| installed.set(true));
+        if let Some((directory, error)) = failure {
+            eprintln!(
+                "balkr: icons: could not write {} ({error}); readings draw without icons",
+                directory.display()
+            );
+        }
+
+        state.set(Installed::Failed);
+    });
 }
 
-/// One bundled icon as a bar image, recoloured by the reading's CSS colour.
-pub fn image(name: &str) -> gtk::Image {
+/// An application's own icon: a theme name or an absolute file.  A desktop
+/// entry can name an icon nobody installed, so a missing name or file wears the
+/// bar's mark rather than GTK's broken-image glyph.
+pub fn application(icon: Option<&str>) -> gtk::Image {
     install();
 
-    let image = gtk::Image::from_icon_name(name);
+    let Some(icon) = icon else {
+        return image(START);
+    };
+
+    if icon.starts_with('/') {
+        let path = std::path::Path::new(icon);
+
+        if !path.is_file() {
+            return image(START);
+        }
+
+        let image = gtk::Image::from_file(path);
+
+        image.set_pixel_size(SIZE);
+        image.add_css_class("balkr-icon");
+
+        return image;
+    }
+
+    if !has_icon(icon) {
+        return image(START);
+    }
+
+    let image = gtk::Image::from_icon_name(icon);
 
     image.set_pixel_size(SIZE);
-    image.set_valign(gtk::Align::Center);
     image.add_css_class("balkr-icon");
 
     image
 }
 
-/// Where this build's icons live, keyed by the artwork so a new set is not
-/// served from an old directory.
-fn bundle_directory() -> PathBuf {
-    let base = std::env::var_os("XDG_RUNTIME_DIR")
-        .filter(|value| !value.is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir);
+/// One bundled icon as a bar image, recoloured by the reading's CSS colour.
+///
+/// A name the display cannot find becomes an empty image, not GTK's
+/// broken-image circle: a reading without its mark is quieter than a bar full
+/// of errors, and a sandbox that refuses the theme still draws the numbers.
+pub fn image(name: &str) -> gtk::Image {
+    let image = gtk::Image::new();
 
-    base.join("balkr/icons")
-        .join(format!("{:016x}", artwork_hash()))
+    image.set_pixel_size(SIZE);
+    image.set_valign(gtk::Align::Center);
+    image.add_css_class("balkr-icon");
+
+    show(&image, name);
+
+    image
+}
+
+/// Point `image` at `name`, or leave it blank and hidden when the theme cannot
+/// find it.  `GtkImage` would otherwise paint its missing-image mark, which is
+/// exactly the visible failure this set exists to avoid.
+pub fn show(image: &gtk::Image, name: &str) {
+    install();
+
+    let found = has_icon(name);
+
+    image.set_icon_name(if found { Some(name) } else { None });
+    image.set_visible(found);
+}
+
+/// Whether the display's theme (including the extracted set) knows `name`.
+pub fn has_icon(name: &str) -> bool {
+    gtk::gdk::Display::default()
+        .is_some_and(|display| gtk::IconTheme::for_display(&display).has_icon(name))
+}
+
+/// The places the theme may be written, best first.  The runtime directory is
+/// the session's own; a sandbox can make it read-only, so the cache is the next
+/// answer and the temporary directory the last.
+fn icon_bases() -> Vec<PathBuf> {
+    let runtime = std::env::var_os("XDG_RUNTIME_DIR")
+        .filter(|value| !value.is_empty())
+        .map(|value| PathBuf::from(value).join("balkr/icons"));
+    let cache = std::env::var_os("XDG_CACHE_HOME")
+        .filter(|value| !value.is_empty())
+        .map(|value| PathBuf::from(value).join("balkr/icons"))
+        .or_else(|| {
+            std::env::var_os("HOME")
+                .filter(|value| !value.is_empty())
+                .map(|value| PathBuf::from(value).join(".cache/balkr/icons"))
+        });
+    let fallback = std::env::temp_dir().join("balkr/icons");
+
+    bases(runtime, cache, fallback)
+}
+
+/// `runtime`, `cache` and `fallback`, in that order, without a duplicate.
+fn bases(runtime: Option<PathBuf>, cache: Option<PathBuf>, fallback: PathBuf) -> Vec<PathBuf> {
+    let mut bases = Vec::new();
+
+    for base in [runtime, cache, Some(fallback)].into_iter().flatten() {
+        if !bases.contains(&base) {
+            bases.push(base);
+        }
+    }
+
+    bases
 }
 
 /// FNV-1a over every name and its bytes: cheap, stable, and enough to tell one
@@ -564,6 +669,36 @@ mod tests {
     }
 
     #[test]
+    fn the_theme_falls_back_from_the_runtime_directory_to_the_cache() {
+        let runtime = PathBuf::from("/run/user/1000/balkr/icons");
+        let cache = PathBuf::from("/home/me/.cache/balkr/icons");
+        let temp = PathBuf::from("/tmp/balkr/icons");
+
+        assert_eq!(
+            bases(Some(runtime.clone()), Some(cache.clone()), temp.clone()),
+            vec![runtime.clone(), cache.clone(), temp.clone()]
+        );
+        assert_eq!(
+            bases(None, Some(cache.clone()), temp.clone()),
+            vec![cache, temp.clone()]
+        );
+        assert_eq!(
+            bases(Some(temp.clone()), Some(temp.clone()), temp.clone()),
+            vec![temp]
+        );
+    }
+
+    #[test]
+    fn an_installation_into_a_file_is_an_error() {
+        let directory = tempfile::tempdir().expect("temp dir");
+        let file = directory.path().join("not-a-directory");
+
+        std::fs::write(&file, b"<svg/>").expect("write");
+
+        assert!(extract(&file).is_err());
+    }
+
+    #[test]
     fn the_artwork_is_a_filled_silhouette() {
         // GTK's symbolic path paints fills: a stroke is dropped or flattened,
         // and a `fill="none"` shape is painted solid.  The set is drawn for
@@ -582,6 +717,14 @@ mod tests {
                 "{name} leans on fill=\"none\""
             );
             assert!(!svg.contains("stroke="), "{name} leans on a stroke");
+            assert!(
+                name.ends_with("-symbolic"),
+                "{name} would not be recoloured by GTK"
+            );
+            assert!(
+                !svg.contains("<text") && !svg.contains("font-family"),
+                "{name} draws a glyph instead of a shape"
+            );
         }
     }
 
