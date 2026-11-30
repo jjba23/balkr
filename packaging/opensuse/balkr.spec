@@ -16,7 +16,7 @@
 #
 
 Name:           balkr
-Version:        0.8.4
+Version:        0.8.5
 Release:        0
 Summary:        Status bar for Wayland, written in Rust, GTK4 and GNU Guile Scheme
 License:        MIT
@@ -94,6 +94,9 @@ scripts/install.sh --prefix /usr --destdir %{buildroot} --no-build
 %{_datadir}/guile/site/3.0/balkr
 
 %changelog
+* Mon Nov 30 2026 Josep Bigorra <jjbigorra@gmail.com> - 0.8.5
+- New upstream release: the badges are the crystal-glass set of ggg 2.4.0, a
+  plate lit from behind, rounded into a capsule and rimmed with a bright hairline
 * Sun Nov 29 2026 Josep Bigorra <jjbigorra@gmail.com> - 0.8.4
 - New upstream release: the Nix and Guix expressions pass guile to pkg-config, so
   build.rs finds guile-3.0.pc and the build script no longer stops

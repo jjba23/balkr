@@ -6,6 +6,14 @@ release under what was added, changed or verified.
 
 * Releases
 
+** v0.8.5 (2026-11-30)
+
+*** Changed
+
+- *The badges are the crystal-glass set of ggg 2.4.0.*  Every badge of ggg's
+  main set is now a plate lit from behind, rounded into a capsule and rimmed
+  with a bright hairline, and the copies under =badges/= come from that set.
+
 ** v0.8.4 (2026-11-29)
 
 *** Fixed

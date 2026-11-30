@@ -1,3 +1,11 @@
+balkr (0.8.5-1) unstable; urgency=medium
+
+  * New upstream release: the badges are the crystal-glass set of ggg 2.4.0,
+    a plate lit from behind, rounded into a capsule and rimmed with a bright
+    hairline.
+
+ -- Josep Bigorra <jjbigorra@gmail.com>  Mon, 30 Nov 2026 10:00:00 +0100
+
 balkr (0.8.4-1) unstable; urgency=medium
 
   * New upstream release: the Nix and Guix expressions list guile among their
