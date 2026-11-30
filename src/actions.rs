@@ -12,19 +12,23 @@
 //! table keeps the commands together instead of spelling them at each call
 //! site:
 //!
-//! | Verb          | Program                                                    |
-//! |---------------+------------------------------------------------------------|
-//! | launcher      | =flit= (=$FLIT_BIN= when set), with an optional =--mode=   |
-//! | clipboard     | =flit --mode clipboard=                                    |
-//! | network       | =nm-connection-editor=                                     |
-//! | settings      | =$EDITOR= (or =xdg-open=) on this program's settings file  |
-//! | lock          | =hasp=                                                     |
-//! | notifications | =chime --toggle=                                           |
-//! | night light   | =dusk --toggle=                                            |
+//! | Verb          | Program                                                     |
+//! |---------------+-------------------------------------------------------------|
+//! | launcher      | =hittir= (=$HITTIR_BIN= when set), with an optional =--mode= |
+//! | clipboard     | =hittir --mode clipboard=                                   |
+//! | network       | =nm-connection-editor=                                      |
+//! | settings      | =$EDITOR= (or =xdg-open=) on this program's settings file   |
+//! | lock          | =loka --lock=                                               |
+//! | notifications | =gna --toggle=                                              |
+//! | widgets       | =gagn --toggle=                                             |
+//! | wallpaper     | =skyla next=                                                |
+//! | night light   | =kveld --toggle=                                            |
 //!
-//! A program that is not installed is not an error: the click reports it once
-//! and the bar keeps drawing.  Nothing waits for the program to exit, because a
-//! program that opens its own window must not hold the bar's main loop.
+//! Every one of them is a sibling of this bar, found on `$PATH` and never
+//! linked.  A program that is not installed is not an error: the click reports
+//! it once and the bar keeps drawing.  Nothing waits for the program to exit,
+//! because a program that opens its own window must not hold the bar's main
+//! loop.
 
 use std::path::Path;
 
@@ -32,13 +36,13 @@ use crate::command;
 use crate::session;
 
 /// Open the launcher, optionally asking it for one of its own modes
-/// (=flit --mode MODE=).
+/// (=hittir --mode MODE=).
 pub fn open_launcher(mode: Option<&str>) {
-    let Some(program) = flit() else {
+    let Some(program) = launcher() else {
         return;
     };
 
-    command::spawn(&flit_command(&program, mode));
+    command::spawn(&launcher_command(&program, mode));
 }
 
 /// Open the clipboard history.
@@ -67,24 +71,44 @@ pub fn open_settings(config: &Path) {
     command::spawn(&settings_command(config, editor.as_deref()));
 }
 
-/// Start the lock screen.
+/// Lock the session.  Loka takes the lock in a process of its own and returns,
+/// so this click is a program like any other.
 pub fn lock() {
-    if let Some(program) = installed("hasp") {
-        command::spawn(&quote(&program));
+    if let Some(program) = installed("loka") {
+        command::spawn(&verb_command(&program, "--lock"));
     }
 }
 
-/// Toggle the notification centre.
+/// Toggle the notification centre.  Gná starts its daemon when it is not
+/// running yet, so the click works from a cold session too.
 pub fn notifications() {
-    if let Some(program) = installed("chime") {
-        command::spawn(&format!("{} --toggle", quote(&program)));
+    toggle("gna");
+}
+
+/// Toggle the widget cards.  Like Kveld's toggle, this reaches the running
+/// daemon's own state; Gagn is started with the session.
+pub fn widgets() {
+    toggle("gagn");
+}
+
+/// Step to the next wallpaper.  Skýla is a daemon: the verb records the choice
+/// in its state file and the running engine follows it.
+pub fn wallpaper() {
+    if let Some(program) = installed("skyla") {
+        command::spawn(&wallpaper_command(&program));
     }
 }
 
-/// Toggle the night light.
+/// Toggle the night light.  Kveld must already be running: its toggle reaches
+/// the running daemon's control socket, unlike Gná, which starts itself.
 pub fn night_light() {
-    if let Some(program) = installed("dusk") {
-        command::spawn(&format!("{} --toggle", quote(&program)));
+    toggle("kveld");
+}
+
+/// A program whose whole verb is `--toggle`.
+fn toggle(name: &str) {
+    if let Some(program) = installed(name) {
+        command::spawn(&toggle_command(&program));
     }
 }
 
@@ -101,7 +125,7 @@ fn settings_command(config: &Path, editor: Option<&str>) -> String {
 
 /// The command line for the launcher: its binary, and its mode when one was
 /// asked for.
-fn flit_command(program: &str, mode: Option<&str>) -> String {
+fn launcher_command(program: &str, mode: Option<&str>) -> String {
     let mut line = quote(program);
 
     if let Some(mode) = mode.map(str::trim).filter(|mode| !mode.is_empty()) {
@@ -112,10 +136,27 @@ fn flit_command(program: &str, mode: Option<&str>) -> String {
     line
 }
 
-/// `flit`, from `$FLIT_BIN` when that names a binary, and otherwise from the
-/// search path.
-fn flit() -> Option<String> {
-    if let Some(program) = std::env::var("FLIT_BIN")
+/// The command line for a toggled program: its binary, and the flag that flips
+/// the window it owns.
+fn toggle_command(program: &str) -> String {
+    verb_command(program, "--toggle")
+}
+
+/// The command line that moves Skýla to the next picture.
+fn wallpaper_command(program: &str) -> String {
+    verb_command(program, "next")
+}
+
+/// One program and one verb, as the shell sees it: the binary quoted when it
+/// needs it, then the verb.
+fn verb_command(program: &str, verb: &str) -> String {
+    format!("{} {verb}", quote(program))
+}
+
+/// `hittir`, from `$HITTIR_BIN` when that names a binary, and otherwise from
+/// the search path.
+fn launcher() -> Option<String> {
+    if let Some(program) = std::env::var("HITTIR_BIN")
         .ok()
         .map(|program| program.trim().to_owned())
         .filter(|program| !program.is_empty())
@@ -123,7 +164,7 @@ fn flit() -> Option<String> {
         return Some(program);
     }
 
-    installed("flit")
+    installed("hittir")
 }
 
 /// The first executable named `name` on `PATH`, with a log line when there is
@@ -155,17 +196,37 @@ fn quote(value: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{flit_command, quote, settings_command};
+    use super::{launcher_command, quote, settings_command, toggle_command, wallpaper_command};
     use std::path::Path;
 
     #[test]
     fn the_launcher_takes_a_mode_only_when_one_is_given() {
-        assert_eq!(flit_command("flit", None), "flit");
+        assert_eq!(launcher_command("hittir", None), "hittir");
         assert_eq!(
-            flit_command("/usr/bin/flit", Some("clipboard")),
-            "/usr/bin/flit --mode clipboard"
+            launcher_command("/usr/bin/hittir", Some("clipboard")),
+            "/usr/bin/hittir --mode clipboard"
         );
-        assert_eq!(flit_command("flit", Some("  ")), "flit");
+        assert_eq!(launcher_command("hittir", Some("  ")), "hittir");
+    }
+
+    #[test]
+    fn a_toggle_is_one_flag_on_the_program() {
+        assert_eq!(toggle_command("gna"), "gna --toggle");
+        assert_eq!(toggle_command("gagn"), "gagn --toggle");
+        assert_eq!(toggle_command("kveld"), "kveld --toggle");
+        assert_eq!(
+            toggle_command("/opt/my tools/kveld"),
+            "'/opt/my tools/kveld' --toggle"
+        );
+    }
+
+    #[test]
+    fn the_wallpaper_steps_to_the_next_picture() {
+        assert_eq!(wallpaper_command("skyla"), "skyla next");
+        assert_eq!(
+            wallpaper_command("/opt/my tools/skyla"),
+            "'/opt/my tools/skyla' next"
+        );
     }
 
     #[test]

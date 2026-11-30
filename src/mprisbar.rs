@@ -27,6 +27,7 @@ use gtk4 as gtk;
 use crate::bar::ModuleSpec;
 use crate::barmodule::ModuleHost;
 use crate::format;
+use crate::icons;
 use crate::modules::ModuleContext;
 use crate::mpris::{self, Control, Mpris, Reading};
 
@@ -112,33 +113,32 @@ pub fn controls_module(module: &ModuleSpec, context: &ModuleContext) -> Option<g
         context.spacing,
         context.icon_font.as_deref(),
     );
-    let previous = gtk::Button::with_label("⏮");
-    let play = gtk::Button::with_label("▶");
-    let next = gtk::Button::with_label("⏭");
+    let previous = control_button(icons::MPRIS_PREVIOUS, "Previous track");
+    let play_image = icons::image(icons::MPRIS_PLAY);
+    let play = gtk::Button::new();
+
+    play.add_css_class("flat");
+    play.set_child(Some(&play_image));
+    play.set_tooltip_text(Some("Play or pause"));
+    play.update_property(&[gtk::accessible::Property::Label("Play or pause")]);
+
+    let next = control_button(icons::MPRIS_NEXT, "Next track");
 
     root.add_css_class("whelk-media-controls");
-
-    for (button, tooltip) in [
-        (&previous, "Previous track"),
-        (&play, "Play or pause"),
-        (&next, "Next track"),
-    ] {
-        button.add_css_class("flat");
-        button.set_tooltip_text(Some(tooltip));
-        root.append(button);
-    }
-
+    root.append(&previous);
+    root.append(&play);
+    root.append(&next);
     root.set_sensitive(false);
 
     let weak_host = host.downgrade();
-    let weak_play = play.downgrade();
+    let weak_play_image = play_image.downgrade();
     let mpris = Mpris::start(module.text("player"), move |reading| {
-        if let Some(play) = weak_play.upgrade() {
-            play.set_label(if reading.playback.is_playing() {
-                "⏸"
+        if let Some(image) = weak_play_image.upgrade() {
+            image.set_icon_name(Some(if reading.playback.is_playing() {
+                icons::MPRIS_PAUSE
             } else {
-                "▶"
-            });
+                icons::MPRIS_PLAY
+            }));
         }
 
         let Some(host) = weak_host.upgrade() else {
@@ -187,6 +187,19 @@ pub fn controls_module(module: &ModuleSpec, context: &ModuleContext) -> Option<g
     root.connect_destroy(move |_| drop(view.borrow_mut().take()));
 
     Some(root)
+}
+
+/// One transport button: a bundled icon, a tooltip, and the same name for a
+/// screen reader.  The bar's own transport marks are drawn, never typed.
+fn control_button(icon: &str, label: &str) -> gtk::Button {
+    let button = gtk::Button::new();
+
+    button.add_css_class("flat");
+    button.set_child(Some(&icons::image(icon)));
+    button.set_tooltip_text(Some(label));
+    button.update_property(&[gtk::accessible::Property::Label(label)]);
+
+    button
 }
 
 fn art_picture(module: &ModuleSpec) -> Option<gtk::Picture> {

@@ -37,9 +37,9 @@ impl Action {
     /// normal answer on the machines that do not have it.
     pub fn command(self) -> &'static str {
         match self {
-            // The lock is Hasp's window; this build starts it like any other
+            // The lock is Loka's window; this build starts it like any other
             // program a click opens.
-            Self::Lock => "hasp",
+            Self::Lock => "loka --lock",
             // A session without logind has no portable "end my session": the
             // compositor owns it, so the chain stops at the two loginctl
             // verbs rather than guessing at a process to signal.
@@ -139,9 +139,9 @@ mod tests {
     }
 
     #[test]
-    fn the_lock_starts_hasp_instead_of_asking_a_shell() {
-        // The lock screen is Hasp's window, so the click is a program like any
+    fn the_lock_starts_loka_instead_of_asking_a_shell() {
+        // The lock screen is Loka's window, so the click is a program like any
         // other.
-        assert_eq!(Action::Lock.command(), "hasp");
+        assert_eq!(Action::Lock.command(), "loka --lock");
     }
 }

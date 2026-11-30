@@ -48,6 +48,38 @@ fn alpha_at_least(color: &str, floor: f32) -> String {
     }
 }
 
+/// The ink a surface should use on `background`: white or near-black,
+/// whichever a reader can see.  A surface the bar draws itself cannot lean on
+/// the GTK theme's foreground, which answers for the theme's paper, not this
+/// one.
+pub fn ink_on(background: &str) -> String {
+    let Ok(color) = RGBA::parse(background) else {
+        return "#ffffff".to_owned();
+    };
+    let luminance = 0.2126 * color.red() + 0.7152 * color.green() + 0.0722 * color.blue();
+
+    if luminance > 0.55 {
+        "#1c1c1e".to_owned()
+    } else {
+        "#ffffff".to_owned()
+    }
+}
+
+/// The ink and paper for a surface the bar draws itself: the configuration's
+/// own foreground and background (the background opaque enough to read), with
+/// the ink chosen from the paper when no foreground was named.
+pub fn surface_palette(bar: &BarSettings) -> (String, String) {
+    let background =
+        solid(bar.background.as_deref()).unwrap_or_else(|| "rgba(28, 28, 30, 0.96)".to_owned());
+    let foreground = bar
+        .foreground
+        .clone()
+        .filter(|value| !value.is_empty())
+        .unwrap_or_else(|| ink_on(&background));
+
+    (foreground, background)
+}
+
 /// The CSS id for a named surface.  Every character GTK might treat specially
 /// becomes a dash.
 pub fn widget_id(name: &str) -> String {
@@ -170,4 +202,39 @@ pub fn base_css(widget_id: &str, bar: &BarSettings) -> String {
     }
 
     output
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ink_follows_the_paper() {
+        assert_eq!(ink_on("#ffffff"), "#1c1c1e");
+        assert_eq!(ink_on("rgba(28, 28, 30, 0.96)"), "#ffffff");
+        assert_eq!(ink_on("#0a84ff"), "#ffffff");
+        assert_eq!(ink_on("not a colour"), "#ffffff");
+    }
+
+    #[test]
+    fn a_configured_foreground_wins_over_the_paper() {
+        let bar = BarSettings {
+            foreground: Some("#ff0000".to_owned()),
+            background: Some("#ffffff".to_owned()),
+            ..BarSettings::default()
+        };
+
+        assert_eq!(
+            surface_palette(&bar),
+            ("#ff0000".to_owned(), "rgb(255, 255, 255)".to_owned())
+        );
+    }
+
+    #[test]
+    fn a_surface_without_colours_gets_dark_paper_and_white_ink() {
+        let (foreground, background) = surface_palette(&BarSettings::default());
+
+        assert_eq!(foreground, "#ffffff");
+        assert!(background.starts_with("rgba(28, 28, 30"));
+    }
 }

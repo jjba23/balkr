@@ -559,6 +559,7 @@ impl Surface {
                 self.session,
                 Rc::clone(&sources),
                 Rc::clone(&self.overflow),
+                self.config.clone(),
             ));
 
             state.bars.push(balkr::surface::build(
@@ -598,9 +599,11 @@ impl SnapshotHost {
         session: Session,
         menu_sources: Rc<MenuSources>,
         overflow: Rc<state::State>,
+        config: PathBuf,
     ) -> Self {
-        let standard =
-            StandardHost::new(&document.settings, session).with_menu_sources(menu_sources);
+        let standard = StandardHost::new(&document.settings, session)
+            .with_menu_sources(menu_sources)
+            .with_config(config);
 
         Self {
             standard,

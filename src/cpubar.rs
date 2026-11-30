@@ -17,6 +17,7 @@ use gtk4 as gtk;
 
 use crate::bar::ModuleSpec;
 use crate::barmodule::ModuleHost;
+use crate::icons;
 use crate::modules::ModuleContext;
 
 pub const DEFAULT_INTERVAL_SECONDS: u32 = 2;
@@ -125,5 +126,5 @@ fn update(sampler: &Rc<RefCell<CpuSampler>>, host: &ModuleHost) {
     let usage = usage.to_string();
     let values = [("usage", usage.as_str())];
 
-    host.present("{icon} {usage}%", &values);
+    host.present_icon("{icon} {usage}%", icons::CPU, &values);
 }

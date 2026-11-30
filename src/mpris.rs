@@ -40,9 +40,9 @@ const CALL_TIMEOUT_MS: i32 = 2_000;
 /// `#:player "auto"`: follow whichever player last reported it was playing.
 pub const AUTO: &str = "auto";
 
-const PLAY_ICON: &str = "\u{f04b}";
-const PAUSE_ICON: &str = "\u{f04c}";
-const STOP_ICON: &str = "\u{f04d}";
+const PLAY_ICON: &str = crate::icons::MPRIS_PLAY;
+const PAUSE_ICON: &str = crate::icons::MPRIS_PAUSE;
+const STOP_ICON: &str = crate::icons::MPRIS_STOP;
 
 /// The three states MPRIS defines.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

@@ -1,0 +1,632 @@
+// balkr -- a bar surface for GTK4 Wayland shells
+//
+// SPDX-License-Identifier: MIT
+// Copyright © Josep Bigorra <jjbigorra@gmail.com>
+
+//! The bar's own icons, drawn from vectors that ship inside the binary.
+//!
+//! A reading's icon is one of the SVGs in `resources/icons`, compiled in with
+//! `include_bytes!`.  The bar asks GTK for it by name, so the artwork is
+//! rendered at whatever size and device scale the output uses and recoloured
+//! with the widget's CSS colour: a critical battery and a muted speaker take
+//! the bar's palette without a font, a bitmap set or the desktop's icon theme.
+//! That is what makes a reading render the same on a machine with no Nerd Font
+//! and no Adwaita installed at all.
+//!
+//! The artwork is a set of *filled silhouettes*, not hairlines.  GTK's symbolic
+//! path paints fills, so a one-pixel stroke is flattened or dropped; shapes of
+//! 1.5 pixels and up, with holes drawn through `fill-rule="evenodd"`, stay
+//! sharp at 16 px and at any scale a HiDPI output asks for.
+//!
+//! The icons are extracted once per build into a private icon theme under
+//! `$XDG_RUNTIME_DIR/balkr/icons/<hash>/hicolor/scalable/apps/`, and that
+//! directory is added to the display's [`gtk::IconTheme`] search path.  The
+//! extraction needs no build tool, an installed copy carries no extra files
+//! beside the binary, and a session whose theme has no icons at all still draws
+//! the whole bar.  The hash is over the artwork, so a rebuild with new icons
+//! writes a fresh directory instead of serving the previous set from GTK's
+//! caches.
+
+use std::cell::Cell;
+use std::path::{Path, PathBuf};
+
+use gtk::prelude::*;
+use gtk4 as gtk;
+
+/// The size a reading draws its icon at, in pixels at scale 1.
+pub const SIZE: i32 = 16;
+
+/// Every icon in the set, by GTK icon name.
+pub const BUNDLED: &[(&str, &[u8])] = &[
+    (
+        "balkr-audio-0-symbolic",
+        include_bytes!("../resources/icons/balkr-audio-0-symbolic.svg"),
+    ),
+    (
+        "balkr-audio-1-symbolic",
+        include_bytes!("../resources/icons/balkr-audio-1-symbolic.svg"),
+    ),
+    (
+        "balkr-audio-2-symbolic",
+        include_bytes!("../resources/icons/balkr-audio-2-symbolic.svg"),
+    ),
+    (
+        "balkr-audio-3-symbolic",
+        include_bytes!("../resources/icons/balkr-audio-3-symbolic.svg"),
+    ),
+    (
+        "balkr-audio-muted-symbolic",
+        include_bytes!("../resources/icons/balkr-audio-muted-symbolic.svg"),
+    ),
+    (
+        "balkr-backlight-symbolic",
+        include_bytes!("../resources/icons/balkr-backlight-symbolic.svg"),
+    ),
+    (
+        "balkr-battery-0-symbolic",
+        include_bytes!("../resources/icons/balkr-battery-0-symbolic.svg"),
+    ),
+    (
+        "balkr-battery-100-symbolic",
+        include_bytes!("../resources/icons/balkr-battery-100-symbolic.svg"),
+    ),
+    (
+        "balkr-battery-25-symbolic",
+        include_bytes!("../resources/icons/balkr-battery-25-symbolic.svg"),
+    ),
+    (
+        "balkr-battery-50-symbolic",
+        include_bytes!("../resources/icons/balkr-battery-50-symbolic.svg"),
+    ),
+    (
+        "balkr-battery-75-symbolic",
+        include_bytes!("../resources/icons/balkr-battery-75-symbolic.svg"),
+    ),
+    (
+        "balkr-battery-charging-symbolic",
+        include_bytes!("../resources/icons/balkr-battery-charging-symbolic.svg"),
+    ),
+    (
+        "balkr-bluetooth-off-symbolic",
+        include_bytes!("../resources/icons/balkr-bluetooth-off-symbolic.svg"),
+    ),
+    (
+        "balkr-bluetooth-symbolic",
+        include_bytes!("../resources/icons/balkr-bluetooth-symbolic.svg"),
+    ),
+    (
+        "balkr-caps-lock-symbolic",
+        include_bytes!("../resources/icons/balkr-caps-lock-symbolic.svg"),
+    ),
+    (
+        "balkr-chevron-down-symbolic",
+        include_bytes!("../resources/icons/balkr-chevron-down-symbolic.svg"),
+    ),
+    (
+        "balkr-chevron-left-symbolic",
+        include_bytes!("../resources/icons/balkr-chevron-left-symbolic.svg"),
+    ),
+    (
+        "balkr-chevron-right-symbolic",
+        include_bytes!("../resources/icons/balkr-chevron-right-symbolic.svg"),
+    ),
+    (
+        "balkr-chevron-up-symbolic",
+        include_bytes!("../resources/icons/balkr-chevron-up-symbolic.svg"),
+    ),
+    (
+        "balkr-clock-symbolic",
+        include_bytes!("../resources/icons/balkr-clock-symbolic.svg"),
+    ),
+    (
+        "balkr-cpu-symbolic",
+        include_bytes!("../resources/icons/balkr-cpu-symbolic.svg"),
+    ),
+    (
+        "balkr-disk-symbolic",
+        include_bytes!("../resources/icons/balkr-disk-symbolic.svg"),
+    ),
+    (
+        "balkr-inhibit-symbolic",
+        include_bytes!("../resources/icons/balkr-inhibit-symbolic.svg"),
+    ),
+    (
+        "balkr-language-symbolic",
+        include_bytes!("../resources/icons/balkr-language-symbolic.svg"),
+    ),
+    (
+        "balkr-lock-symbolic",
+        include_bytes!("../resources/icons/balkr-lock-symbolic.svg"),
+    ),
+    (
+        "balkr-log-out-symbolic",
+        include_bytes!("../resources/icons/balkr-log-out-symbolic.svg"),
+    ),
+    (
+        "balkr-memory-symbolic",
+        include_bytes!("../resources/icons/balkr-memory-symbolic.svg"),
+    ),
+    (
+        "balkr-mpris-next-symbolic",
+        include_bytes!("../resources/icons/balkr-mpris-next-symbolic.svg"),
+    ),
+    (
+        "balkr-mpris-pause-symbolic",
+        include_bytes!("../resources/icons/balkr-mpris-pause-symbolic.svg"),
+    ),
+    (
+        "balkr-mpris-play-symbolic",
+        include_bytes!("../resources/icons/balkr-mpris-play-symbolic.svg"),
+    ),
+    (
+        "balkr-mpris-previous-symbolic",
+        include_bytes!("../resources/icons/balkr-mpris-previous-symbolic.svg"),
+    ),
+    (
+        "balkr-mpris-stop-symbolic",
+        include_bytes!("../resources/icons/balkr-mpris-stop-symbolic.svg"),
+    ),
+    (
+        "balkr-notifications-symbolic",
+        include_bytes!("../resources/icons/balkr-notifications-symbolic.svg"),
+    ),
+    (
+        "balkr-power-profile-balanced-symbolic",
+        include_bytes!("../resources/icons/balkr-power-profile-balanced-symbolic.svg"),
+    ),
+    (
+        "balkr-power-profile-performance-symbolic",
+        include_bytes!("../resources/icons/balkr-power-profile-performance-symbolic.svg"),
+    ),
+    (
+        "balkr-power-profile-saver-symbolic",
+        include_bytes!("../resources/icons/balkr-power-profile-saver-symbolic.svg"),
+    ),
+    (
+        "balkr-restart-symbolic",
+        include_bytes!("../resources/icons/balkr-restart-symbolic.svg"),
+    ),
+    (
+        "balkr-search-symbolic",
+        include_bytes!("../resources/icons/balkr-search-symbolic.svg"),
+    ),
+    (
+        "balkr-settings-symbolic",
+        include_bytes!("../resources/icons/balkr-settings-symbolic.svg"),
+    ),
+    (
+        "balkr-shut-down-symbolic",
+        include_bytes!("../resources/icons/balkr-shut-down-symbolic.svg"),
+    ),
+    (
+        "balkr-sleep-symbolic",
+        include_bytes!("../resources/icons/balkr-sleep-symbolic.svg"),
+    ),
+    (
+        "balkr-start-symbolic",
+        include_bytes!("../resources/icons/balkr-start-symbolic.svg"),
+    ),
+    (
+        "balkr-temperature-symbolic",
+        include_bytes!("../resources/icons/balkr-temperature-symbolic.svg"),
+    ),
+    (
+        "balkr-wallpaper-symbolic",
+        include_bytes!("../resources/icons/balkr-wallpaper-symbolic.svg"),
+    ),
+    (
+        "balkr-widgets-symbolic",
+        include_bytes!("../resources/icons/balkr-widgets-symbolic.svg"),
+    ),
+    (
+        "balkr-wifi-1-symbolic",
+        include_bytes!("../resources/icons/balkr-wifi-1-symbolic.svg"),
+    ),
+    (
+        "balkr-wifi-2-symbolic",
+        include_bytes!("../resources/icons/balkr-wifi-2-symbolic.svg"),
+    ),
+    (
+        "balkr-wifi-3-symbolic",
+        include_bytes!("../resources/icons/balkr-wifi-3-symbolic.svg"),
+    ),
+    (
+        "balkr-wifi-off-symbolic",
+        include_bytes!("../resources/icons/balkr-wifi-off-symbolic.svg"),
+    ),
+];
+
+/// The mark on the bar's leftmost key.
+pub const START: &str = "balkr-start-symbolic";
+/// The processor.
+pub const CPU: &str = "balkr-cpu-symbolic";
+/// Memory.
+pub const MEMORY: &str = "balkr-memory-symbolic";
+/// A mount point.
+pub const DISK: &str = "balkr-disk-symbolic";
+/// The hottest sensor.
+pub const TEMPERATURE: &str = "balkr-temperature-symbolic";
+/// Screen brightness.
+pub const BACKLIGHT: &str = "balkr-backlight-symbolic";
+/// The audio reading's speaker, when the volume names no level of its own.
+pub const AUDIO: &str = "balkr-audio-2-symbolic";
+/// Audio, silenced.
+pub const AUDIO_MUTED: &str = "balkr-audio-muted-symbolic";
+/// Bluetooth, on.
+pub const BLUETOOTH: &str = "balkr-bluetooth-symbolic";
+/// Bluetooth, off.
+pub const BLUETOOTH_OFF: &str = "balkr-bluetooth-off-symbolic";
+/// Wi-Fi, off or with no network.
+pub const WIFI_OFF: &str = "balkr-wifi-off-symbolic";
+/// Caps Lock is on.
+pub const CAPS_LOCK: &str = "balkr-caps-lock-symbolic";
+/// The keyboard layout.
+pub const LANGUAGE: &str = "balkr-language-symbolic";
+/// The time.
+pub const CLOCK: &str = "balkr-clock-symbolic";
+/// Something is holding an idle inhibitor.
+pub const INHIBIT: &str = "balkr-inhibit-symbolic";
+/// A battery while it charges.
+pub const BATTERY_CHARGING: &str = "balkr-battery-charging-symbolic";
+/// The media player, playing.
+pub const MPRIS_PLAY: &str = "balkr-mpris-play-symbolic";
+/// The media player, paused.
+pub const MPRIS_PAUSE: &str = "balkr-mpris-pause-symbolic";
+/// The media player, stopped.
+pub const MPRIS_STOP: &str = "balkr-mpris-stop-symbolic";
+/// The media player's previous track.
+pub const MPRIS_PREVIOUS: &str = "balkr-mpris-previous-symbolic";
+/// The media player's next track.
+pub const MPRIS_NEXT: &str = "balkr-mpris-next-symbolic";
+/// The launcher's search field.
+pub const SEARCH: &str = "balkr-search-symbolic";
+/// Bálkr's own settings.
+pub const SETTINGS: &str = "balkr-settings-symbolic";
+/// The lock screen.
+pub const LOCK: &str = "balkr-lock-symbolic";
+/// Suspend.
+pub const SLEEP: &str = "balkr-sleep-symbolic";
+/// Restart the machine.
+pub const RESTART: &str = "balkr-restart-symbolic";
+/// Power the machine off.
+pub const SHUT_DOWN: &str = "balkr-shut-down-symbolic";
+/// End the session.
+pub const LOG_OUT: &str = "balkr-log-out-symbolic";
+
+/// The widget cards (gagn).
+pub const WIDGETS: &str = "balkr-widgets-symbolic";
+
+/// The notification centre (gná).
+pub const NOTIFICATIONS: &str = "balkr-notifications-symbolic";
+
+/// The background (skýla).
+pub const WALLPAPER: &str = "balkr-wallpaper-symbolic";
+/// The shelf is closed.
+pub const CHEVRON_DOWN: &str = "balkr-chevron-down-symbolic";
+/// The shelf is open, on a bar along the bottom edge.
+pub const CHEVRON_UP: &str = "balkr-chevron-up-symbolic";
+/// The shelf is closed, on a vertical bar on the left edge.
+pub const CHEVRON_RIGHT: &str = "balkr-chevron-right-symbolic";
+/// The shelf is open, on a vertical bar on the left edge.
+pub const CHEVRON_LEFT: &str = "balkr-chevron-left-symbolic";
+
+/// The speaker that matches `volume` (0…150) and `muted`.
+pub fn audio(volume: i32, muted: bool) -> &'static str {
+    if muted {
+        return AUDIO_MUTED;
+    }
+
+    match volume.clamp(0, 150) {
+        0 => "balkr-audio-0-symbolic",
+        1..=33 => "balkr-audio-1-symbolic",
+        34..=66 => "balkr-audio-2-symbolic",
+        _ => "balkr-audio-3-symbolic",
+    }
+}
+
+/// The battery at `capacity`, or the charging reading while it takes power.
+/// The nearest quarter is drawn, so the icon reads the state rather than
+/// repeating the number beside it.
+pub fn battery(capacity: i32, charging: bool) -> &'static str {
+    if charging {
+        return BATTERY_CHARGING;
+    }
+
+    match capacity.clamp(0, 100) {
+        0..=12 => "balkr-battery-0-symbolic",
+        13..=37 => "balkr-battery-25-symbolic",
+        38..=62 => "balkr-battery-50-symbolic",
+        63..=87 => "balkr-battery-75-symbolic",
+        _ => "balkr-battery-100-symbolic",
+    }
+}
+
+/// Wi-Fi at `signal` percent: one arc is a weak link, three a strong one.
+pub fn wifi(signal: i32) -> &'static str {
+    match signal.clamp(0, 100) {
+        0..=30 => "balkr-wifi-1-symbolic",
+        31..=60 => "balkr-wifi-2-symbolic",
+        _ => "balkr-wifi-3-symbolic",
+    }
+}
+
+/// The power profile's own reading: a bolt for performance, a leaf for the
+/// power saver, and the half-lit circle the daemon calls balanced.
+pub fn power_profile(profile: &str) -> &'static str {
+    let profile = profile.trim().to_ascii_lowercase();
+
+    if profile.contains("performance") {
+        "balkr-power-profile-performance-symbolic"
+    } else if profile.contains("power") && profile.contains("saver") {
+        "balkr-power-profile-saver-symbolic"
+    } else {
+        "balkr-power-profile-balanced-symbolic"
+    }
+}
+
+/// True for a name that is an icon rather than a glyph: the bar's own set, or
+/// any symbolic name the desktop's icon theme answers.
+///
+/// `-symbolic` cannot be the name of a character, so a configuration that says
+/// `#:icon "view-app-grid-symbolic"` gets the icon it asked for; a Nerd Font
+/// glyph keeps the text path it always had.
+pub fn is_icon_name(value: &str) -> bool {
+    value.starts_with("balkr-") || value.ends_with("-symbolic")
+}
+
+thread_local! {
+    /// Whether the bundled set is registered with this thread's display.  A
+    /// thread without one leaves the flag clear, so a later call can finish
+    /// the job once a display exists.
+    static INSTALLED: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Make the bundled set the first answer for its names on the default display.
+///
+/// Idempotent, and cheap after the first call: the files are written only when
+/// they are missing or stale.
+pub fn install() {
+    if INSTALLED.with(Cell::get) {
+        return;
+    }
+
+    let Some(display) = gtk::gdk::Display::default() else {
+        return;
+    };
+
+    let directory = bundle_directory();
+
+    if let Err(error) = extract(&directory) {
+        eprintln!(
+            "balkr: icons: could not write {} ({error}); readings draw without icons",
+            directory.display()
+        );
+
+        return;
+    }
+
+    gtk::IconTheme::for_display(&display).add_search_path(&directory);
+    INSTALLED.with(|installed| installed.set(true));
+}
+
+/// One bundled icon as a bar image, recoloured by the reading's CSS colour.
+pub fn image(name: &str) -> gtk::Image {
+    install();
+
+    let image = gtk::Image::from_icon_name(name);
+
+    image.set_pixel_size(SIZE);
+    image.set_valign(gtk::Align::Center);
+    image.add_css_class("balkr-icon");
+
+    image
+}
+
+/// Where this build's icons live, keyed by the artwork so a new set is not
+/// served from an old directory.
+fn bundle_directory() -> PathBuf {
+    let base = std::env::var_os("XDG_RUNTIME_DIR")
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(std::env::temp_dir);
+
+    base.join("balkr/icons")
+        .join(format!("{:016x}", artwork_hash()))
+}
+
+/// FNV-1a over every name and its bytes: cheap, stable, and enough to tell one
+/// build's artwork from another's.
+fn artwork_hash() -> u64 {
+    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
+
+    for (name, bytes) in BUNDLED {
+        for byte in name.as_bytes().iter().chain(bytes.iter()) {
+            hash ^= u64::from(*byte);
+            hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
+
+    hash
+}
+
+/// Write the set into `directory` as a `hicolor` icon theme.
+///
+/// A file already holding these bytes is left alone: the extraction usually
+/// happens once per build, not once per run.
+fn extract(directory: &Path) -> std::io::Result<()> {
+    let apps = directory.join("hicolor/scalable/apps");
+
+    std::fs::create_dir_all(&apps)?;
+
+    for (name, bytes) in BUNDLED {
+        let path = apps.join(format!("{name}.svg"));
+
+        if std::fs::read(&path).ok().as_deref() == Some(*bytes) {
+            continue;
+        }
+
+        let temporary = apps.join(format!(".{name}.svg.tmp"));
+
+        std::fs::write(&temporary, bytes)?;
+        std::fs::rename(&temporary, &path)?;
+    }
+
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_bundled_name_is_in_the_set() {
+        for name in [
+            START,
+            CPU,
+            MEMORY,
+            DISK,
+            TEMPERATURE,
+            BACKLIGHT,
+            AUDIO,
+            AUDIO_MUTED,
+            BLUETOOTH,
+            BLUETOOTH_OFF,
+            WIFI_OFF,
+            CAPS_LOCK,
+            LANGUAGE,
+            CLOCK,
+            INHIBIT,
+            BATTERY_CHARGING,
+            MPRIS_PLAY,
+            MPRIS_PAUSE,
+            MPRIS_STOP,
+            MPRIS_PREVIOUS,
+            MPRIS_NEXT,
+            SEARCH,
+            SETTINGS,
+            LOCK,
+            SLEEP,
+            RESTART,
+            SHUT_DOWN,
+            LOG_OUT,
+            WIDGETS,
+            NOTIFICATIONS,
+            WALLPAPER,
+            CHEVRON_DOWN,
+            CHEVRON_UP,
+            CHEVRON_LEFT,
+            CHEVRON_RIGHT,
+        ] {
+            assert!(
+                BUNDLED.iter().any(|(bundled, _)| *bundled == name),
+                "{name} is named but not bundled"
+            );
+        }
+    }
+
+    #[test]
+    fn the_set_is_extracted_as_a_hicolor_theme() {
+        // A GTK icon theme is a directory tree: `hicolor/scalable/apps` is
+        // where GTK looks for a vector the current theme does not own.  The
+        // display's own lookup needs a running GTK, which a test binary has
+        // no display for; this pins the half the bar owns.
+        let directory = tempfile::tempdir().expect("temp dir");
+        let apps = directory.path().join("hicolor/scalable/apps");
+
+        extract(directory.path()).expect("extract");
+
+        for (name, bytes) in BUNDLED {
+            let path = apps.join(format!("{name}.svg"));
+
+            assert_eq!(
+                std::fs::read(&path).expect("extracted icon"),
+                *bytes,
+                "{name}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_stale_extraction_is_replaced() {
+        let directory = tempfile::tempdir().expect("temp dir");
+        let (name, bytes) = BUNDLED[0];
+        let path = directory
+            .path()
+            .join("hicolor/scalable/apps")
+            .join(format!("{name}.svg"));
+
+        std::fs::create_dir_all(path.parent().expect("directory")).expect("create");
+        std::fs::write(&path, b"<svg>the previous build's artwork</svg>").expect("write");
+
+        extract(directory.path()).expect("extract");
+
+        assert_eq!(std::fs::read(&path).expect("icon"), *bytes);
+    }
+
+    #[test]
+    fn the_artwork_is_a_filled_silhouette() {
+        // GTK's symbolic path paints fills: a stroke is dropped or flattened,
+        // and a `fill="none"` shape is painted solid.  The set is drawn for
+        // that pipeline, and this keeps a future edit from reintroducing line
+        // art that renders as a blot.
+        for (name, bytes) in BUNDLED {
+            let svg = std::str::from_utf8(bytes).expect("utf-8");
+
+            assert!(svg.starts_with("<svg "), "{name} is not an SVG");
+            assert!(
+                svg.contains("viewBox=\"0 0 16 16\""),
+                "{name} is not on the 16 grid"
+            );
+            assert!(
+                !svg.contains("fill=\"none\""),
+                "{name} leans on fill=\"none\""
+            );
+            assert!(!svg.contains("stroke="), "{name} leans on a stroke");
+        }
+    }
+
+    #[test]
+    fn a_level_is_the_nearest_icon_the_set_has() {
+        assert_eq!(audio(0, false), "balkr-audio-0-symbolic");
+        assert_eq!(audio(20, false), "balkr-audio-1-symbolic");
+        assert_eq!(audio(50, false), "balkr-audio-2-symbolic");
+        assert_eq!(audio(100, false), "balkr-audio-3-symbolic");
+        assert_eq!(audio(70, true), AUDIO_MUTED);
+
+        assert_eq!(battery(0, false), "balkr-battery-0-symbolic");
+        assert_eq!(battery(30, false), "balkr-battery-25-symbolic");
+        assert_eq!(battery(50, false), "balkr-battery-50-symbolic");
+        assert_eq!(battery(80, false), "balkr-battery-75-symbolic");
+        assert_eq!(battery(100, false), "balkr-battery-100-symbolic");
+        assert_eq!(battery(3, true), BATTERY_CHARGING);
+
+        assert_eq!(wifi(10), "balkr-wifi-1-symbolic");
+        assert_eq!(wifi(50), "balkr-wifi-2-symbolic");
+        assert_eq!(wifi(90), "balkr-wifi-3-symbolic");
+
+        assert_eq!(
+            power_profile("performance"),
+            "balkr-power-profile-performance-symbolic"
+        );
+        assert_eq!(
+            power_profile("power-saver"),
+            "balkr-power-profile-saver-symbolic"
+        );
+        assert_eq!(
+            power_profile("balanced"),
+            "balkr-power-profile-balanced-symbolic"
+        );
+        assert_eq!(
+            power_profile("something new"),
+            "balkr-power-profile-balanced-symbolic"
+        );
+    }
+
+    #[test]
+    fn an_icon_name_is_told_from_a_glyph() {
+        assert!(is_icon_name("balkr-audio-2-symbolic"));
+        assert!(is_icon_name("view-app-grid-symbolic"));
+        assert!(!is_icon_name("view-app-grid"));
+        assert!(!is_icon_name("\u{f028}"));
+    }
+}

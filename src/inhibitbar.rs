@@ -14,6 +14,7 @@ use gtk4 as gtk;
 
 use crate::bar::ModuleSpec;
 use crate::barmodule::ModuleHost;
+use crate::icons;
 use crate::inhibitors::{describe, parse};
 use crate::modules::ModuleContext;
 
@@ -63,7 +64,11 @@ fn update(module: &ModuleSpec, host: &ModuleHost) {
             .format
             .as_deref()
             .unwrap_or("{icon} {count}");
-        let icon = callback_host.settings().icon.as_deref().unwrap_or("");
+        let icon = callback_host
+            .settings()
+            .icon
+            .as_deref()
+            .unwrap_or(icons::INHIBIT);
         let values = [("count", count.as_str())];
 
         callback_host.present_with(format, icon, Some(tooltip), &values);

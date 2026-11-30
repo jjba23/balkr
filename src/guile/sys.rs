@@ -1,5 +1,4 @@
-// hasp -- a lock screen and session authenticator written in Rust, GTK4 and
-// GNU Guile Scheme
+// balkr -- a bar surface for GTK4 Wayland shells
 //
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>

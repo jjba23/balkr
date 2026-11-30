@@ -15,6 +15,7 @@
 //! without a shell behind it.  A host that wants its own extra modules builds
 //! those itself and falls back to this table for the kinds it does not own.
 
+use std::path::PathBuf;
 use std::rc::Rc;
 
 use gtk4 as gtk;
@@ -53,6 +54,9 @@ pub struct ModuleContext {
     pub spacing: i32,
     pub icon_font: Option<String>,
     pub bar: BarSettings,
+    /// The settings file this run was given.  The start menu's own
+    /// "Settings…" row opens it; it is not a second configuration authority.
+    pub config: PathBuf,
     /// The dictionary and Orbit corpus the global menu reads.  It is shared,
     /// immutable data, not a second configuration authority.
     pub menu_sources: Rc<MenuSources>,
@@ -65,8 +69,16 @@ impl ModuleContext {
             spacing: bar.spacing,
             icon_font: bar.icon_font.clone(),
             bar: bar.clone(),
+            config: crate::settings::default_config_path(),
             menu_sources: Rc::new(MenuSources::default()),
         }
+    }
+
+    /// Point the start menu's settings row at the file this run was given.
+    pub fn with_config(mut self, config: impl Into<PathBuf>) -> Self {
+        self.config = config.into();
+
+        self
     }
 }
 
@@ -147,6 +159,13 @@ impl StandardHost {
 
     pub fn with_menu_sources(mut self, sources: Rc<MenuSources>) -> Self {
         self.context.menu_sources = sources;
+
+        self
+    }
+
+    /// Point the start menu's settings row at the file this run was given.
+    pub fn with_config(mut self, config: impl Into<PathBuf>) -> Self {
+        self.context = self.context.with_config(config);
 
         self
     }

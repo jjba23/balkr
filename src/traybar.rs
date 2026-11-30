@@ -59,9 +59,8 @@ pub fn module(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> 
     host.add_class("whelk-tray-box");
 
     let more = gtk::MenuButton::new();
-    let chevron = gtk::Image::from_icon_name("pan-down-symbolic");
+    let chevron = crate::icons::image(crate::icons::CHEVRON_DOWN);
 
-    chevron.set_pixel_size(16);
     more.set_child(Some(&chevron));
     more.add_css_class("flat");
     more.add_css_class("whelk-tray-more");

@@ -22,11 +22,12 @@ use gtk4 as gtk;
 
 use crate::bar::ModuleSpec;
 use crate::barmodule::ModuleHost;
+use crate::icons;
 use crate::modules::ModuleContext;
 
 pub const DEFAULT_INTERVAL_SECONDS: u32 = 1;
 pub const DEFAULT_TOOLTIP: &str = "Caps Lock is on";
-const DEFAULT_FORMAT: &str = "⇪";
+const DEFAULT_FORMAT: &str = "{icon}";
 const LEDS_ROOT: &str = "/sys/class/leds";
 
 /// Every Caps Lock LED under `root`, in a stable order.
@@ -109,5 +110,5 @@ fn update(host: &ModuleHost) {
 
     host.set_visible(true);
     host.add_class("locked");
-    host.present_default(DEFAULT_FORMAT, "", DEFAULT_TOOLTIP, &values);
+    host.present_default(DEFAULT_FORMAT, icons::CAPS_LOCK, DEFAULT_TOOLTIP, &values);
 }

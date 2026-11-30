@@ -41,6 +41,7 @@ pub mod foreign_toplevel;
 pub mod format;
 pub mod globalmenu;
 pub mod guile;
+pub mod icons;
 pub mod inhibitbar;
 pub mod inhibitors;
 pub mod json;

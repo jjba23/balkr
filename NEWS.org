@@ -6,6 +6,60 @@ release under what was added, changed or verified.
 
 * Releases
 
+** v0.9.0 (2026-11-30)
+
+*** Added
+
+- *The bar's icons are its own vector artwork, not a font.*  Readings no longer
+  depend on Nerd Font, Font Awesome or the desktop's icon theme: 49 SVGs in
+  =resources/icons= are compiled into the binary with =include_bytes!=, written
+  once per build into a private =hicolor= theme under
+  =$XDG_RUNTIME_DIR/balkr/icons/<hash>/= and registered with GTK, which renders
+  them at any size and scale in the reading's CSS colour.  The set is drawn as
+  filled silhouettes because GTK's symbolic pipeline paints fills, and a test
+  keeps =stroke= and =fill="none"= out of the artwork.  The =media-controls=
+  transport now draws its previous, play/pause and next marks from the set too,
+  so no built-in reading types a character for its icon.  No build tool or
+  extra file is added, so the Nix, Guix and distribution packages stay as they
+  were.
+- *The =start= key is a system menu, the way macOS has one.*  It opens on a
+  search field that filters desktop entries by name, generic name and keywords
+  (Return starts the highlighted one, Up/Down move, Escape clears and then
+  closes) over the session's verbs: Settings…, Lock Screen, Sleep, Restart…,
+  Shut Down… and Log Out….  The three that end a session ask on a second page
+  of the same popover, so the bar never ends one on a single misclick.  A bar
+  that carries the key asks for on-demand keyboard focus when the surface is
+  created, because a search field is useless without it and a compositor grants
+  that focus on the very click that opens the menu.
+
+*** Changed
+
+- =#:icon= takes a bundled icon name, or any symbolic name the desktop's theme
+  answers, and draws it as a widget; anything else is still a glyph in
+  =#:icon-font=.  =cpu=, =memory=, =disk=, =temperature=, =backlight=, =audio=,
+  =battery=, =wifi=, =bluetooth=, =mpris=, =power-profile=, =keyboard=,
+  =language= and =inhibit= now draw their bundled mark by default, and the
+  =start= key and the overflow shelf wear theirs.
+- *The clicks open Bálkr's own family, not the old WheLK-era names.*  The
+  launcher is =hittir= (=$HITTIR_BIN= replaces =$FLIT_BIN=), the clipboard is
+  =hittir --mode clipboard=, the lock screen is =loka --lock=, the notification
+  centre is =gna --toggle=, the night light is =kveld --toggle=, the widget
+  cards are =gagn --toggle= and the wallpaper steps with =skyla next=.  The bar
+  menu -- right-click the start key, or an empty stretch of the bar -- carries
+  those verbs over bundled icons: search everything, next wallpaper, widgets,
+  notifications and night light beside Edit settings… and Reload settings, and
+  it is painted with the bar's own ink and paper.  No code path or README line
+  names =flit=, =hasp=, =chime= or =dusk= any more.
+
+*** Fixed
+
+- =battery= takes =#:icon= over its bundled marks, and its charging bolt over
+  both: the level icons are the fallback, not the rule.
+- The confirm page of the =start= menu asks its question at its own height,
+  with Cancel and a red confirm, instead of inheriting the search page's.
+- A search with more results than fit scrolls inside the popover, and Up/Down
+  keeps the highlighted row in view.
+
 ** v0.8.7 (2026-11-30)
 
 *** Changed

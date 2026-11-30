@@ -502,8 +502,13 @@ pub struct DesktopAction {
 pub struct DesktopEntry {
     pub id: String,
     pub name: String,
+    /// `GenericName`, when the entry has one: "Web Browser" under "Firefox".
+    pub generic_name: Option<String>,
     pub icon: Option<String>,
     pub exec: String,
+    /// `Keywords`, split the way the specification spells them: a search may
+    /// match them as well as the name.
+    pub keywords: Vec<String>,
     pub actions: Vec<DesktopAction>,
 }
 
@@ -612,6 +617,22 @@ pub fn parse_desktop_entry(text: &str, filename: &str) -> Option<DesktopEntry> {
         .map(|icon| icon.trim())
         .filter(|icon| !icon.is_empty())
         .map(str::to_owned);
+    let generic_name = entry
+        .get("GenericName")
+        .map(|name| name.trim())
+        .filter(|name| !name.is_empty())
+        .map(str::to_owned);
+    let keywords = entry
+        .get("Keywords")
+        .map(|keywords| {
+            keywords
+                .split(';')
+                .map(str::trim)
+                .filter(|keyword| !keyword.is_empty())
+                .map(str::to_owned)
+                .collect()
+        })
+        .unwrap_or_default();
     let exec = entry.get("Exec").cloned().unwrap_or_default();
     let mut actions = Vec::new();
     let mut seen = HashSet::new();
@@ -649,8 +670,10 @@ pub fn parse_desktop_entry(text: &str, filename: &str) -> Option<DesktopEntry> {
     Some(DesktopEntry {
         id: filename.trim_end_matches(".desktop").to_owned(),
         name,
+        generic_name,
         icon,
         exec,
+        keywords,
         actions,
     })
 }
@@ -1456,8 +1479,10 @@ mod tests {
         let desktop = DesktopEntry {
             id: "example".to_owned(),
             name: "Example".to_owned(),
+            generic_name: None,
             icon: None,
             exec: "example %u".to_owned(),
+            keywords: Vec::new(),
             actions: vec![DesktopAction {
                 id: "new-window".to_owned(),
                 name: "New Window".to_owned(),
@@ -1620,8 +1645,10 @@ mod tests {
         let desktop = DesktopEntry {
             id: "example".to_owned(),
             name: "Desktop Name".to_owned(),
+            generic_name: None,
             icon: None,
             exec: "example".to_owned(),
+            keywords: Vec::new(),
             actions: Vec::new(),
         };
         let built = build_menus(

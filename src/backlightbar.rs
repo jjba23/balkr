@@ -15,6 +15,7 @@ use gtk4 as gtk;
 
 use crate::bar::ModuleSpec;
 use crate::barmodule::ModuleHost;
+use crate::icons;
 use crate::modules::ModuleContext;
 
 pub const DEFAULT_INTERVAL_SECONDS: u32 = 5;
@@ -97,5 +98,5 @@ fn update(device: Option<&str>, host: &ModuleHost) {
     let value = percent.to_string();
     let values = [("percent", value.as_str())];
 
-    host.present("{icon}", &values);
+    host.present_icon("{icon}", icons::BACKLIGHT, &values);
 }

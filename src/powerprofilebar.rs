@@ -15,9 +15,11 @@
 //! gestures belong to the module, so a configuration that names `#:on-click` or
 //! `#:on-click-right` keeps its own commands.
 //!
-//! The default glyph is a leaf, not the bolt this file used to wear: the
-//! battery module spends the bolt on its charging reading, and two bolts a few
-//! pixels apart read as one broken thing.
+//! The reading wears a bundled icon for the profile it is in -- a bolt for
+//! performance, a leaf for the power saver, a half-lit circle for balanced --
+//! not the single bolt this file used to draw: the battery module spends the
+//! bolt on its charging reading, and two bolts a few pixels apart read as one
+//! broken thing.
 
 use std::time::Duration;
 
@@ -28,6 +30,7 @@ use crate::bar::{BarSettings, ModuleSpec};
 use crate::barmodule::{self, ModuleHost, WeakModuleHost};
 use crate::command;
 use crate::format;
+use crate::icons;
 use crate::modules::ModuleContext;
 use crate::style;
 
@@ -36,7 +39,6 @@ pub const LIST_COMMAND: &str = "powerprofilesctl list";
 pub const DEFAULT_INTERVAL_SECONDS: u32 = 5;
 
 const CYCLE_COMMAND: &str = "powerprofilesctl cycle";
-const DEFAULT_ICON: &str = "\u{f06c}";
 const DEFAULT_FORMAT: &str = "{icon}";
 const DEFAULT_TOOLTIP: &str =
     "Power profile: {profile}\nClick: next profile · Right-click: all profiles";
@@ -420,7 +422,12 @@ fn update(host: &ModuleHost) {
         clear_profile_classes(&callback_host);
         callback_host.add_class(&profile_class(&profile));
         callback_host.set_visible(true);
-        callback_host.present_default(DEFAULT_FORMAT, DEFAULT_ICON, DEFAULT_TOOLTIP, &values);
+        callback_host.present_default(
+            DEFAULT_FORMAT,
+            icons::power_profile(&profile),
+            DEFAULT_TOOLTIP,
+            &values,
+        );
     });
 }
 

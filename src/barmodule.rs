@@ -22,6 +22,7 @@ use gtk4 as gtk;
 use crate::bar::ModuleSpec;
 use crate::command::{self, CommandHandle};
 use crate::format;
+use crate::icons;
 use crate::sources;
 
 pub const DEFAULT_INTERVAL_SECONDS: u32 = 1;
@@ -179,6 +180,10 @@ struct HostInner {
     kind: String,
     settings: ModuleSettings,
     icon_font: Option<String>,
+    /// The bundled icon a reading wears, made once and then reused: a
+    /// configuration may change it on every refresh (the battery's level, the
+    /// speaker's waves), so the widget is kept and given a new name.
+    icon: RefCell<Option<gtk::Image>>,
     label: RefCell<Option<gtk::Label>>,
     text: RefCell<String>,
     state: RefCell<ModuleState>,
@@ -273,6 +278,7 @@ impl ModuleHost {
                 kind: module.kind.clone(),
                 settings,
                 icon_font: icon_font.map(str::to_owned),
+                icon: RefCell::new(None),
                 label: RefCell::new(None),
                 text: RefCell::new(String::new()),
                 state: RefCell::new(ModuleState::default()),
@@ -458,6 +464,22 @@ impl ModuleHost {
         self.present_with(format, icon, self.inner.settings.tooltip.as_deref(), values);
     }
 
+    /// [`present`](Self::present) with the icon a reading wears when the
+    /// configuration named none.  The default is a bundled name (see
+    /// [`crate::icons`]); a configuration's own `#:icon` still wins, glyph or
+    /// icon.
+    pub fn present_icon(&self, default_format: &str, default_icon: &str, values: &[(&str, &str)]) {
+        let icon = self.inner.settings.icon.as_deref().unwrap_or(default_icon);
+        let format = self
+            .inner
+            .settings
+            .format
+            .as_deref()
+            .unwrap_or(default_format);
+
+        self.present_with(format, icon, self.inner.settings.tooltip.as_deref(), values);
+    }
+
     /// [`present`](Self::present) with the defaults a module supplies for the
     /// three options a configuration may override: the format, the icon and the
     /// tooltip.  A module with a tooltip worth having by default uses this, so
@@ -483,9 +505,27 @@ impl ModuleHost {
         tooltip: Option<&str>,
         values: &[(&str, &str)],
     ) {
-        let icon_markup = format::icon_markup(icon, self.inner.icon_font.as_deref());
-        let plain = render_values(format, icon, &icon_markup, false, values);
-        let markup = render_values(format, icon, &icon_markup, true, values);
+        // An icon name is a widget in front of the label; anything else is a
+        // glyph the format itself carries, drawn from the bar's icon font.  A
+        // format without `{icon}` did not ask for a leading mark, so it keeps
+        // the exact layout it had before the set was bundled.
+        let bundled = icons::is_icon_name(icon)
+            .then_some(icon)
+            .filter(|_| format.contains("{icon}"));
+
+        self.set_icon(bundled);
+
+        let icon_text = if bundled.is_some() { "" } else { icon };
+        let icon_markup = match bundled {
+            Some(_) => String::new(),
+            None => format::icon_markup(icon, self.inner.icon_font.as_deref()),
+        };
+        let format = match bundled {
+            Some(_) => format::strip_icon(format),
+            None => format.to_owned(),
+        };
+        let plain = render_values(&format, icon_text, &icon_markup, false, values);
+        let markup = render_values(&format, icon_text, &icon_markup, true, values);
 
         *self.inner.text.borrow_mut() = plain.clone();
 
@@ -508,6 +548,42 @@ impl ModuleHost {
 
             if let Some(root) = self.root() {
                 root.set_tooltip_markup(Some(&tooltip_markup));
+            }
+        }
+    }
+
+    /// Show `name` as this reading's icon, or hide the icon entirely.
+    ///
+    /// The image is prepended to the module's box, so a reading's layout is
+    /// always its icon and then its label, whatever order the factory added
+    /// them in.
+    fn set_icon(&self, name: Option<&str>) {
+        let Some(root) = self.root() else {
+            return;
+        };
+
+        match name {
+            Some(name) => {
+                let existing = self.inner.icon.borrow().clone();
+                let image = match existing {
+                    Some(image) => image,
+                    None => {
+                        let image = icons::image(name);
+
+                        root.prepend(&image);
+                        *self.inner.icon.borrow_mut() = Some(image.clone());
+
+                        image
+                    }
+                };
+
+                image.set_icon_name(Some(name));
+                image.set_visible(true);
+            }
+            None => {
+                if let Some(image) = self.inner.icon.borrow().as_ref() {
+                    image.set_visible(false);
+                }
             }
         }
     }
@@ -696,6 +772,27 @@ thread_local! {
 /// Only popovers opened from the bar itself belong here: a submenu inside an
 /// open menu is nested in it, and closing the parent would take the submenu
 /// with it.
+/// One row of a menu: a bundled icon, a name, nothing else.  The system menu
+/// and the bar's own context menu both build their rows here, so every menu
+/// keeps the same height, spacing and icon size.
+pub fn menu_row(icon: &str, label: &str) -> gtk::Button {
+    let button = gtk::Button::new();
+
+    button.add_css_class("flat");
+    button.add_css_class("whelk-menu-row");
+
+    let content = gtk::Box::new(gtk::Orientation::Horizontal, 10);
+    let text = gtk::Label::new(Some(label));
+
+    text.set_xalign(0.0);
+    text.set_hexpand(true);
+    content.append(&icons::image(icon));
+    content.append(&text);
+    button.set_child(Some(&content));
+
+    button
+}
+
 pub fn watch_popover(popover: &gtk::Popover) {
     BAR_POPOVERS.with(|popovers| {
         let mut popovers = popovers.borrow_mut();

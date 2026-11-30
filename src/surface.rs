@@ -20,7 +20,11 @@ use gtk4 as gtk;
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 
 use crate::bar::{BarSettings, Edge as BarEdge, Layer as BarLayer, ModuleSpec};
-use crate::{a11y, autohide, barmodule, sources};
+use crate::{a11y, actions, autohide, barmodule, icons, sources, style};
+
+/// One family verb in the bar's own menu: its icon, its label, the tooltip that
+/// names the program, and the action a click runs.
+type MenuVerb = (&'static str, &'static str, &'static str, fn());
 
 /// The host half of a bar.
 ///
@@ -291,7 +295,7 @@ fn configure_layer_shell(
     } else {
         -1
     });
-    window.set_keyboard_mode(if bar.keyboard {
+    window.set_keyboard_mode(if asks_for_keyboard(bar) {
         KeyboardMode::OnDemand
     } else {
         KeyboardMode::None
@@ -302,6 +306,21 @@ fn configure_layer_shell(
     }
 
     apply_surface_size(window, bar, content, monitor);
+}
+
+/// Whether the bar must be able to receive the keyboard.
+///
+/// `#:keyboard?` asks for it explicitly.  A `start` key needs it without being
+/// asked: its popover opens on a search field.  The request is made when the
+/// surface is created rather than when the popover opens, because a compositor
+/// grants on-demand focus on a click -- and the click that opens the menu is
+/// the one that has to grant it.
+fn asks_for_keyboard(bar: &BarSettings) -> bool {
+    bar.keyboard
+        || [&bar.left, &bar.center, &bar.right, &bar.overflow]
+            .into_iter()
+            .flatten()
+            .any(|module| module.kind == "start")
 }
 
 fn bar_thickness(bar: &BarSettings, content: &gtk::CenterBox) -> i32 {
@@ -415,14 +434,13 @@ fn append_overflow(
     append_modules(&overflow, &bar_settings.overflow, &*host);
 
     let (closed_icon, open_icon) = if vertical {
-        ("pan-up-symbolic", "pan-down-symbolic")
+        (crate::icons::CHEVRON_UP, crate::icons::CHEVRON_DOWN)
     } else {
-        ("pan-start-symbolic", "pan-end-symbolic")
+        (crate::icons::CHEVRON_LEFT, crate::icons::CHEVRON_RIGHT)
     };
     let toggle = gtk::ToggleButton::new();
-    let icon = gtk::Image::from_icon_name(closed_icon);
+    let icon = crate::icons::image(closed_icon);
 
-    icon.set_pixel_size(16);
     toggle.set_child(Some(&icon));
     toggle.add_css_class("flat");
     toggle.add_css_class("whelk-overflow-toggle");
@@ -665,6 +683,7 @@ fn build_bar_context_menu(
 
     popover.set_autohide(true);
     popover.set_has_arrow(false);
+    popover.add_css_class("balkr-menu-popover");
     popover.set_parent(bar);
     barmodule::watch_popover(&popover);
 
@@ -680,15 +699,60 @@ fn build_bar_context_menu(
     heading.set_margin_top(4);
     heading.set_margin_bottom(4);
 
-    let edit = gtk::Button::with_label("Edit settings…");
-    edit.add_css_class("flat");
-    edit.set_halign(gtk::Align::Start);
+    // The family's verbs, in the order the menu shows them: the job, the icon,
+    // and the one line that does it.
+    let verbs: [MenuVerb; 5] = [
+        (
+            icons::SEARCH,
+            "Search everything…",
+            "Applications, files, windows and the web (hittir)",
+            || actions::open_launcher(None),
+        ),
+        (
+            icons::WALLPAPER,
+            "Next wallpaper",
+            "Step to the next picture (skyla)",
+            actions::wallpaper,
+        ),
+        (
+            icons::WIDGETS,
+            "Widgets",
+            "Show or hide the widget cards (gagn)",
+            actions::widgets,
+        ),
+        (
+            icons::NOTIFICATIONS,
+            "Notifications",
+            "Show or hide the notification centre (gna)",
+            actions::notifications,
+        ),
+        (
+            icons::SLEEP,
+            "Night light",
+            "Warm the screen at night (kveld)",
+            actions::night_light,
+        ),
+    ];
+    let divider = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    let edit = barmodule::menu_row(icons::SETTINGS, "Edit settings…");
+    let reload = barmodule::menu_row(icons::RESTART, "Reload settings");
 
-    let reload = gtk::Button::with_label("Reload settings");
-    reload.add_css_class("flat");
-    reload.set_halign(gtk::Align::Start);
-
+    divider.add_css_class("balkr-menu-divider");
     menu.append(&heading);
+
+    for (icon, label, tooltip, run) in verbs {
+        let row = barmodule::menu_row(icon, label);
+        let popover = popover.clone();
+
+        row.set_tooltip_text(Some(tooltip));
+        row.connect_clicked(move |_| {
+            run();
+            popover.popdown();
+        });
+        menu.append(&row);
+    }
+
+    menu.append(&divider);
     menu.append(&edit);
     menu.append(&reload);
     popover.set_child(Some(&menu));
@@ -722,7 +786,11 @@ fn build_bar_context_menu(
         let root = bar_for_pick.clone().upcast::<gtk::Widget>();
         let target = bar_for_pick.pick(x, y, gtk::PickFlags::DEFAULT);
         let structural = target.as_ref().is_some_and(|target| {
-            target == &root || target == &start || target == &center || target == &end
+            target == &root
+                || target == &start
+                || target == &center
+                || target == &end
+                || within(target, &start)
         });
 
         if !structural {
@@ -734,6 +802,23 @@ fn build_bar_context_menu(
         popover.popup();
     });
     bar.add_controller(gesture);
+}
+
+/// Whether `widget` is `ancestor` or lives inside it.  The start key is a
+/// button inside its box, so a right-click on the key has to walk up to the
+/// box the menu's hit test knows.
+fn within(widget: &gtk::Widget, ancestor: &gtk::Widget) -> bool {
+    let mut current = Some(widget.clone());
+
+    while let Some(widget) = current {
+        if &widget == ancestor {
+            return true;
+        }
+
+        current = widget.parent();
+    }
+
+    false
 }
 
 fn update_clock(label: &gtk::Label, format: &str) {
@@ -754,12 +839,18 @@ fn install_css(bar: &BarSettings, widget_id: &str, host: &dyn BarHost) -> Option
         .whelk-clock {
             font-weight: 700;
         }
-        .balkr-menu {
-            padding: 4px;
+        .whelk-menu-row {
+            padding: 5px 8px;
+            min-height: 0;
+            border-radius: 7px;
         }
-        .balkr-menu-heading {
-            font-weight: 700;
-            opacity: 0.7;
+        .whelk-menu-row:hover {
+            background-color: alpha(currentColor, 0.10);
+        }
+        .balkr-menu-divider {
+            min-height: 1px;
+            margin: 4px 6px;
+            background-color: alpha(currentColor, 0.12);
         }
         .whelk-overflow-box {
             padding: 6px;
@@ -802,9 +893,32 @@ fn install_css(bar: &BarSettings, widget_id: &str, host: &dyn BarHost) -> Option
         }
         ";
     let generated = host.css(bar, widget_id);
+    let (foreground, background) = style::surface_palette(bar);
+    let menu = format!(
+        "popover.balkr-menu-popover > contents {{
+            padding: 6px;
+            color: {foreground};
+            background-color: {background};
+            border: 1px solid alpha({foreground}, 0.14);
+            border-radius: 12px;
+        }}
+        .balkr-menu {{
+            padding: 4px;
+        }}
+        .balkr-menu-heading {{
+            font-weight: 700;
+            color: alpha({foreground}, 0.62);
+        }}
+        .balkr-menu .whelk-menu-row {{
+            color: {foreground};
+        }}
+        .balkr-menu .whelk-menu-row:hover {{
+            background-color: alpha({foreground}, 0.10);
+        }}"
+    );
     let css = gtk::CssProvider::new();
 
-    css.load_from_string(&format!("{base}\n{generated}"));
+    css.load_from_string(&format!("{base}\n{menu}\n{generated}"));
 
     gtk::style_context_add_provider_for_display(
         &display,
@@ -813,4 +927,39 @@ fn install_css(bar: &BarSettings, widget_id: &str, host: &dyn BarHost) -> Option
     );
 
     Some(css)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::collections::BTreeMap;
+
+    fn module(kind: &str) -> ModuleSpec {
+        ModuleSpec {
+            kind: kind.to_owned(),
+            options: BTreeMap::new(),
+        }
+    }
+
+    #[test]
+    fn a_start_key_asks_for_the_keyboard_without_being_told() {
+        let mut bar = BarSettings::default();
+
+        assert!(!asks_for_keyboard(&bar));
+
+        bar.right.push(module("clock"));
+        assert!(
+            !asks_for_keyboard(&bar),
+            "a reading that needs no typing must not ask for the keyboard"
+        );
+
+        bar.overflow.push(module("start"));
+        assert!(
+            asks_for_keyboard(&bar),
+            "the menu's search field needs the keyboard even from the shelf"
+        );
+
+        bar.keyboard = true;
+        assert!(asks_for_keyboard(&bar));
+    }
 }

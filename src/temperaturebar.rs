@@ -32,7 +32,7 @@ pub const DEFAULT_INTERVAL_SECONDS: u32 = 10;
 /// Degrees at which the reading is marked critical (the `critical` CSS class).
 pub const DEFAULT_CRITICAL: i64 = 90;
 pub const DEFAULT_FORMAT: &str = "{icon} {temperature}°C";
-pub const DEFAULT_ICON: &str = "";
+pub const DEFAULT_ICON: &str = crate::icons::TEMPERATURE;
 pub const DEFAULT_TOOLTIP: &str = "{sensor}: {temperature}°C";
 const HWMON_ROOT: &str = "/sys/class/hwmon";
 const THERMAL_ROOT: &str = "/sys/class/thermal";

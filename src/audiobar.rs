@@ -5,9 +5,10 @@
 
 //! The default-sink volume, ported from `modules/audio.c`.
 //!
-//! wpctl is tried first and pactl is the fallback.  The bar shows the speaker
-//! glyph by default; a configuration that wants the number writes it in its
-//! own `#:format`.
+//! wpctl is tried first and pactl is the fallback.  The bar shows the bundled
+//! speaker by default, with as many waves as the volume has and a slash while
+//! muted; a configuration that wants the number writes it in its own
+//! `#:format`.
 //!
 //! A bar has no OSD to raise: an on-screen display is a shell's surface, and
 //! this program is a bar.  The module therefore draws the reading only.
@@ -16,6 +17,7 @@ use gtk4 as gtk;
 
 use crate::bar::ModuleSpec;
 use crate::barmodule::ModuleHost;
+use crate::icons;
 use crate::modules::ModuleContext;
 
 pub const COMMAND: &str = "wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null || \
@@ -98,7 +100,11 @@ fn update(module: &ModuleSpec, host: &ModuleHost) {
             .format
             .as_deref()
             .unwrap_or("{icon}");
-        let mut icon = callback_host.settings().icon.as_deref().unwrap_or("");
+        let mut icon = callback_host
+            .settings()
+            .icon
+            .as_deref()
+            .unwrap_or_else(|| icons::audio(reading.volume, reading.muted));
         let muted_format = module
             .text("muted-format")
             .filter(|value| !value.is_empty());

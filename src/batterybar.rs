@@ -25,6 +25,7 @@ use gtk4 as gtk;
 
 use crate::bar::{BarSettings, ModuleSpec};
 use crate::barmodule::{self, ModuleHost};
+use crate::icons;
 use crate::modules::ModuleContext;
 use crate::style;
 
@@ -634,6 +635,22 @@ pub fn module(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> 
     Some(root)
 }
 
+/// The mark a battery wears: the configuration's own icon when it named one
+/// (`#:charging-icon` first while charging), otherwise the bundled level, or
+/// the bolt while the pack takes power.
+fn icon_for(module: &ModuleSpec, capacity: i32, charging: bool) -> String {
+    let configured = module.text("icon");
+
+    if charging {
+        module
+            .text("charging-icon")
+            .or(configured)
+            .unwrap_or_else(|| icons::BATTERY_CHARGING.to_owned())
+    } else {
+        configured.unwrap_or_else(|| icons::battery(capacity, false).to_owned())
+    }
+}
+
 fn update(module: &ModuleSpec, device: Option<&str>, host: &ModuleHost) {
     let Some(reading) = read(device) else {
         host.set_visible(false);
@@ -688,14 +705,9 @@ fn update(module: &ModuleSpec, device: Option<&str>, host: &ModuleHost) {
     let mut format = module
         .text("format")
         .unwrap_or_else(|| "{icon} {capacity}%".to_owned());
-    let mut icon = module.text("icon").unwrap_or_default();
-    let charging_icon = module.text("charging-icon");
+    let icon = icon_for(module, reading.capacity, charging);
 
     if charging {
-        if let Some(value) = charging_icon.as_deref() {
-            icon = value.to_owned();
-        }
-
         if let Some(value) = module.text("charging-format") {
             format = value;
         } else if !module
@@ -904,4 +916,52 @@ fn install_css(bar: &BarSettings) -> Option<gtk::CssProvider> {
     );
 
     Some(provider)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::bar::SchemeValue;
+    use std::collections::BTreeMap;
+
+    fn module(options: &[(&str, &str)]) -> ModuleSpec {
+        ModuleSpec {
+            kind: "battery".to_owned(),
+            options: options
+                .iter()
+                .map(|(key, value)| ((*key).to_owned(), SchemeValue::Text((*value).to_owned())))
+                .collect::<BTreeMap<_, _>>(),
+        }
+    }
+
+    #[test]
+    fn a_charging_pack_keeps_a_configured_icon() {
+        let module = module(&[("icon", "\u{f240}")]);
+
+        assert_eq!(icon_for(&module, 34, true), "\u{f240}");
+        assert_eq!(icon_for(&module, 34, false), "\u{f240}");
+    }
+
+    #[test]
+    fn a_charging_icon_wins_while_charging() {
+        let module = module(&[
+            ("icon", "balkr-battery-50-symbolic"),
+            ("charging-icon", "mine"),
+        ]);
+
+        assert_eq!(icon_for(&module, 34, true), "mine");
+        assert_eq!(icon_for(&module, 34, false), "balkr-battery-50-symbolic");
+    }
+
+    #[test]
+    fn the_bundle_answers_when_the_config_names_nothing() {
+        assert_eq!(icon_for(&module(&[]), 34, true), icons::BATTERY_CHARGING);
+        assert_eq!(icon_for(&module(&[]), 80, false), icons::battery(80, false));
+    }
+
+    #[test]
+    fn an_empty_icon_opts_out() {
+        assert_eq!(icon_for(&module(&[("icon", "")]), 34, true), "");
+        assert_eq!(icon_for(&module(&[("icon", "")]), 34, false), "");
+    }
 }

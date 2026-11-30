@@ -22,13 +22,14 @@ use gtk4 as gtk;
 use crate::bar::{BarSettings, ModuleSpec};
 use crate::barmodule::{self, ModuleHost, WeakModuleHost};
 use crate::command;
+use crate::icons;
 use crate::modules::ModuleContext;
 use crate::style;
 
 pub const COMMAND: &str = "niri msg keyboard-layouts";
 pub const DEFAULT_INTERVAL_SECONDS: u32 = 3;
 const NEXT_COMMAND: &str = "niri msg action switch-layout next";
-const DEFAULT_FORMAT: &str = "{text}";
+const DEFAULT_FORMAT: &str = "{icon} {text}";
 const DEFAULT_TOOLTIP: &str =
     "Keyboard layout: {name}\nClick: next layout · Right-click: all layouts";
 
@@ -354,7 +355,7 @@ fn update(codes: Option<&str>, host: &ModuleHost) {
         ];
 
         callback_host.set_visible(true);
-        callback_host.present_default(DEFAULT_FORMAT, "", DEFAULT_TOOLTIP, &values);
+        callback_host.present_default(DEFAULT_FORMAT, icons::LANGUAGE, DEFAULT_TOOLTIP, &values);
     });
 }
 

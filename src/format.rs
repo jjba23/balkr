@@ -80,3 +80,30 @@ pub fn strip_newline(text: &str) -> &str {
 pub fn str_gib(kibibytes: u64) -> String {
     format!("{:.1} GiB", kibibytes as f64 / (1024.0 * 1024.0))
 }
+
+/// `format` without its `{icon}` placeholder and the space that separated it
+/// from the rest.  A bundled icon is a widget before the label, so keeping the
+/// placeholder's gap would double the box's own spacing.
+pub fn strip_icon(format: &str) -> String {
+    format
+        .replace("{icon} ", "")
+        .replace(" {icon}", "")
+        .replace("{icon}", "")
+        .trim()
+        .to_owned()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_icon_placeholder_leaves_no_gap() {
+        assert_eq!(strip_icon("{icon} {usage}%"), "{usage}%");
+        assert_eq!(strip_icon("{icon}"), "");
+        assert_eq!(strip_icon("CPU {icon} {usage}"), "CPU {usage}");
+        assert_eq!(strip_icon("{icon}{usage}"), "{usage}");
+        assert_eq!(strip_icon("{usage}%"), "{usage}%");
+        assert_eq!(strip_icon(""), "");
+    }
+}

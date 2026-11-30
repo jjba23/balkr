@@ -16,6 +16,7 @@ use gtk4 as gtk;
 use crate::actions;
 use crate::bar::ModuleSpec;
 use crate::barmodule::ModuleHost;
+use crate::icons;
 use crate::modules::ModuleContext;
 
 pub const COMMAND: &str = "printf 'powered:%s\\n' \"$(bluetoothctl show 2>/dev/null | \
@@ -98,7 +99,10 @@ fn update(module: &ModuleSpec, host: &ModuleHost) {
             callback_host.add_class("off");
             callback_host.present_with(
                 module.text("disabled-format").as_deref().unwrap_or("off"),
-                "",
+                module
+                    .text("disabled-icon")
+                    .as_deref()
+                    .unwrap_or(icons::BLUETOOTH_OFF),
                 tooltip.or(Some("Bluetooth is off")),
                 &values,
             );
@@ -109,7 +113,11 @@ fn update(module: &ModuleSpec, host: &ModuleHost) {
 
             callback_host.present_with(
                 module.text("format").as_deref().unwrap_or("{icon}"),
-                callback_host.settings().icon.as_deref().unwrap_or(""),
+                callback_host
+                    .settings()
+                    .icon
+                    .as_deref()
+                    .unwrap_or(icons::BLUETOOTH),
                 tooltip.or(Some("{count} device(s) connected")),
                 &values,
             );

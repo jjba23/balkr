@@ -16,6 +16,7 @@ use gtk4 as gtk;
 use crate::actions;
 use crate::bar::ModuleSpec;
 use crate::barmodule::ModuleHost;
+use crate::icons;
 use crate::modules::ModuleContext;
 use crate::nmcli;
 
@@ -123,7 +124,10 @@ fn update(module: &ModuleSpec, host: &ModuleHost) {
             callback_host.add_class("off");
             callback_host.present_with(
                 module.text("disabled-format").as_deref().unwrap_or("off"),
-                "",
+                module
+                    .text("disabled-icon")
+                    .as_deref()
+                    .unwrap_or(icons::WIFI_OFF),
                 tooltip.or(Some("Wi-Fi is off")),
                 &values,
             );
@@ -133,7 +137,10 @@ fn update(module: &ModuleSpec, host: &ModuleHost) {
                     .text("disconnected-format")
                     .as_deref()
                     .unwrap_or("no network"),
-                "",
+                module
+                    .text("disconnected-icon")
+                    .as_deref()
+                    .unwrap_or(icons::WIFI_OFF),
                 tooltip.or(Some("Not connected")),
                 &values,
             );
@@ -147,7 +154,11 @@ fn update(module: &ModuleSpec, host: &ModuleHost) {
             callback_host.add_class("connected");
             callback_host.present_with(
                 &format,
-                callback_host.settings().icon.as_deref().unwrap_or(""),
+                callback_host
+                    .settings()
+                    .icon
+                    .as_deref()
+                    .unwrap_or_else(|| icons::wifi(reading.signal)),
                 tooltip.or(Some(default_tooltip)),
                 &values,
             );

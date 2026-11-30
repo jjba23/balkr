@@ -35,9 +35,11 @@ optdepends=(
   'networkmanager: the Wi-Fi reading (nmcli)'
   'bluez: the Bluetooth reading (bluetoothctl)'
   'pipewire: the audio reading (wpctl)'
-  'flit: the launcher a click starts'
-  'hasp: the lock screen a click starts'
-  'chime: the notification centre a click toggles'
+  'hittir: the launcher a click starts'
+  'loka: the lock screen a click starts'
+  'gna: the notification centre a click toggles'
+  'kveld: the night light a click toggles'
+  'gagn: the widget cards a click toggles'
 )
 
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")

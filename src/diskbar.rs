@@ -30,7 +30,7 @@ pub const DEFAULT_INTERVAL_SECONDS: u32 = 30;
 /// The mount point a `disk` module reads when no `#:path` is configured.
 pub const DEFAULT_PATH: &str = "/";
 pub const DEFAULT_FORMAT: &str = "{icon} {percentage}%";
-pub const DEFAULT_ICON: &str = "";
+pub const DEFAULT_ICON: &str = crate::icons::DISK;
 pub const DEFAULT_TOOLTIP: &str = "{used} of {total} used · {free} free";
 
 /// One filesystem's space, in kibibytes.

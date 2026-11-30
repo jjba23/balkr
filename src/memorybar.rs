@@ -15,6 +15,7 @@ use gtk4 as gtk;
 use crate::bar::ModuleSpec;
 use crate::barmodule::ModuleHost;
 use crate::format;
+use crate::icons;
 use crate::modules::ModuleContext;
 
 pub const DEFAULT_INTERVAL_SECONDS: u32 = 5;
@@ -121,5 +122,5 @@ fn update(host: &ModuleHost) {
         ("swap-total", swap_total.as_str()),
     ];
 
-    host.present("{icon} {percentage}%", &values);
+    host.present_icon("{icon} {percentage}%", icons::MEMORY, &values);
 }

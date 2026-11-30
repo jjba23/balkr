@@ -48,6 +48,7 @@ Bálkr is two things in one crate, and both are first-class:
 | A bar that never runs out of room | A priority fold that keeps what matters, a =+N= shelf for the rest |
 | A bar that gets out of the way    | Auto-hide with a 4-pixel hot edge, and the pixels really come back |
 | Configuration that is a program   | Scheme, evaluated in-process, reloaded when you save it            |
+| Icons that need no font           | Vector artwork inside the binary, recoloured with the bar's palette |
 | A bar a keyboard can drive        | Tab and arrow traversal, roles and names for screen readers        |
 | Something to build on             | A typed Rust engine with a small host boundary                     |
 
@@ -118,9 +119,9 @@ Bálkr is two things in one crate, and both are first-class:
 
 Optional, and only for the readings that read them: =wpctl= or =pactl=
 (audio), =nmcli= and =nm-connection-editor= (Wi-Fi, Bluetooth), =systemd-inhibit=
-(inhibitors), and the companion programs a click can start (=flit=, =hasp=,
-=chime=, =dusk=).  A missing program is never fatal: the click says so once and
-the bar keeps drawing.
+(inhibitors), and the family's programs a click can start (=hittir=, =loka=,
+=gna=, =kveld=, =gagn=).  A missing program is never fatal: the click says so
+once and the bar keeps drawing.
 
 * Installation
 
@@ -211,9 +212,9 @@ bar reserves its pixels with =gtk4-layer-shell= and reads the machine from
 logind a question, =inhibit=, lists through =systemd-inhibit= or, on Void,
 through =elogind-inhibit= from the =elogind= package; without either it hides.
 
-The template's =depends= is short on purpose.  The companion programs a click can
-start (=flit=, =hasp=, =chime=, =kveld=) are their own packages, found on
-=$PATH= and never linked, so a Void user installs the ones they want.
+The template's =depends= is short on purpose.  The family's programs a click can
+start (=hittir=, =loka=, =gna=, =kveld=, =gagn=) are their own packages, found
+on =$PATH= and never linked, so a Void user installs the ones they want.
 
 ** Arch Linux
 
@@ -565,10 +566,10 @@ to grow.
 | =#:exclusive?=                                               | reserve the bar's space so windows do not overlap it (default #t)    |
 | =#:auto-hide?=                                               | hide until the pointer reaches the edge (default #f)                 |
 | =#:auto-hide-delay=                                          | milliseconds before hiding again (default 900, clamped to 60000)     |
-| =#:keyboard?=                                                | ask for on-demand keyboard focus and make modules traversable        |
+| =#:keyboard?=                                                | ask for on-demand keyboard focus and make modules traversable; a =start= key asks on its own |
 | =#:spacing=                                                  | gap between readings (default 6)                                     |
 | =#:padding=                                                  | padding at the bar's ends (default 12)                               |
-| =#:font=, =#:font-size=, =#:icon-font=                       | font family, size and icon font                                      |
+| =#:font=, =#:font-size=, =#:icon-font=                       | font family, size, and the font a glyph icon is drawn with           |
 | =#:foreground=, =#:background=, =#:accent=, =#:border-color= | colours (any CSS colour)                                             |
 | =#:radius=                                                   | corner radius in pixels                                              |
 | =#:opacity=, =#:blur=, =#:shine=, =#:reflection=, =#:flare=  | material knobs                                                       |
@@ -583,7 +584,7 @@ to grow.
 | Option                                                | Meaning                                                                     |
 |-------------------------------------------------------+-----------------------------------------------------------------------------|
 | =#:format=                                            | the text template; ={placeholders}= are filled per reading                  |
-| =#:icon=                                              | a leading glyph or icon name                                                |
+| =#:icon=                                              | a leading icon name, or a glyph in =#:icon-font=                            |
 | =#:tooltip=                                           | the tooltip text (and the first line a screen reader falls back to)         |
 | =#:css-class=                                         | an extra class on the module's widget                                       |
 | =#:interval=                                          | refresh period in seconds; =0= refreshes once and stops                     |
@@ -625,8 +626,8 @@ the battery, ={ssid}= to Wi-Fi, ={title}= to the player.
 | =battery=         | =#:device=, =#:charging-format=, =#:charging-icon=, =#:charging-color=, =#:critical=, =#:warning=                                |
 | =backlight=       | =#:device= (a =/sys/class/backlight= name)                                                                                       |
 | =audio=           | =#:muted-format=, =#:muted-icon=                                                                                                 |
-| =wifi=            | =#:disabled-format=, =#:disconnected-format=                                                                                     |
-| =bluetooth=       | =#:disabled-format=                                                                                                              |
+| =wifi=            | =#:disabled-format=, =#:disabled-icon=, =#:disconnected-format=, =#:disconnected-icon=                                           |
+| =bluetooth=       | =#:disabled-format=, =#:disabled-icon=                                                                                           |
 | =power-profile=   | =#:profiles= (which profiles its picker offers)                                                                                  |
 | =inhibit=         | =#:show-off?= — draw the module even when no inhibitor is held                                                                   |
 | =language=        | =#:codes= (short layout codes instead of full names)                                                                             |
@@ -639,7 +640,7 @@ the battery, ={ssid}= to Wi-Fi, ={title}= to the player.
 | =tasks=, =window= | =#:max-length=                                                                                                                   |
 | =workspaces=      | =#:format= (default ="{index}"=), =#:hide-empty?=                                                                                |
 | =menu=            | =#:shortcuts=, =#:shortcut-tool=, =#:app-name=, =#:menu-command=, =#:accelerator-style=                                          |
-| =start=           | =#:label=, =#:tooltip=                                                                                                           |
+| =start=           | =#:label= (or =#:icon=) for its face, =#:tooltip=                                                                                |
 
 ** Styling
 
@@ -667,6 +668,54 @@ whatever =#:css= added — ask for it without a display:
   balkr --print-css --config ./settings.scm
 #+end_src
 
+** Icons
+
+A reading's mark is vector artwork that ships inside the binary: the SVGs in
+=resources/icons=, compiled in with =include_bytes!=.  Nothing is asked of a
+font, of the desktop's icon theme, or of a file beside the binary.  The bar
+writes the set into
+=$XDG_RUNTIME_DIR/balkr/icons/<hash>/hicolor/scalable/apps/=
+once per build and adds that directory to GTK's icon search path; GTK renders
+the artwork at whatever size and device scale the output uses, in the widget's
+CSS =color=, so a mark takes the bar's palette (or a warning colour) without a
+second copy of the drawing.
+
+That is the portability: a machine with no Nerd Font and no Adwaita installed
+draws the same bar as a workstation with both, at 16 px and at 2×.
+
+The artwork is a set of *filled silhouettes*, not hairlines.  GTK's symbolic
+path paints fills — a stroke is dropped or flattened, and a =fill="none"= shape
+paints solid — so every shape is drawn 1.5 px and up with its holes cut through
+=fill-rule="evenodd"=.  A unit test keeps a future edit from putting a stroke
+back in.
+
+| Family        | Names                                                                      |
+|---------------+----------------------------------------------------------------------------|
+| audio         | =balkr-audio-0= … =-3=, =balkr-audio-muted=                                |
+| battery       | =balkr-battery-0=, =-25=, =-50=, =-75=, =-100=, =balkr-battery-charging=  |
+| Wi-Fi         | =balkr-wifi-1= … =-3=, =balkr-wifi-off=                                    |
+| power profile | =balkr-power-profile-performance=, =-balanced=, =-saver=                   |
+| readings      | =balkr-cpu=, =-memory=, =-disk=, =-temperature=, =-backlight=, =-clock=    |
+| keyboard      | =balkr-caps-lock=, =balkr-language=                                        |
+| session       | =balkr-settings=, =-lock=, =-sleep=, =-restart=, =-shut-down=, =-log-out=  |
+| player        | =balkr-mpris-previous=, =-play=, =-pause=, =-stop=, =-next=                |
+| the bar       | =balkr-start=, =-search=, =-inhibit=, =-bluetooth=, =-chevron-…=           |
+
+Every name ends in =-symbolic=, so it can never be mistaken for a character.
+=#:icon= takes one of these names, or any symbolic name the desktop theme
+answers, and draws it as a widget beside the reading; anything else is a glyph
+in the bar's =#:icon-font=, exactly as before.  So a configuration that still
+spells a private-use glyph keeps it: the bundled set is the default, not a ban.
+Point the option at a =balkr-…= name, drop it, or set it to ="", and the
+artwork shows instead.  A reading that names no icon of
+its own already draws the bundled one: =cpu=, =memory=, =disk=,
+=temperature=, =backlight=, =audio=, =battery=, =wifi=, =bluetooth=, =mpris=,
+=power-profile=, =keyboard=, =language= and =inhibit=, as do =start= and the
+shelf's chevrons.
+
+Application icons in =start= and tray icons stay the applications' own: they
+are that program's identity, not the bar's.
+
 ** The overflow shelf's state
 
 The =+N= shelf's open state is the program's own.  It is held in memory for the
@@ -687,7 +736,7 @@ remember a preference.
 
 | Kind             | Reading                                                                                                     |
 |------------------+-------------------------------------------------------------------------------------------------------------|
-| =start=          | a Start menu of installed desktop applications                                                              |
+| =start=          | a system menu (session verbs) and a search field over desktop entries                                       |
 | =menu=           | the focused application's global menu                                                                       |
 | =tasks=          | every open window, with focus/minimize/close                                                                |
 | =window=         | the focused window's title                                                                                  |
@@ -710,6 +759,16 @@ remember a preference.
 | =media-controls= | previous, play/pause and next for that same player                                                          |
 | =language=       | the active keyboard layout, from niri's listing                                                             |
 | =tray=           | =org.kde.StatusNotifierItem= icons and their menus                                                          |
+
+The =start= key is a system menu, not a list of everything installed.  It opens
+on a search field and nothing else; typing filters desktop entries by name,
+=GenericName= and =Keywords= (Return starts the highlighted one, Up/Down move,
+Escape clears the query and then closes).  Below the field sit the session's
+verbs — *Settings…*, *Lock Screen*, *Sleep*, *Restart…*, *Shut Down…*,
+*Log Out…* — and the three that end a session ask on a second page before they
+act.  The key carries the bar's mark unless =#:icon= names another.  A bar that
+carries one asks for on-demand keyboard focus when its surface is created, so
+the field can be typed into even when =#:keyboard?= is #f.
 
 A kind this build does not know is left out of the bar with one line on stderr,
 never a crash — a configuration from a newer build still draws the rest.
@@ -761,7 +820,7 @@ that is a bug in this table and worth an issue.
 | Hiding the bar              | auto-hide on a 4-pixel hot edge; the exclusive zone is given back | =start_hidden=, or sway's =mode= with =modifier-reset=; no pointer-edge reveal |
 | Keyboard and screen readers | Tab/arrow traversal, roles and names                              | no keyboard traversal, no documented a11y naming                               |
 | Global menu                 | =menu= (=org.gtk.Menus=, DBusMenu, AT-SPI, corpus)                | —                                                                              |
-| Application menu            | =start=                                                           | —                                                                              |
+| System menu                 | =start=: search over applications, then the session's verbs      | —                                                                              |
 | Embeddable engine           | =balkr= crate, =BarHost=                                          | —                                                                              |
 | IPC                         | none: config file in, state file out                              | optional sway =ipc= (bar events via =swaymsg=), plus =SIGUSR1=/=SIGUSR2=       |
 | Packaging                   | Guix, Nix, from source                                            | most distributions                                                             |
@@ -791,7 +850,7 @@ that is a bug in this table and worth an issue.
 | =sway=, =hyprland=, =niri=, … =workspaces=, =window=, =mode= | =workspaces=, =window=, =tasks= | no layout and no mode reading                                     |
 | =wlr/taskbar=                                                | =tasks=                         | focus, minimize and close                                         |
 | =power-profiles-daemon=                                      | =power-profile=                 | plus its picker                                                   |
-| —                                                            | =menu=, =start=                 | Waybar has no global or application menu                          |
+| —                                                            | =menu=, =start=                 | Waybar has no global or system menu                               |
 
 ** What Waybar has that Bálkr does not
 
@@ -912,14 +971,42 @@ detached spawn path:
 
 | Click                       | What runs                                                          |
 |-----------------------------+--------------------------------------------------------------------|
-| launcher                    | =flit= (=$FLIT_BIN= if set), optionally with =--mode MODE=         |
-| clipboard                   | =flit --mode clipboard=                                            |
+| launcher                    | =hittir= (=$HITTIR_BIN= if set), optionally with =--mode MODE=     |
+| clipboard                   | =hittir --mode clipboard=                                          |
 | =wifi=, =bluetooth= reading | =nm-connection-editor= (nothing if it is not installed)            |
-| settings                    | =$EDITOR= (or =xdg-open=) on =$XDG_CONFIG_HOME/balkr/settings.scm= |
-| lock                        | =hasp=                                                             |
-| notifications               | =chime --toggle=                                                   |
-| night light                 | =dusk --toggle=                                                    |
+| settings                    | =$EDITOR= (or =xdg-open=) on the settings file this run was given  |
+| lock                        | =loka --lock=                                                      |
+| sleep, restart, shut down   | =loginctl=, then =systemctl=, then the plain tool                  |
+| log out                     | =loginctl terminate-session=, then =loginctl terminate-user=        |
+| notifications               | =gna --toggle=                                                     |
+| widget cards                | =gagn --toggle=                                                    |
+| night light                 | =kveld --toggle=                                                   |
+| wallpaper                   | =skyla next=                                                       |
 | reload                      | Bálkr's own reload                                                 |
+
+Right-click the start key, or an empty stretch of the bar, for the bar's own
+menu: Search everything… starts =hittir=, Next wallpaper steps =skyla=, Widgets
+flips =gagn=, Notifications flips =gna= and Night light flips =kveld=, beside
+Edit settings… and Reload settings.
+
+** The family behind the clicks
+
+Bálkr is one program in a family of small Wayland tools.  A click opens the
+sibling that owns the job; every one is found on =$PATH= and none is linked, so
+a session installs only the ones it wants.
+
+| Program | Its job             | What Bálkr does with it                                    |
+|---------+---------------------+------------------------------------------------------------|
+| =hittir= | launcher            | opens it, and =--mode clipboard= for the clipboard        |
+| =loka=   | lock screen         | =--lock=, in its own process                              |
+| =gna=    | notification centre | =--toggle=, starting the daemon when it is not running    |
+| =kveld=  | night light         | =--toggle=                                                |
+| =gagn=   | widget cards        | =--toggle=                                                |
+| =skyla=  | wallpaper           | steps to the next picture with =next=                     |
+
+=gná= starts its daemon when it is toggled; =gagn= and =kveld= do not, so start
+them with the session and the clicks flip the running windows (the widget cards
+and the night light).
 
 ** Modules that stay outside the bar
 
@@ -929,14 +1016,16 @@ program's windows are not built here; a click starts the program instead:
 | Kind / feature | What happens                                                                     |
 |----------------+----------------------------------------------------------------------------------|
 | =character=    | an emoji picker is not a bar module; a settings file can bind a =custom= command |
-| =clipboard=    | the click runs =flit --mode clipboard=                                           |
-| =start= menu   | =balkr= builds its own =start= module from desktop entries                       |
+| =clipboard=    | the click runs =hittir= in its clipboard mode                                    |
+| =start= menu   | =balkr= builds its own =start= module from desktop entries, behind a search field |
 | network panel  | the click runs =nm-connection-editor= (nothing when absent)                      |
-| launcher panel | the click runs =flit= (or =$FLIT_BIN=)                                           |
+| launcher panel | the click runs =hittir=                                                          |
 | settings       | the click runs =$EDITOR= (or =xdg-open=) on Bálkr's own file                     |
-| lock screen    | the click runs =hasp=                                                            |
-| notifications  | the click runs =chime --toggle=                                                  |
-| night light    | the click runs =dusk --toggle=                                                   |
+| lock screen    | the click runs =loka=                                                            |
+| notifications  | the click runs =gna=                                                             |
+| widget cards   | the click runs =gagn=                                                            |
+| night light    | the click runs =kveld=                                                           |
+| wallpaper      | the click runs =skyla=; the engine draws the background                          |
 | OSD            | there is none; the =audio= and =backlight= readings draw only the number         |
 
 * Using Bálkr as a library
@@ -1176,8 +1265,8 @@ Copyright © 2026 Josep Bigorra <jjbigorra@gmail.com>.
 
 - The bar engine began life inside [[https://github.com/jjba23/whelk][WheLK]], and its
   C modules are still the reference for what each reading means.
-- The companion programs a click can start — =flit=, =hasp=, =chime=, =dusk= —
-  are separate projects on purpose: Bálkr draws the session, they own their
-  windows.
+- The family's programs a click can start — =hittir=, =loka=, =gna=, =kveld=,
+  =gagn=, =skyla= — are separate projects on purpose: Bálkr draws the session,
+  they own their windows.
 - Thanks to the GTK, Guile and Wayland communities, whose documentation is the
   reason any of this works.
