@@ -56,17 +56,6 @@ const START_TIMEOUT_MS: i32 = 1500;
 const REGISTRAR_TIMEOUT_MS: i32 = 1200;
 const LAYOUT_TIMEOUT_MS: i32 = 1500;
 
-const MENU_CSS: &str = "\
-.whelk-menu-popover { padding: 4px; }\n\
-.whelk-menu-bar .whelk-menu-button,\n\
-.whelk-menu-bar .whelk-menu-app-button {\n\
-  padding: 2px 7px;\n\
-  min-height: 18px;\n\
-}\n\
-.whelk-menu-item { padding: 4px 8px; }\n\
-.whelk-menu-more { padding: 2px 6px; min-height: 18px; }\n\
-.whelk-menu-accel { opacity: 0.62; }\n";
-
 /// One top-level menu on the bar.  The entries are kept beside the button so
 /// the overflow menu can offer a menu that no longer fits.
 #[derive(Clone)]
@@ -108,6 +97,9 @@ struct MenuState {
     more: Option<gtk::MenuButton>,
     /// The bar's CSS inset, so the fit subtracts the same padding the bar does.
     padding: i32,
+    /// The CSS class every popover of this bar carries.  Popovers are separate
+    /// toplevels, so the bar's window id cannot reach them.
+    scope: String,
     /// The `#:menu-command` child.  Keeping the handle is what makes the
     /// deadline real: dropping a `CommandHandle` cancels its child.
     script: RefCell<Option<command::CommandHandle>>,
@@ -206,6 +198,7 @@ pub fn module(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> 
         buttons: Vec::new(),
         more: None,
         padding: context.bar.padding.max(0),
+        scope: popover_scope(&context.widget_id),
         script: RefCell::new(None),
         atspi: None,
         watch: None,
@@ -213,7 +206,7 @@ pub fn module(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> 
         initialized: false,
     }));
 
-    if let Some(provider) = install_css(&context.bar) {
+    if let Some(provider) = install_css(&context.bar, &context.widget_id) {
         root.connect_destroy(move |_| {
             if let Some(display) = gtk::gdk::Display::default() {
                 gtk::style_context_remove_provider_for_display(&display, &provider);
@@ -391,7 +384,7 @@ fn rebuild(state: &Rc<RefCell<MenuState>>, app_id: &str, paths: FocusedPaths, pi
 }
 
 fn render(state: &Rc<RefCell<MenuState>>) {
-    let (menus, app_name, actions, desktop, show_app_name) = {
+    let (menus, help, app_name, actions, desktop, show_app_name) = {
         let mut menu_state = state.borrow_mut();
 
         menu_state.close_menus();
@@ -415,11 +408,20 @@ fn render(state: &Rc<RefCell<MenuState>>) {
         };
         let menus = menu_state.menus.clone();
         let app_name = menu_state.app_name.clone();
+        // Help is a menu of the bar, so the launcher's menu search finds its
+        // rows too.
+        let help = menuapps::help_menu(&menus);
+        let mut searchable = menus.clone();
 
-        menusearch::publish(menusearch::flatten(&app_name, &context, &menus));
+        if let Some(help) = &help {
+            searchable.push(help.clone());
+        }
+
+        menusearch::publish(menusearch::flatten(&app_name, &context, &searchable));
 
         (
             menus,
+            help,
             app_name,
             menu_state.actions.clone(),
             menu_state.desktop.clone(),
@@ -445,17 +447,21 @@ fn render(state: &Rc<RefCell<MenuState>>) {
         add_top_button(state, menu, "whelk-menu-button", &menu.label);
     }
 
+    // Help is the last menu, where the platform this bar follows keeps it: the
+    // application's own help row when it publishes one but no Help menu.
+    if let Some(help) = &help {
+        add_top_button(state, help, "whelk-menu-button", "Help");
+    }
+
     let more = gtk::MenuButton::new();
     let more_label = gtk::Label::new(Some("»"));
-    let more_popover = gtk::Popover::new();
+    let more_popover = menu_popover(state);
 
     more.set_has_frame(false);
     more.set_child(Some(&more_label));
     more.add_css_class("flat");
     more.add_css_class("whelk-menu-more");
     more.set_tooltip_text(Some("More menus"));
-    more_popover.add_css_class("whelk-menu-popover");
-    more_popover.set_has_arrow(false);
     attach_keys(&more_popover, state);
     more.set_popover(Some(&more_popover));
     barmodule::attach_exclusive_popover(&more, &more_popover);
@@ -491,10 +497,21 @@ fn render(state: &Rc<RefCell<MenuState>>) {
     });
 }
 
+/// A popover that wears this bar's menu paper.  The scoped class is the only
+/// handle a stylesheet has on a toplevel that is not a child of the bar.
+fn menu_popover(state: &Rc<RefCell<MenuState>>) -> gtk::Popover {
+    let popover = gtk::Popover::new();
+
+    popover.add_css_class(&state.borrow().scope);
+    popover.set_has_arrow(false);
+
+    popover
+}
+
 fn add_top_button(state: &Rc<RefCell<MenuState>>, menu: &Menu, css_class: &str, label_text: &str) {
     let button = gtk::MenuButton::new();
     let label = gtk::Label::new(Some(label_text));
-    let popover = gtk::Popover::new();
+    let popover = menu_popover(state);
 
     button.set_has_frame(false);
     button.set_child(Some(&label));
@@ -511,8 +528,6 @@ fn add_top_button(state: &Rc<RefCell<MenuState>>, menu: &Menu, css_class: &str, 
         label.set_max_width_chars(24);
     }
 
-    popover.add_css_class("whelk-menu-popover");
-    popover.set_has_arrow(false);
     fill_popover(state, &popover, &menu.entries);
     attach_keys(&popover, state);
     button.set_popover(Some(&popover));
@@ -776,7 +791,7 @@ fn add_entry(
             ..
         } if !submenu.is_empty() => {
             let button = gtk::MenuButton::new();
-            let popover = gtk::Popover::new();
+            let popover = menu_popover(state);
 
             button.set_has_frame(false);
             button.set_label(label);
@@ -785,8 +800,6 @@ fn add_entry(
             button.add_css_class("whelk-menu-item");
             button.set_halign(gtk::Align::Fill);
             button.set_sensitive(*enabled);
-            popover.add_css_class("whelk-menu-popover");
-            popover.set_has_arrow(false);
             fill_popover(state, &popover, submenu);
             attach_keys(&popover, state);
             button.set_popover(Some(&popover));
@@ -1960,29 +1973,98 @@ fn focusable(widget: &gtk::Widget) -> bool {
 // Appearance
 // ---------------------------------------------------------------------------
 
-fn install_css(style: &BarSettings) -> Option<gtk::CssProvider> {
+/// The class a bar's menu popovers carry.  A popover is its own toplevel, so the
+/// bar's window id cannot scope it; the scope goes on the popover itself, or two
+/// bars would repaint each other's menus.
+pub fn popover_scope(widget_id: &str) -> String {
+    if widget_id.is_empty() {
+        "balkr-globalmenu".to_owned()
+    } else {
+        format!("balkr-globalmenu-{widget_id}")
+    }
+}
+
+/// The menu's stylesheet: the bar's paper and ink, its radii, and flat rows.
+///
+/// The GTK theme paints a popover's paper on `popover > contents`, never on the
+/// popover itself.  A colour on the popover node paints a second, square sheet
+/// across the arrow-less box, and the bar's own paper is translucent, so those
+/// corners show through behind the rounded ones.  Everything coloured here
+/// therefore belongs to `> contents`.
+pub fn menu_css(bar: &BarSettings, widget_id: &str) -> String {
+    let (foreground, background) = style::surface_palette(bar);
+    let menu_radius = bar.menu_radius;
+    let module_radius = bar.module_radius;
+    let scope = popover_scope(widget_id);
+    let bar_scope = if widget_id.is_empty() {
+        String::new()
+    } else {
+        format!("window#{widget_id} ")
+    };
+
+    format!(
+        "popover.{scope} > contents {{\n\
+           padding: 6px;\n\
+           color: {foreground};\n\
+           background-color: {background};\n\
+           border: 1px solid alpha({foreground}, 0.14);\n\
+           border-radius: {menu_radius}px;\n\
+           box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);\n\
+         }}\n\
+         .{scope} .whelk-menu {{ padding: 2px; }}\n\
+         .{scope} .whelk-menu separator {{\n\
+           min-height: 1px;\n\
+           margin: 5px 8px;\n\
+           background-color: alpha({foreground}, 0.12);\n\
+         }}\n\
+         .{scope} button.whelk-menu-item,\n\
+         .{scope} menubutton.whelk-menu-item > button {{\n\
+           padding: 4px 10px;\n\
+           min-height: 22px;\n\
+           border: none;\n\
+           background: none;\n\
+           box-shadow: none;\n\
+           border-radius: {module_radius}px;\n\
+           color: {foreground};\n\
+         }}\n\
+         .{scope} button.whelk-menu-item:hover,\n\
+         .{scope} menubutton.whelk-menu-item > button:hover {{\n\
+           background-color: alpha({foreground}, 0.12);\n\
+         }}\n\
+         .{scope} menubutton.whelk-menu-item > button:checked {{\n\
+           background-color: alpha({foreground}, 0.16);\n\
+         }}\n\
+         .{scope} button.whelk-menu-item:disabled {{ color: alpha({foreground}, 0.45); }}\n\
+         .{scope} .whelk-menu-accel {{ opacity: 0.62; }}\n\
+         {bar_scope}menubutton.whelk-menu-button > button,\n\
+         {bar_scope}menubutton.whelk-menu-app-button > button,\n\
+         {bar_scope}menubutton.whelk-menu-more > button {{\n\
+           padding: 0 7px;\n\
+           min-height: 0;\n\
+           border: none;\n\
+           background: none;\n\
+           box-shadow: none;\n\
+           border-radius: {module_radius}px;\n\
+           color: {foreground};\n\
+         }}\n\
+         {bar_scope}menubutton.whelk-menu-button > button:hover,\n\
+         {bar_scope}menubutton.whelk-menu-app-button > button:hover,\n\
+         {bar_scope}menubutton.whelk-menu-more > button:hover {{\n\
+           background-color: alpha({foreground}, 0.12);\n\
+         }}\n\
+         {bar_scope}menubutton.whelk-menu-button > button:checked,\n\
+         {bar_scope}menubutton.whelk-menu-app-button > button:checked,\n\
+         {bar_scope}menubutton.whelk-menu-more > button:checked {{\n\
+           background-color: alpha({foreground}, 0.20);\n\
+         }}\n"
+    )
+}
+
+fn install_css(bar: &BarSettings, widget_id: &str) -> Option<gtk::CssProvider> {
     let display = gtk::gdk::Display::default()?;
-    let mut css = MENU_CSS.to_owned();
-
-    if let Some(foreground) = style
-        .foreground
-        .as_deref()
-        .filter(|foreground| !foreground.is_empty())
-    {
-        css.push_str(&format!(
-            ".whelk-menu-bar, .whelk-menu-popover {{ color: {foreground}; }}\n"
-        ));
-    }
-
-    if let Some(background) = style::solid(style.background.as_deref()) {
-        css.push_str(&format!(
-            ".whelk-menu-popover {{ background-color: {background}; }}\n"
-        ));
-    }
-
     let provider = gtk::CssProvider::new();
 
-    provider.load_from_string(&css);
+    provider.load_from_string(&menu_css(bar, widget_id));
     gtk::style_context_add_provider_for_display(
         &display,
         &provider,
@@ -1995,6 +2077,64 @@ fn install_css(style: &BarSettings) -> Option<gtk::CssProvider> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn bar() -> BarSettings {
+        BarSettings {
+            background: Some("rgba(20, 22, 28, 0.8)".to_owned()),
+            foreground: Some("#f0f0f2".to_owned()),
+            menu_radius: 14,
+            module_radius: 6,
+            ..BarSettings::default()
+        }
+    }
+
+    #[test]
+    fn the_menu_paper_is_painted_on_the_rounded_contents_node() {
+        let css = menu_css(&bar(), "main");
+
+        // The theme paints `popover > contents`.  A background on the popover
+        // node paints a second, square sheet across the arrow-less box, which a
+        // translucent paper shows as four square corners behind the rounded
+        // ones -- and the bar's paper is translucent by default.
+        assert!(
+            css.contains("popover.balkr-globalmenu-main > contents {"),
+            "{css}"
+        );
+        assert!(css.contains("border-radius: 14px;"), "{css}");
+        assert!(css.contains("rgba(20, 22, 28, 0.940)"), "{css}");
+        assert!(css.contains("box-shadow:"), "{css}");
+        assert!(!css.contains("popover.balkr-globalmenu-main {"), "{css}");
+    }
+
+    #[test]
+    fn the_rows_and_the_bar_buttons_are_flat_and_wear_the_bar_radii() {
+        let css = menu_css(&bar(), "main");
+
+        for selector in [
+            ".balkr-globalmenu-main button.whelk-menu-item",
+            ".balkr-globalmenu-main menubutton.whelk-menu-item > button",
+            "window#main menubutton.whelk-menu-button > button",
+            "window#main menubutton.whelk-menu-app-button > button",
+            "window#main menubutton.whelk-menu-more > button",
+        ] {
+            assert!(css.contains(selector), "{selector} is missing from {css}");
+        }
+
+        assert!(css.contains("border-radius: 6px;"), "{css}");
+        assert!(css.contains("background: none;"), "{css}");
+        // The bar's ink is the menu's ink: the theme's foreground answers for
+        // the theme's paper, not for this one.
+        assert!(css.contains("color: #f0f0f2;"), "{css}");
+    }
+
+    #[test]
+    fn a_bar_without_an_id_still_gets_a_scope_of_its_own() {
+        assert_eq!(popover_scope(""), "balkr-globalmenu");
+        assert_eq!(popover_scope("main"), "balkr-globalmenu-main");
+        assert!(
+            menu_css(&BarSettings::default(), "").contains("popover.balkr-globalmenu > contents {")
+        );
+    }
 
     #[test]
     fn app_paths_are_derived_only_when_they_are_object_paths() {

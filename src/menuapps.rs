@@ -140,8 +140,8 @@ impl MenuSources {
 /// matches in either direction: `firefox`, `org.mozilla.firefox` and
 /// `Firefox` all name the same thing.
 pub fn id_matches(app_id: &str, id: &str) -> bool {
-    let app = normalize_id(app_id);
-    let id = normalize_id(id);
+    let app = canonical_id(app_id);
+    let id = canonical_id(id);
 
     if app.is_empty() || id.is_empty() {
         return false;
@@ -156,6 +156,39 @@ pub fn id_matches(app_id: &str, id: &str) -> bool {
         || id
             .strip_suffix(&app)
             .is_some_and(|prefix| prefix.ends_with('.'))
+}
+
+/// An identifier with the decorations a package installer adds: the `deb-`
+/// wrapper a package builder writes in front, and the install id or version it
+/// appends behind a dash.
+///
+/// Those belong to the file the installer wrote, not to the application, and a
+/// desktop that reports them would otherwise never reach the dictionary entry
+/// that describes the application.  A tail is only read as one when it cannot
+/// be part of a name: a run of hex digits (the UUID a JetBrains installer
+/// appends) or a dotted number (the version in `blender-5.2`).
+fn canonical_id(value: &str) -> String {
+    let mut id = normalize_id(value);
+
+    if let Some(rest) = id.strip_prefix("deb-") {
+        id = rest.to_owned();
+    }
+
+    while let Some((head, tail)) = id.rsplit_once('-') {
+        let installer_id = !tail.is_empty()
+            && ((tail.len() >= 4 && tail.chars().all(|character| character.is_ascii_hexdigit()))
+                || tail
+                    .chars()
+                    .all(|character| character.is_ascii_digit() || character == '.'));
+
+        if !installer_id {
+            break;
+        }
+
+        id = head.to_owned();
+    }
+
+    id
 }
 
 fn normalize_id(value: &str) -> String {
@@ -829,12 +862,13 @@ fn app_row(label: &str) -> Option<AppRow> {
     }
 }
 
-/// The About, Preferences and Help rows the application publishes itself.
+/// The About and Preferences rows the application publishes itself.
 ///
 /// They are the application's own entries, cloned with their own action, so
 /// choosing one goes through whichever producer answered (a GTK action, a
 /// DBusMenu id, an accessibility object) instead of guessing at a command.
 /// Preferences usually sits one level down, under Edit, so the walk descends.
+/// Help is not borrowed here: it is the Help menu's row.
 pub fn borrowed_rows(menus: &[Menu]) -> Vec<MenuEntry> {
     let mut found: Vec<(AppRow, MenuEntry)> = Vec::new();
 
@@ -842,7 +876,7 @@ pub fn borrowed_rows(menus: &[Menu]) -> Vec<MenuEntry> {
         collect_app_rows(&menu.entries, &mut found, 0);
     }
 
-    [AppRow::About, AppRow::Preferences, AppRow::Help]
+    [AppRow::About, AppRow::Preferences]
         .iter()
         .filter_map(|wanted| {
             found
@@ -850,6 +884,21 @@ pub fn borrowed_rows(menus: &[Menu]) -> Vec<MenuEntry> {
                 .find(|(row, _)| row == wanted)
                 .map(|(_, entry)| entry.clone())
         })
+        .collect()
+}
+
+/// The application's own help rows: what a Help menu carries.
+pub fn borrowed_help_rows(menus: &[Menu]) -> Vec<MenuEntry> {
+    let mut found: Vec<(AppRow, MenuEntry)> = Vec::new();
+
+    for menu in menus {
+        collect_app_rows(&menu.entries, &mut found, 0);
+    }
+
+    found
+        .into_iter()
+        .filter(|(row, _)| *row == AppRow::Help)
+        .map(|(_, entry)| entry)
         .collect()
 }
 
@@ -932,6 +981,25 @@ pub fn application_menu(
     Menu::with_entries(app_name, entries)
 }
 
+/// The Help menu: the row the application publishes for its own help.
+///
+/// It is a top-level menu of its own, the way the platform this menu bar
+/// follows keeps it, rather than a row inside the application menu.  An
+/// application that already publishes a Help menu needs none: that menu is
+/// already on the bar, and a second one would be two buttons with one meaning.
+pub fn help_menu(menus: &[Menu]) -> Option<Menu> {
+    if menus
+        .iter()
+        .any(|menu| menu.label.trim().eq_ignore_ascii_case("Help"))
+    {
+        return None;
+    }
+
+    let entries = borrowed_help_rows(menus);
+
+    (!entries.is_empty()).then(|| Menu::with_entries("Help", entries))
+}
+
 /// Build the application-specific fallback, in the same order as the C shell:
 /// desktop actions and New Window, the dictionary (or shared Edit/View), the
 /// compositor's Window verbs, then Orbit if the dictionary did not answer.
@@ -1007,6 +1075,17 @@ pub fn build_menus(
         }
     } else if can_type {
         bar.extend(menubar::shared_menus(tool.unwrap_or_default(), style));
+    }
+
+    // View is the session's own when the application did not describe one: its
+    // full-screen verb is a command, so the menu exists on a machine with no
+    // typing tool at all.
+    if !bar.iter().any(|menu| menu.label == "View") {
+        let view = menubar::view_entries(window_actions);
+
+        if MenuEntry::has_items(&view) {
+            bar.push(Menu::with_entries("View", view));
+        }
     }
 
     let window = menubar::window_entries(window_actions);
@@ -1264,6 +1343,29 @@ mod tests {
     }
 
     #[test]
+    fn identifiers_survive_the_suffixes_an_installer_adds() {
+        // The ids this machine's own desktop files carry: the UUID a JetBrains
+        // installer appends, the version a Blender package names, and the
+        // wrapper the `.deb` builder writes in front.
+        assert!(id_matches(
+            "jetbrains-idea-9ab5d346-f227-4527-9a4d-0977d400f0c9",
+            "jetbrains-idea"
+        ));
+        assert!(id_matches(
+            "jetbrains-datagrip-9ab5d346-f227-4527-9a4d-0977d400f0c9",
+            "jetbrains-datagrip"
+        ));
+        assert!(id_matches("blender-5.2", "blender"));
+        assert!(id_matches("deb-com.example.Editor", "com.example.Editor"));
+
+        // A name that only starts the same way is a different application, and
+        // an id with no installer tail is left exactly as it was.
+        assert!(!id_matches("kitty-open", "kitty"));
+        assert!(!id_matches("libreoffice-calc", "libreoffice-writer"));
+        assert!(!id_matches("emacs-mail", "emacs"));
+    }
+
+    #[test]
     fn dictionary_reads_short_and_long_chords() {
         let item = |values: Vec<SchemeValue>| list(values);
         let menu = list(vec![
@@ -1449,6 +1551,7 @@ mod tests {
         let actions = WindowActions {
             close: Some("close".to_owned()),
             fullscreen: Some("fullscreen".to_owned()),
+            maximize: Some("maximize".to_owned()),
             ..WindowActions::default()
         };
         let sources = MenuSources {
@@ -1506,7 +1609,7 @@ mod tests {
                 .iter()
                 .map(|menu| menu.label.as_str())
                 .collect::<Vec<_>>(),
-            vec!["File", "Edit", "Window"]
+            vec!["File", "Edit", "View", "Window"]
         );
         // File is the application's file rows and Close Window; the way to
         // start another window is the application menu's row, not File's.
@@ -1561,6 +1664,7 @@ mod tests {
         let actions = WindowActions {
             close: Some("close".to_owned()),
             fullscreen: Some("fullscreen".to_owned()),
+            maximize: Some("maximize".to_owned()),
             ..WindowActions::default()
         };
         let application = application_menu("Example", &menus, None, &actions);
@@ -1573,11 +1677,9 @@ mod tests {
             })
             .collect();
 
-        // Identity first, then preferences, then help, then the way out.
-        assert_eq!(
-            labels,
-            vec!["About Example", "Preferences", "Help", "Quit Example"]
-        );
+        // Identity first, then preferences, then the way out.  Help is the
+        // Help menu's row, not the application menu's.
+        assert_eq!(labels, vec!["About Example", "Preferences", "Quit Example"]);
         // The borrowed row keeps the application's own action and accelerator.
         assert!(matches!(
             &application.entries[1],
@@ -1619,6 +1721,33 @@ mod tests {
             MenuEntry::Item { action: Some(MenuAction::Command(command)), .. }
                 if command == "about-file"
         ));
+    }
+
+    #[test]
+    fn a_help_row_without_a_help_menu_gets_one_of_its_own() {
+        let menus = vec![Menu::with_entries(
+            "Edit",
+            vec![MenuEntry::command("Keyboard Shortcuts", "shortcuts")],
+        )];
+        let help = help_menu(&menus).expect("a borrowed Help menu");
+
+        assert_eq!(help.label, "Help");
+        assert_eq!(help.entries.len(), 1);
+        assert!(matches!(
+            &help.entries[0],
+            MenuEntry::Item { label, action: Some(MenuAction::Command(command)), .. }
+                if label == "Keyboard Shortcuts" && command == "shortcuts"
+        ));
+    }
+
+    #[test]
+    fn a_published_help_menu_is_not_duplicated() {
+        let menus = vec![Menu::with_entries(
+            "Help",
+            vec![MenuEntry::command("Help", "help")],
+        )];
+
+        assert!(help_menu(&menus).is_none());
     }
 
     #[test]
@@ -1677,6 +1806,7 @@ mod tests {
         let actions = WindowActions {
             close: Some("close".to_owned()),
             fullscreen: Some("fullscreen".to_owned()),
+            maximize: Some("maximize".to_owned()),
             ..WindowActions::default()
         };
         let sources = MenuSources {
@@ -1707,6 +1837,7 @@ mod tests {
         let actions = WindowActions {
             close: Some("close".to_owned()),
             fullscreen: Some("fullscreen".to_owned()),
+            maximize: Some("maximize".to_owned()),
             ..WindowActions::default()
         };
         let sources = MenuSources {
@@ -1761,6 +1892,7 @@ mod tests {
         let actions = WindowActions {
             close: Some("close".to_owned()),
             fullscreen: Some("fullscreen".to_owned()),
+            maximize: Some("maximize".to_owned()),
             ..WindowActions::default()
         };
         let sources = MenuSources {

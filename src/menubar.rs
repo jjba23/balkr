@@ -668,6 +668,14 @@ pub fn fallback_menus(
         }
     }
 
+    // View does not depend on a typing tool: the session's full-screen verb is
+    // a command, so a machine with no wtype still has a third menu.
+    let view = view_entries(actions);
+
+    if MenuEntry::has_items(&view) && !bar.iter().any(|menu| menu.label == "View") {
+        bar.push(Menu::with_entries("View", view));
+    }
+
     let window = window_menu(actions);
 
     if MenuEntry::has_items(&window) {
@@ -681,6 +689,19 @@ pub fn fallback_menus(
 /// fallback can put the same rows under its own Window menu.
 pub fn window_entries(actions: &WindowActions) -> Vec<MenuEntry> {
     window_menu(actions)
+}
+
+/// The session's own view verbs.
+///
+/// Full screen is a compositor verb, so it belongs in View and works even when
+/// no typing tool can press F11 into the application; the shared View menu
+/// carries the application's zoom rows beside it.
+pub fn view_entries(actions: &WindowActions) -> Vec<MenuEntry> {
+    let mut entries = Vec::new();
+
+    push_command(&mut entries, "Full Screen", actions.fullscreen.as_deref());
+
+    entries
 }
 
 /// The shared Edit and View menus.  A caller that has an application menu of
@@ -729,18 +750,6 @@ fn window_menu(actions: &WindowActions) -> Vec<MenuEntry> {
 
     for (label, command) in moves {
         push_command(&mut entries, label, command);
-    }
-
-    if let Some(fullscreen) = actions
-        .fullscreen
-        .as_deref()
-        .filter(|value| !value.is_empty())
-    {
-        if MenuEntry::has_items(&entries) {
-            entries.push(MenuEntry::Separator);
-        }
-
-        entries.push(MenuEntry::command("Full Screen", fullscreen));
     }
 
     entries
@@ -1051,7 +1060,7 @@ mod tests {
         let actions = WindowActions {
             close: Some("close".to_owned()),
             fullscreen: Some("fullscreen".to_owned()),
-            maximize: None,
+            maximize: Some("maximize".to_owned()),
             ..WindowActions::default()
         };
         let menus = fallback_menus(&actions, Some("wtype"), true, ChordStyle::Cua);
@@ -1072,9 +1081,16 @@ mod tests {
             &menus[1].entries[0],
             MenuEntry::Item { label, enabled: true, .. } if label == "Undo"
         ));
+        // View leads with the application's own rows; Window keeps the
+        // arranging verbs.  Full screen is the session's verb, so it lands in
+        // View on a machine where no typing tool can spell F11.
+        assert!(matches!(
+            &menus[2].entries[0],
+            MenuEntry::Item { label, .. } if label == "Reload"
+        ));
         assert!(matches!(
             &menus[3].entries[0],
-            MenuEntry::Item { label, .. } if label == "Full Screen"
+            MenuEntry::Item { label, .. } if label == "Maximize / Restore"
         ));
 
         let without_tool = fallback_menus(&actions, None, true, ChordStyle::Cua);
@@ -1084,8 +1100,13 @@ mod tests {
                 .iter()
                 .map(|menu| menu.label.as_str())
                 .collect::<Vec<_>>(),
-            vec!["File", "Window"]
+            vec!["File", "View", "Window"]
         );
+        assert!(matches!(
+            &without_tool[1].entries[0],
+            MenuEntry::Item { label, action: Some(MenuAction::Command(command)), .. }
+                if label == "Full Screen" && command == "fullscreen"
+        ));
 
         let without_shortcuts = fallback_menus(&actions, Some("wtype"), false, ChordStyle::Cua);
 
@@ -1094,7 +1115,7 @@ mod tests {
                 .iter()
                 .map(|menu| menu.label.as_str())
                 .collect::<Vec<_>>(),
-            vec!["File", "Window"]
+            vec!["File", "View", "Window"]
         );
     }
 }

@@ -6,6 +6,47 @@ release under what was added, changed or verified.
 
 * Releases
 
+** v0.12.0 (unreleased)
+
+*** Added
+
+- *The menu bar is the whole menu bar.*  The focused application's menus now
+  come in the order a menu bar keeps them — its own name, File, Edit, View,
+  Window and Help — instead of File and Window on a machine with no typing
+  tool.  View holds the session's own full-screen verb, so it exists whatever
+  =wtype= can spell; Help is a top-level menu that takes the row the application
+  publishes for its help, which used to sit in the application menu.
+
+*** Fixed
+
+- *A menu is the bar's paper, rounded.*  The popover's colour was painted on the
+  popover node, while the GTK theme paints a popover's paper on =popover >
+  contents=: a translucent bar therefore showed a square sheet behind the
+  rounded one, which is the doubled edge and the four square corners around
+  every menu.  The paper, the border and the shadow now belong to the contents
+  node at the bar's =#:menu-radius=, the rows and the bar's own menu buttons are
+  flat with the module radius and a hover and checked state of their own, and
+  every popover carries its bar's CSS scope, so two bars no longer repaint each
+  other's menus.
+- *The menus follow an application an installer renamed.*  Ids were compared
+  whole or by dotted suffix, so the ids a real desktop reports — the UUID a
+  JetBrains installer appends (=jetbrains-idea-9ab5d346-…=), the version a
+  Blender package names (=blender-5.2=), the =deb-= wrapper a package builder
+  writes in front — never reached their dictionary entry.  The install suffix
+  and the wrapper are stripped before comparing, and an id that merely starts
+  the same way (=kitty-open=, =libreoffice-calc=) still does not match.
+
+*** Verified
+
+- =cargo fmt --all --check=, =cargo clippy --all-targets --locked -- -D warnings=
+  and the full =cargo test --locked= suite pass.
+- The generated menu stylesheet was loaded into GTK 4.24's CSS parser, which
+  reported no parsing error; the scoped rule, the border radius and the paper
+  are asserted by =the_menu_paper_is_painted_on_the_rounded_contents_node=.
+- =identifiers_survive_the_suffixes_an_installer_adds= covers the four JetBrains
+  ids this desktop reports, =blender-5.2= and a =deb-= wrapped id, and keeps
+  =kitty-open=, =libreoffice-calc= and =emacs-mail= unmatched.
+
 ** v0.11.2 (2026-12-01)
 
 *** Added

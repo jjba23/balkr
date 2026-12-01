@@ -139,7 +139,8 @@ Optional, and only for the readings that read them: =wpctl= or =pactl=
 (wwan), =libjack= (jack; loaded at runtime, never needed to build), =sndioctl=
 (sndio), =cava= (cava), =systemctl=
 (systemd-failed-units), =pw-cli= (the screen half of =privacy=), =gdbus= from
-GLib (gamemode), and the family's programs a click can start (=hittir=, =loka=,
+GLib (gamemode), =wtype= or =xdotool= (the menu corpus's rows) and the family's
+programs a click can start (=hittir=, =loka=,
 =gna=, =kveld=, =gagn=).  A missing program is never fatal: the reading is
 left out, or says so when =#:show-off?= asked it to, and the bar keeps drawing.
 
@@ -1069,6 +1070,29 @@ covers 120 applications, including the Brave, Vivaldi, Microsoft Edge, Tor
 Browser, Opera, OBS Studio and qBittorrent entries added in this release; the
 Orbit corpus covers 293 more.
 
+A corpus row is a chord, not a call: choosing one types the application's own
+shortcut into the focused window, because a Wayland client cannot be asked to
+run a menu item it never published.  That needs a typing tool — =wtype= on
+Wayland, =xdotool= on X11 — and without one the corpora stay silent rather than
+offering rows that do nothing.  What remains is what the session itself can do:
+*Close Window* in File, the session's *Full Screen* in View, and the
+compositor's verbs in Window.
+
+** What the bar shows
+
+The menus go where a menu bar keeps them: the application's own name first, then
+File, Edit, View, Window and Help, in that order.  The application menu holds
+what belongs to the application rather than to a document — the *About* and
+*Preferences* rows it publishes, the extra ways its desktop entry says it can be
+started, and *Quit*.  Help is a menu of its own and takes the row the application
+publishes for its help; an application that publishes a Help menu keeps it.  A
+top-level menu that does not fit the bar folds behind the =»= chevron, which
+lists the rest.
+
+A menu is a surface the bar draws, so it wears the bar's own paper and ink and
+the bar's =#:menu-radius=, and each bar's popovers carry that bar's own scope:
+with two bars, the second one's stylesheet cannot repaint the first one's menus.
+
 ** The menu corpus
 
 | File                        | Module             | Contents                                   |
@@ -1323,14 +1347,17 @@ and see whether the engine knows it.
 *** The global menu is empty
 
 Applications that publish no menus, and compositors without the GTK shell
-protocol, fall back to the shipped corpus.  Check it loaded:
+protocol, fall back to the shipped corpus, and a corpus row is typed into the
+focused window: check that the typing tool is on the bar's own =PATH=.
 
 #+begin_src sh
+  command -v wtype || command -v xdotool
   balkr --print-menu
 #+end_src
 
 If the counts are zero, the Scheme modules are not on Guile's load path — see
-above.
+above.  If they are not zero and the bar still shows one row, the tool is
+missing.
 
 *** My theme's colours are ignored
 
