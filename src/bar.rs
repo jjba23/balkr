@@ -229,6 +229,34 @@ pub const MAX_AUTO_HIDE_DELAY_MS: u32 = 60_000;
 /// it is a little wider than the chevron it replaced.
 pub const FOLD_BUTTON_WIDTH: i32 = 34;
 
+/// The largest overhang a layer surface may reserve for itself.  A surface can
+/// measure its whole unfolded row before the first fold, but reserving all of
+/// that would fold almost everything away; the cap keeps the reserve useful.
+pub const FOLD_OVERHANG_MAX: i32 = 96;
+
+/// How much narrower the unfurled content must become before its overhang
+/// reserve is released.  The step ignores the one- or two-digit changes of a
+/// percentage label and reacts to a media title or custom label going away.
+pub const FOLD_CONTENT_STEP: i32 = 24;
+
+/// The next overhang reserve and the content width that set it.
+///
+/// `current` is the reserve already in use and `high_water` the content width
+/// it was taken from.  A larger measured overhang raises the reserve (up to
+/// [`FOLD_OVERHANG_MAX`]); content that has shrunk by [`FOLD_CONTENT_STEP`] from
+/// that high-water mark releases it.  Small label changes leave both alone.
+pub fn fit_reserve(current: i32, excess: i32, total: i32, high_water: i32) -> (i32, i32) {
+    let current = current.clamp(0, FOLD_OVERHANG_MAX);
+
+    if excess > current {
+        (excess.min(FOLD_OVERHANG_MAX), total)
+    } else if current > 0 && total + FOLD_CONTENT_STEP < high_water {
+        (0, total)
+    } else {
+        (current, high_water)
+    }
+}
+
 /// How much a reading wants to stay on the row.
 ///
 /// A configuration says this per module: `#:keep? #t` is the loudest claim

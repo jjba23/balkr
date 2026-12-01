@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
-use balkr::bar::{BarSettings, Edge, Layer, Reading, SchemeValue, When, fold_visible};
+use balkr::bar::{BarSettings, Edge, Layer, Reading, SchemeValue, When, fit_reserve, fold_visible};
 
 fn alist(entries: Vec<(&str, SchemeValue)>) -> Vec<(String, SchemeValue)> {
     entries
@@ -265,6 +265,18 @@ fn empty_modules_and_empty_options_are_omitted() {
     assert_eq!(bar.right.len(), 1);
     assert_eq!(bar.right[0].kind, "clock");
     assert_eq!(bar.right[0].text("empty"), None);
+}
+
+#[test]
+fn a_fold_reserve_follows_the_measured_overhang_and_releases_it() {
+    // The first wide measurement reserves its overhang.
+    assert_eq!(fit_reserve(0, 80, 500, 0), (80, 500));
+    // A very wide row is capped rather than folding the whole bar away.
+    assert_eq!(fit_reserve(0, 400, 500, 0), (96, 500));
+    // A small percentage-label change does not release the reserve.
+    assert_eq!(fit_reserve(96, 0, 480, 500), (96, 500));
+    // A media title or custom label going away does.
+    assert_eq!(fit_reserve(96, 0, 470, 500), (0, 470));
 }
 
 #[test]

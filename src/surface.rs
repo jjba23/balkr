@@ -753,15 +753,14 @@ fn collapse_end(state: &FoldState) {
         + state.spacing * (readings.len() as i32 - 1).max(0);
 
     let excess = (measured - root_extent).max(0);
-    if excess > state.fold_slack.get() {
-        state.fold_slack.set(excess.min(96));
-        state.slack_total.set(total_width);
-    } else if state.fold_slack.get() > 0 && total_width + 24 < state.slack_total.get() {
-        // The wide label that needed the reserve is gone; let the row try its
-        // full content again on the next fit.
-        state.fold_slack.set(0);
-        state.slack_total.set(total_width);
-    }
+    let (slack, slack_total) = crate::bar::fit_reserve(
+        state.fold_slack.get(),
+        excess,
+        total_width,
+        state.slack_total.get(),
+    );
+    state.fold_slack.set(slack);
+    state.slack_total.set(slack_total);
 
     let mut used_by_others = widget_extent(state.start.upcast_ref::<gtk::Widget>(), state.vertical)
         + widget_extent(state.center.upcast_ref::<gtk::Widget>(), state.vertical)

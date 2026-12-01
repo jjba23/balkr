@@ -310,7 +310,7 @@ committed, and then:
 The last step is always the same: the installed =balkr= answers its headless
 checks -- =--version=, =--print-menu= and =--print-config= -- with no display
 and no compositor, which fails if the package did not carry its Scheme modules.
-Scheme modules.  Everything a run keeps is under =dist/containers/<distro>/=:
+Everything a run keeps is under =dist/containers/<distro>/=:
 the script that ran (=run.sh=), its log (=build.log=) and the package it built
 (=artifacts/=).
 
@@ -1272,7 +1272,7 @@ Ask the program what the file resolves to before blaming the compositor:
 
 The build needs GNU Guile 3.0's development files (=guile-3.0.pc=).  A packaged
 build gets them from the package; a source build needs the =guile-3.0= package
-and =pkg-config= installed.  At runtime, Bálkr finds its Scheme modules in, in
+and =pkg-config= installed.  At runtime, Bálkr finds its Scheme modules in
 order: =BALKR_SCHEME_DIR=, =<prefix>/share/guile/site/3.0= next to the binary,
 the checkout (debug builds only), and =/usr/share/guile/site/3.0=.
 
