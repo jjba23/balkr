@@ -1,11 +1,20 @@
+balkr (0.12.0-1) unstable; urgency=medium
+
+  * New upstream release: the menu bar is the whole menu bar -- the
+    application's name, File, Edit, View, Window and Help -- and View and Help
+    exist on a machine with no typing tool; every menu paints the bar's own
+    paper on the rounded contents node, so a translucent bar no longer shows
+    square corners and a doubled edge behind each dropdown; and an application
+    id with an installer's suffix reaches its dictionary entry again.
+
+ -- Josep Bigorra <jjbigorra@gmail.com>  Tue, 01 Dec 2026 18:15:00 +0100
+
 balkr (0.11.2-1) unstable; urgency=medium
 
   * New upstream release: a custom reading honours the #:format and #:icon
     every reading understands, and its command may name the mark it wears, so
     a clickable row is drawn from the bar's own artwork; adds the palette,
     night-light, clipboard and capture marks.
-
- -- Josep Bigorra <jjbigorra@gmail.com>  Tue, 01 Dec 2026 15:50:00 +0100
 
 balkr (0.11.1-1) unstable; urgency=medium
 
