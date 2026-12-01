@@ -6,6 +6,73 @@ release under what was added, changed or verified.
 
 * Releases
 
+** v0.10.0 (2026-12-01)
+
+*** Added
+
+- *The readings the bar was missing.*  Twelve are built in now:
+  =upower= (the power daemon's merged pack), =gps= (gpsd's latest fix),
+  =wwan= (ModemManager), =jack= (libjack's load, buffer, latency and xruns), =sndio= (the
+  default output), =cava= (the visualizer's own raw frames, drawn as bars),
+  =mpd= (the music server's socket, not an MPRIS bridge), =privacy= (a
+  camera, a microphone or a screen share in use), =gamemode=, =systemd-failed-units=,
+  =image= (a picture from a file) and =cffi= (a GTK 4 widget from a shared
+  library, with the ABI in =protocol/balkr-module.h=).  Each has a constructor
+  in =(balkr config)=, a row in the module table, and parser tests that run
+  without the program it reads.
+- *=custom= can answer in JSON.*  =#:return-type "json"= reads
+  ={"text": ..., "tooltip": ..., "class": ...}= from the command, so one script
+  sets the reading, the hover text and CSS classes independently.  A
+  non-JSON answer still draws its first line.
+- *Bluetooth reads the adapter, not only a count.*  The reading now carries the
+  adapter's alias and address, its discovery mode and the names of the devices
+  it has connected, and its tooltip lists them.  The first click powers the
+  adapter on or off; a right click opens the Bluetooth manager (Blueman,
+  Blueberry or the desktop panel).  A machine without bluetoothctl or an
+  adapter is quiet, not painted as a powered-off radio.
+- *The system menu covers the desktop, not only six verbs.*  Its search now
+  also answers *Bálkr Settings*, *System Settings*, *Network Settings*,
+  *Bluetooth Settings*, *Home Folder*, *Terminal*, *System Monitor*,
+  *Software*, *Lock Screen* and *Sleep*.  Each uses a chain of the desktop's
+  own programs (GNOME, KDE, Xfce, MATE, Cinnamon, LXQt or Budgie where they
+  differ), so a machine without the first one still has a working entry, and
+  typing finds the action beside the installed applications.  The menu itself
+  gains *About Bálkr* (a page in the same popover) and *System Settings…*, and
+  names Bálkr's own settings file separately from the desktop's.
+- *The global menu corpus grew by seven applications.*  The curated dictionary
+  now spells the File/Edit/View menus of Brave, Vivaldi, Microsoft Edge, Tor
+  Browser, Opera, OBS Studio and qBittorrent; the previous Chromium entry stops
+  claiming the Brave, Edge, Vivaldi and Opera identifiers, so each browser's
+  own entry is the one that answers.  Only chords documented by the program are
+  listed.  The dictionary now covers 120 applications beside the 293 Orbit
+  entries.
+- *Six more marks ship in the binary.*  About, home, terminal, monitor,
+  software-centre and system-settings join the set, all on the same 16-grid
+  silhouette.
+
+*** Changed
+
+- *No two readings wear the lightning mark.*  Power-profile *performance* and
+  the charging battery both wore a bolt; a bar can show both readings at once,
+  and two bolts a few pixels apart read as one broken thing.  Performance now
+  wears a rocket and the charging battery wears a plug, so no bundled mark is a
+  lightning bolt at all.  Tests keep the two readings apart and keep the
+  retired bolt path out of every mark.
+- *The icon set is redrawn on one grid.*  All marks now share a 16×16 grid,
+  optical margins and a heavier silhouette, so the set reads at 16 px on a
+  HiDPI output as well as at scale 1.  The start key wears a four-square
+  launcher mark (distinct from Bluetooth's bindrune),
+  the battery family is a drawn shell with a cap, the Wi-Fi and speaker waves
+  are annular arcs, and the new sensors bring ten new marks (GPS, WWAN, JACK,
+  Cava, MPD, camera, microphone, screen share, GameMode and a failed unit).
+  The artwork is still compiled into the binary and extracted into a private
+  =hicolor= theme, so no reading asks a font or the desktop's theme for a mark.
+- *The system actions are one chain each.*  A missing settings panel, terminal,
+  monitor or software centre now falls through to the next desktop's program
+  instead of being a click that does nothing; the Bluetooth and network clicks
+  share the same table.
+
+
 ** v0.9.1 (2026-11-30)
 
 *** Changed
@@ -59,7 +126,7 @@ release under what was added, changed or verified.
 
 *** Fixed
 
-- =battery= takes =#:icon= over its bundled marks, and its charging bolt over
+- =battery= takes =#:icon= over its bundled marks, and its charging mark over
   both: the level icons are the fallback, not the rule.
 - The confirm page of the =start= menu asks its question at its own height,
   with Cancel and a red confirm, instead of inheriting the search page's.

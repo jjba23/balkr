@@ -98,10 +98,7 @@ chord the parser cannot spell, with #f for the modifiers of a bare key."
    "Chromium"
         '("chromium" "chromium-browser" "chromium-freeworld" "google-chrome"
      "google-chrome-stable" "google-chrome-beta" "chrome"
-     "brave-browser" "brave" "com.brave.Browser" "microsoft-edge"
-     "microsoft-edge-stable" "vivaldi" "vivaldi-stable" "opera"
-     "opera-stable" "com.opera.Opera" "yandex-browser" "thorium"
-     "ungoogled-chromium")
+     "yandex-browser" "thorium" "ungoogled-chromium")
    '(("File"
       ("New Tab" "Ctrl+T" "ctrl" "t")
       ("New Window" "Ctrl+N" "ctrl" "n")
@@ -1964,12 +1961,87 @@ chord the parser cannot spell, with #f for the modifiers of a bare key."
      ("View"
       ("Zoom In" "C-+") ("Zoom Out" "C--") ("Reset Zoom" "C-0")))))
 
+
+;;; --- the wider desktop, continued ------------------------------------------
+;;; The browser family shares one File menu: these are the Chromium and Firefox
+;;; rows the five browsers publish under the same names.  Keeping it here means
+;;; a correction to a chord is one edit for every browser that spells it the
+;;; same way.
+
+(define browser-file
+  '(( "File"
+      ("New Tab" "C-t") ("New Window" "C-n") ("New Private Window" "C-S-n")
+      ("Open Location" "C-l") ("Open File" "C-o") ("Save Page As" "C-s")
+      ("Print" "C-p") ("Close Tab" "C-w") ("Quit" "C-q"))))
+
+(define browser-menus
+  (append browser-file standard-edit standard-view))
+
+(define brave
+  (dict-app
+   "Brave"
+   '("brave-browser" "brave" "brave-browser-beta" "com.brave.Browser")
+   browser-menus))
+
+(define vivaldi
+  (dict-app
+   "Vivaldi"
+   '("vivaldi-stable" "vivaldi" "vivaldi-snapshot" "com.vivaldi.Vivaldi")
+   browser-menus))
+
+(define microsoft_edge
+  (dict-app
+   "Microsoft Edge"
+   '("microsoft-edge" "microsoft-edge-stable" "microsoft-edge-beta"
+     "com.microsoft.Edge")
+   browser-menus))
+
+(define opera
+  (dict-app
+   "Opera"
+   '("opera" "opera-stable" "com.opera.Opera")
+   browser-menus))
+
+(define tor_browser
+  (dict-app
+   "Tor Browser"
+   '("torbrowser" "tor-browser" "org.torproject.torbrowser-launcher")
+   browser-menus))
+
+(define obs
+  (dict-app
+   "OBS Studio"
+   '("obs" "com.obsproject.Studio")
+   '(( "File"
+       ("New Scene Collection" "C-n") ("Open" "C-o") ("Save" "C-s")
+       ("Exit" "C-q"))
+      ("Edit"
+       ("Undo" "C-z") ("Redo" "C-S-z") ("Cut" "C-x") ("Copy" "C-c")
+       ("Paste" "C-v") ("Select All" "C-a"))
+      ("View"
+       ("Full Screen" "F11")))))
+
+(define qbittorrent
+  (dict-app
+   "qBittorrent"
+   '("qbittorrent" "org.qbittorrent.qBittorrent")
+   '(( "File"
+       ("Add Torrent File" "C-o") ("Add Torrent Link" "C-S-o")
+       ("Quit" "C-q"))
+      ("Tools"
+       ("Options" "M-o") ("Statistics" "C-i")))))
+
 ;;; --- the table -------------------------------------------------------------
 
 ;; Every application the dictionary knows, in the order it is written.
 (define menudict
   (list firefox
         chromium
+        brave
+        vivaldi
+        microsoft_edge
+        opera
+        tor_browser
         epiphany
         terminals
         wezterm
@@ -2078,6 +2150,8 @@ chord the parser cannot spell, with #f for the modifiers of a bare key."
         cheese
         yelp
         seahorse
+        obs
+        qbittorrent
         chess
         mines
         sudoku))

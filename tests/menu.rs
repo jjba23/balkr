@@ -44,6 +44,59 @@ fn main() {
         "Akregator has no menus: the Orbit corpus parsed but its menus did not"
     );
 
+    // The wider desktop entries added for browser and tool coverage.  A typo
+    // in one application's form drops that application, so each is looked up
+    // by an id a compositor would actually report, and every chord it claims
+    // must parse into a sequence the bar can actually type.
+    for (id, name) in [
+        ("brave-browser", "Brave"),
+        ("com.vivaldi.Vivaldi", "Vivaldi"),
+        ("com.microsoft.Edge", "Microsoft Edge"),
+        ("org.torproject.torbrowser-launcher", "Tor Browser"),
+        ("com.opera.Opera", "Opera"),
+        ("com.obsproject.Studio", "OBS Studio"),
+        ("org.qbittorrent.qBittorrent", "qBittorrent"),
+    ] {
+        let app = sources
+            .dictionary_for(id)
+            .unwrap_or_else(|| panic!("{name} is missing from the dictionary"));
+
+        assert_eq!(app.name, name);
+        assert!(!app.menus.is_empty(), "{name} parsed without menus");
+
+        for menu in &app.menus {
+            assert!(
+                !menu.items.is_empty(),
+                "{name} has an empty {} menu",
+                menu.label
+            );
+
+            for item in &menu.items {
+                assert!(
+                    item.sequence.is_some(),
+                    "{name}: {} > {} has a chord the bar cannot type: {}",
+                    menu.label,
+                    item.label,
+                    item.accel
+                );
+            }
+        }
+    }
+
+    // The entries removed because their chords could not be documented must
+    // not silently come back as part of another application.
+    for id in [
+        "com.valvesoftware.Steam",
+        "fr.handbrake.ghb",
+        "org.gnome.gparted",
+        "org.gnome.Software",
+    ] {
+        assert!(
+            sources.dictionary_for(id).is_none(),
+            "{id} has no verified menu and should not be in the dictionary"
+        );
+    }
+
     println!(
         "balkr menu: {} dictionary app(s), {} Orbit app(s)",
         sources.dictionary.len(),

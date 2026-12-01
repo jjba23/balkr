@@ -8,10 +8,11 @@
 //! A host may still supply every widget through [`crate::surface::BarHost`].
 //! This table is the other half: the readings that are about the bar's own
 //! session (the global menu, windows, workspaces and the clock) and the ones
-//! that read the machine (processor, memory, disk, temperature, audio,
-//! backlight, battery, power profile, inhibitors, Caps Lock, Wi-Fi, Bluetooth,
-//! the keyboard layout, the media player and the tray) live here, so a
-//! standalone bar gets a useful row
+//! that read the machine (processor, memory, disk, temperature, audio, JACK,
+//! sndio, Cava, backlight, battery and UPower, power profile, inhibitors,
+//! privacy, GameMode, failed units, Caps Lock, Wi-Fi, WWAN, GPS, Bluetooth,
+//! MPD and MPRIS players, images, cffi widgets, the keyboard layout and the
+//! tray) live here, so a standalone bar gets a useful row
 //! without a shell behind it.  A host that wants its own extra modules builds
 //! those itself and falls back to this table for the kinds it does not own.
 
@@ -26,26 +27,38 @@ use crate::backlightbar;
 use crate::bar::{BarSettings, ModuleSpec};
 use crate::batterybar;
 use crate::bluetoothbar;
+use crate::cavabar;
+use crate::cffibar;
 use crate::clockbar;
 use crate::cpubar;
 use crate::custombar;
 use crate::diskbar;
+use crate::gamemodebar;
 use crate::globalmenu;
+use crate::gpsbar;
+use crate::imagebar;
 use crate::inhibitbar;
+use crate::jackbar;
 use crate::keyboardbar;
 use crate::languagebar;
 use crate::memorybar;
 use crate::menuapps::MenuSources;
+use crate::mpdbar;
 use crate::mprisbar;
 use crate::powerprofilebar;
+use crate::privacybar;
 use crate::session::Session;
+use crate::sndiobar;
 use crate::surface::BarHost;
+use crate::systemdbar;
 use crate::taskbar;
 use crate::temperaturebar;
 use crate::traybar;
+use crate::upowerbar;
 use crate::wifibar;
 use crate::windowbar;
 use crate::workspacebar;
+use crate::wwanbar;
 
 /// The session and shared data a built-in bar module may need.
 #[derive(Debug, Clone, PartialEq)]
@@ -91,25 +104,37 @@ const FACTORIES: &[(&str, ModuleFactory)] = &[
     ("backlight", backlightbar::module),
     ("battery", batterybar::module),
     ("bluetooth", bluetoothbar::module),
+    ("cava", cavabar::module),
+    ("cffi", cffibar::module),
     ("clock", clockbar::module),
     ("cpu", cpubar::module),
     ("custom", custombar::module),
     ("disk", diskbar::module),
+    ("gamemode", gamemodebar::module),
+    ("gps", gpsbar::module),
+    ("image", imagebar::module),
     ("inhibit", inhibitbar::module),
+    ("jack", jackbar::module),
     ("keyboard", keyboardbar::module),
     ("language", languagebar::module),
     ("media-controls", mprisbar::controls_module),
     ("memory", memorybar::module),
     ("menu", globalmenu::module),
+    ("mpd", mpdbar::module),
     ("mpris", mprisbar::module),
     ("power-profile", powerprofilebar::module),
+    ("privacy", privacybar::module),
+    ("sndio", sndiobar::module),
     ("start", appmenu::module),
+    ("systemd-failed-units", systemdbar::module),
     ("tasks", taskbar::module),
     ("temperature", temperaturebar::module),
     ("tray", traybar::module),
+    ("upower", upowerbar::module),
     ("wifi", wifibar::module),
     ("window", windowbar::module),
     ("workspaces", workspacebar::module),
+    ("wwan", wwanbar::module),
 ];
 
 pub fn factory(kind: &str) -> Option<ModuleFactory> {

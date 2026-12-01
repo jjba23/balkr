@@ -17,6 +17,12 @@
 //! | launcher      | =hittir= (=$HITTIR_BIN= when set), with an optional =--mode= |
 //! | clipboard     | =hittir --mode clipboard=                                   |
 //! | network       | =nm-connection-editor=                                      |
+//! | bluetooth     | =blueman-manager=, =blueberry=, or GNOME's panel            |
+//! | system        | =gnome-control-center=, KDE, Xfce, MATE, Cinnamon or LXQt  |
+//! | home          | =xdg-open= on =$HOME=                                       |
+//! | terminal      | =$TERMINAL=, then the common terminal emulators             |
+//! | monitor       | the desktop's system monitor, then the common panels        |
+//! | software      | the desktop's software centre                               |
 //! | settings      | =$EDITOR= (or =xdg-open=) on this program's settings file   |
 //! | lock          | =loka --lock=                                               |
 //! | notifications | =gna --toggle=                                              |
@@ -25,15 +31,55 @@
 //! | night light   | =kveld --toggle=                                            |
 //!
 //! Every one of them is a sibling of this bar, found on `$PATH` and never
-//! linked.  A program that is not installed is not an error: the click reports
-//! it once and the bar keeps drawing.  Nothing waits for the program to exit,
-//! because a program that opens its own window must not hold the bar's main
-//! loop.
+//! linked.  A program that is not installed is not an error: a chain falls
+//! through to the next desktop's panel, and a chain that finds nothing is
+//! quietly nothing while the bar keeps drawing.  Nothing waits for the program
+//! to exit, because a program that opens its own window must not hold the bar's
+//! main loop.
 
 use std::path::Path;
 
 use crate::command;
 use crate::session;
+
+/// The network connections editor, which is where the Wi-Fi reading sends a
+/// click.
+pub const NETWORK_COMMAND: &str = "nm-connection-editor";
+
+/// The Bluetooth manager, then the desktop panels, then the network editor.
+///
+/// Every link is tried by the shell in order, so a machine with one of them
+/// still gets a panel and a machine with none simply runs nothing.
+pub const BLUETOOTH_COMMAND: &str = "blueman-manager 2>/dev/null || \
+     blueberry 2>/dev/null || gnome-control-center bluetooth 2>/dev/null || \
+     systemsettings kcm_bluetooth 2>/dev/null || nm-connection-editor";
+
+/// The desktop's own settings application.
+pub const SYSTEM_SETTINGS_COMMAND: &str = "gnome-control-center 2>/dev/null || \
+     systemsettings 2>/dev/null || xfce4-settings-manager 2>/dev/null || \
+     mate-control-center 2>/dev/null || cinnamon-settings 2>/dev/null || \
+     lxqt-config 2>/dev/null || budgie-control-center";
+
+/// The home folder in the desktop's file manager.
+pub const HOME_COMMAND: &str = "xdg-open \"$HOME\"";
+
+/// The user's terminal, then the common emulators.  `$TERMINAL` may carry its
+/// own arguments; when it is unset the first link is `x-terminal-emulator`.
+pub const TERMINAL_COMMAND: &str = "${TERMINAL:-x-terminal-emulator} 2>/dev/null || \
+     kgx 2>/dev/null || gnome-terminal 2>/dev/null || konsole 2>/dev/null || \
+     alacritty 2>/dev/null || kitty 2>/dev/null || foot 2>/dev/null || \
+     wezterm 2>/dev/null || xterm";
+
+/// The desktop's system monitor.
+pub const SYSTEM_MONITOR_COMMAND: &str = "gnome-system-monitor 2>/dev/null || \
+     plasma-systemmonitor 2>/dev/null || missioncenter 2>/dev/null || \
+     resources 2>/dev/null || xfce4-taskmanager 2>/dev/null || \
+     mate-system-monitor 2>/dev/null || lxqt-taskmanager";
+
+/// The desktop's software centre.
+pub const SOFTWARE_COMMAND: &str = "gnome-software 2>/dev/null || \
+     plasma-discover 2>/dev/null || pamac-manager 2>/dev/null || \
+     mintinstall 2>/dev/null || apper";
 
 /// Open the launcher, optionally asking it for one of its own modes
 /// (=hittir --mode MODE=).
@@ -54,21 +100,34 @@ pub fn open_clipboard() {
 /// reading sends a click.  A machine without NetworkManager's editor has no
 /// such panel, so the click is quietly nothing.
 pub fn open_network() {
-    let Some(program) = installed("nm-connection-editor") else {
-        return;
-    };
+    command::spawn(NETWORK_COMMAND);
+}
 
-    command::spawn(&quote(&program));
+/// Open the Bluetooth manager, or a desktop's Bluetooth panel when one is the
+/// only thing installed.  The network editor is the last fallback: it is not a
+/// pairing UI, but it is better than a click that does nothing.
+pub fn open_bluetooth() {
+    command::spawn(BLUETOOTH_COMMAND);
+}
+
+/// Open the desktop's system settings.
+pub fn open_system_settings() {
+    command::spawn(SYSTEM_SETTINGS_COMMAND);
 }
 
 /// Open this program's own settings file in the user's editor.
 pub fn open_settings(config: &Path) {
+    command::spawn(&settings_line(config));
+}
+
+/// The command line that opens Bálkr's settings file, honouring `$EDITOR`.
+pub fn settings_line(config: &Path) -> String {
     let editor = std::env::var("EDITOR")
         .ok()
         .map(|editor| editor.trim().to_owned())
         .filter(|editor| !editor.is_empty());
 
-    command::spawn(&settings_command(config, editor.as_deref()));
+    settings_command(config, editor.as_deref())
 }
 
 /// Lock the session.  Loka takes the lock in a process of its own and returns,
@@ -196,7 +255,11 @@ fn quote(value: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::{launcher_command, quote, settings_command, toggle_command, wallpaper_command};
+    use super::{
+        BLUETOOTH_COMMAND, HOME_COMMAND, SOFTWARE_COMMAND, SYSTEM_MONITOR_COMMAND,
+        SYSTEM_SETTINGS_COMMAND, TERMINAL_COMMAND, launcher_command, quote, settings_command,
+        toggle_command, wallpaper_command,
+    };
     use std::path::Path;
 
     #[test]
@@ -244,6 +307,43 @@ mod tests {
         assert_eq!(
             settings_command(config, Some("  ")),
             "xdg-open /home/me/.config/balkr/settings.scm"
+        );
+    }
+
+    #[test]
+    fn every_optional_panel_is_a_chain_not_a_single_program() {
+        for command in [
+            BLUETOOTH_COMMAND,
+            SYSTEM_MONITOR_COMMAND,
+            SYSTEM_SETTINGS_COMMAND,
+            SOFTWARE_COMMAND,
+            TERMINAL_COMMAND,
+        ] {
+            assert!(
+                command.contains("||"),
+                "a desktop without the first program would have no fallback: {command}"
+            );
+        }
+
+        assert_eq!(HOME_COMMAND, "xdg-open \"$HOME\"");
+        assert!(BLUETOOTH_COMMAND.contains("nm-connection-editor"));
+    }
+
+    #[test]
+    fn a_terminal_from_the_environment_keeps_its_own_arguments() {
+        let output = std::process::Command::new("/bin/sh")
+            .arg("-c")
+            .arg(TERMINAL_COMMAND)
+            .env("PATH", "/nonexistent")
+            .env("TERMINAL", "printf terminal-ok")
+            .output()
+            .expect("sh starts");
+
+        assert!(output.status.success(), "the chain failed: {output:?}");
+        assert_eq!(
+            String::from_utf8_lossy(&output.stdout),
+            "terminal-ok",
+            "$TERMINAL must expand as a command and its arguments, not as one path"
         );
     }
 

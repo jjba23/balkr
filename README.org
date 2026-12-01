@@ -5,7 +5,7 @@
 #+begin_export html
 <p>
   <img src="./badges/license-mit.svg" alt="MIT license" />
-  <img src="./badges/version-0.9.1.svg" alt="version 0.9.1" />
+  <img src="./badges/version-0.10.0.svg" alt="version 0.10.0" />
   <img src="./badges/rust-1.92+.svg" alt="Rust 1.92+" />
   <img src="./badges/gtk-4.18+.svg" alt="GTK 4.18+" />
   <img src="./badges/guile-3.0.svg" alt="Guile 3.0" />
@@ -123,10 +123,17 @@ Bálkr is two things in one crate, and both are first-class:
 | Wayland client protocol   | the LabWC/foreign-toplevel tracker (no extra daemon)    |
 
 Optional, and only for the readings that read them: =wpctl= or =pactl=
-(audio), =nmcli= and =nm-connection-editor= (Wi-Fi, Bluetooth), =systemd-inhibit=
-(inhibitors), and the family's programs a click can start (=hittir=, =loka=,
-=gna=, =kveld=, =gagn=).  A missing program is never fatal: the click says so
-once and the bar keeps drawing.
+(audio, and the microphone half of =privacy=), =nmcli= and
+=nm-connection-editor= (Wi-Fi), =bluetoothctl= and a Bluetooth manager
+(=blueman-manager=, =blueberry=, GNOME's panel or KDE's), =systemd-inhibit=
+(inhibitors),
+=upower= (upower), =gpspipe= from gpsd (gps), =mmcli= from ModemManager
+(wwan), =libjack= (jack; loaded at runtime, never needed to build), =sndioctl=
+(sndio), =cava= (cava), =systemctl=
+(systemd-failed-units), =pw-cli= (the screen half of =privacy=), =gdbus= from
+GLib (gamemode), and the family's programs a click can start (=hittir=, =loka=,
+=gna=, =kveld=, =gagn=).  A missing program is never fatal: the reading is
+left out, or says so when =#:show-off?= asked it to, and the bar keeps drawing.
 
 * Installation
 
@@ -176,10 +183,10 @@ root for as long as it takes:
                    guile-3.0-dev libwayland-dev libglib2.0-dev
 
   ln -s packaging/debian debian
-  dpkg-buildpackage -b -uc -us        # -> ../balkr_0.9.1-1_amd64.deb
+  dpkg-buildpackage -b -uc -us        # -> ../balkr_0.10.0-1_amd64.deb
   rm debian
 
-  sudo apt install ../balkr_0.9.1-1_amd64.deb
+  sudo apt install ../balkr_0.10.0-1_amd64.deb
 #+end_src
 
 Two things are worth knowing before you file a build failure:
@@ -248,8 +255,8 @@ own source directory, so make one from the tag:
 #+begin_src sh
   topdir=$(mktemp -d)
   mkdir -p "$topdir/SOURCES"
-  git archive --format=tar.gz --prefix=balkr-0.9.1/ \
-      -o "$topdir/SOURCES/balkr-0.9.1.tar.gz" HEAD
+  git archive --format=tar.gz --prefix=balkr-0.10.0/ \
+      -o "$topdir/SOURCES/balkr-0.10.0.tar.gz" HEAD
   rpmbuild -bb --define "_topdir $topdir" packaging/opensuse/balkr.spec
 #+end_src
 
@@ -358,9 +365,9 @@ directory that contains =balkr/config.scm=:
 Three commands that need no display, no compositor and no configuration:
 
 #+begin_src sh
-  balkr --version      # balkr 0.9.1
-  balkr --print-menu   # dictionary: 113 / orbit: 293
-  balkr --print-config # balkr 0.9.1: 1 bar(s) from ... ; bar "main" edge Top ...
+  balkr --version      # balkr 0.10.0
+  balkr --print-menu   # dictionary: 120 / orbit: 293
+  balkr --print-config # balkr 0.10.0: 1 bar(s) from ... ; bar "main" edge Top ...
 #+end_src
 
 If =--print-menu= reports counts, the shipped corpus loaded.  If
@@ -397,7 +404,7 @@ path.  If either of those fails, [[*Troubleshooting][Troubleshooting]] has the a
 3. Ask Bálkr what it would draw, then run it:
 
    #+begin_src sh
-     balkr --print-config        # balkr 0.9.1: 1 bar(s) from /home/you/.config/balkr/settings.scm
+     balkr --print-config        # balkr 0.10.0: 1 bar(s) from /home/you/.config/balkr/settings.scm
      balkr                       # the bar appears on the top edge of every output
    #+end_src
 
@@ -614,12 +621,21 @@ the battery, ={ssid}= to Wi-Fi, ={title}= to the player.
 | =audio=         | ={volume}=                                                                                       |
 | =backlight=     | ={percent}=                                                                                      |
 | =battery=       | ={capacity}= ={state}= ={device}= ={time}= ={power}= ={health}= ={detail}=                       |
+| =upower=        | ={percentage}= ={state}= ={time}= ={rate}= ={capacity}=                                         |
 | =power-profile= | ={profile}=                                                                                      |
 | =inhibit=       | ={count}=                                                                                        |
+| =privacy=       | (its three icons; the tooltip names the programs)                                               |
+| =gamemode=      | ={count}=                                                                                        |
+| =systemd-failed-units= | ={count}=                                                                                 |
 | =wifi=          | ={ssid}= ={signal}= ={state}=                                                                    |
-| =bluetooth=     | ={count}=                                                                                        |
+| =wwan=          | ={signal}= ={state}= ={operator}= ={access-tech}= ={registration}= ={model}=                      |
+| =gps=           | ={lat}= ={lon}= ={speed}= ={altitude}= ={satellites}= ={mode}= ={time}= (satellites may be 0)     |
+| =bluetooth=     | ={count}= ={names}= ={state}= ={name}= ={address}=                                               |
+| =jack=          | ={load}= ={dsp}= ={xruns}= ={samplerate}= ={bufsize}= ={latency}= ={realtime}=                    |
+| =sndio=         | ={volume}=                                                                                       |
+| =mpd=           | ={title}= ={artist}= ={album}= ={state}= ={elapsed}= ={duration}= ={progress}= ={volume}= ={song}= ={playlistlength}= |
 | =language=      | ={text}= ={name}=                                                                                |
-| =custom=        | ={text}= (the first line of the command's output)                                                |
+| =custom=        | ={text}= (the first line, or the JSON object's =text=)                                          |
 | =mpris=         | ={player}= ={title}= ={artist}= ={album}= ={state}= ={position}= ={length}= ={progress}= ={art}= |
 | =workspaces=    | ={index}= ={name}=                                                                               |
 
@@ -632,11 +648,23 @@ the battery, ={ssid}= to Wi-Fi, ={title}= to the player.
 | =backlight=       | =#:device= (a =/sys/class/backlight= name)                                                                                       |
 | =audio=           | =#:muted-format=, =#:muted-icon=                                                                                                 |
 | =wifi=            | =#:disabled-format=, =#:disabled-icon=, =#:disconnected-format=, =#:disconnected-icon=                                           |
-| =bluetooth=       | =#:disabled-format=, =#:disabled-icon=                                                                                           |
+| =bluetooth=       | =#:show-count?=, =#:disabled-format=, =#:disabled-icon=, =#:unavailable-format=                                                  |
+| =upower=          | =#:device= (=DisplayDevice=, a UPower path, or a suffix such as =BAT0=), =#:show-off?=                                         |
+| =gps=             | =#:host=, =#:port=, =#:show-off?=, =#:no-fix-format=                                                                             |
+| =wwan=            | =#:show-off?=, =#:no-modem-format=                                                                                              |
+| =jack=            | =#:show-off?=, =#:unavailable-format=                                                                                             |
+| =sndio=           | =#:muted-format=, =#:muted-icon=, =#:show-off?=, =#:unavailable-format=                                                          |
+| =cava=            | =#:bars= (default 8), =#:framerate= (default 30), =#:height=                                                                    |
+| =mpd=             | =#:host=, =#:port=, =#:password=, =#:max-length=, =#:show-off?=, =#:off-format=                                                |
+| =privacy=         | =#:show-off?= — draw the row even when nothing is watching or listening                                                        |
+| =gamemode=        | =#:show-off?=, =#:unavailable-format=                                                                                           |
+| =systemd-failed-units= | =#:show-off?=, =#:ok-format=, =#:unavailable-format=                                                                        |
+| =image=           | =#:path= (or =#:image=), =#:size=, =#:alt=                                                                                      |
+| =cffi=            | =#:module-path= (the shared library), =#:interval= (default 1s)                                                                              |
 | =power-profile=   | =#:profiles= (which profiles its picker offers)                                                                                  |
 | =inhibit=         | =#:show-off?= — draw the module even when no inhibitor is held                                                                   |
 | =language=        | =#:codes= (short layout codes instead of full names)                                                                             |
-| =custom=          | =#:exec= (the command) and =#:max-length=                                                                                        |
+| =custom=          | =#:exec= (the command), =#:max-length=, =#:return-type= (="text"= or ="json"=)                                                  |
 | =disk=            | =#:path= (the mount point to read, default ="/"=)                                                                                |
 | =temperature=     | =#:sensor= (a hwmon chip name or a thermal zone type, searched in both), =#:critical= (the degrees that turn it red, default 90) |
 | =mpris=           | =#:player= (which player to follow), =#:max-length=, =#:art-size=                                                                |
@@ -646,6 +674,34 @@ the battery, ={ssid}= to Wi-Fi, ={title}= to the player.
 | =workspaces=      | =#:format= (default ="{index}"=), =#:hide-empty?=                                                                                |
 | =menu=            | =#:shortcuts=, =#:shortcut-tool=, =#:app-name=, =#:menu-command=, =#:accelerator-style=                                          |
 | =start=           | =#:label= (or =#:icon=) for its face, =#:tooltip=                                                                                |
+
+** A custom reading that answers in JSON
+
+A script with more to say than one sentence writes an object and asks for the
+JSON form:
+
+#+begin_src scheme
+  (custom #:interval 5
+          #:return-type "json"
+          #:exec "~/.local/bin/status-json")
+#+end_src
+
+#+begin_src sh
+  #!/bin/sh
+  # ~/.local/bin/status-json
+  printf '{"text":"%s","tooltip":"%s","class":"%s"}' \
+         '47 °C' 'the sensor under the keyboard' 'warning hot'
+#+end_src
+
+| Key       | What it draws                                                             |
+|-----------+---------------------------------------------------------------------------|
+| =text=    | the reading itself; =#:max-length= still applies                          |
+| =tooltip= | the hover text; =#:tooltip= still wins when the configuration names one   |
+| =class=   | whitespace-separated CSS classes on the module's root, replaced each tick |
+
+An output that is not a JSON object is drawn as its first line, exactly as the
+text form always was, so a script that loses a quote degrades to a sentence
+instead of an empty reading.
 
 ** Styling
 
@@ -675,7 +731,7 @@ whatever =#:css= added — ask for it without a display:
 
 ** Icons
 
-A reading's mark is vector artwork that ships inside the binary: the SVGs in
+A reading's mark is vector artwork that ships inside the binary: the 65 SVGs in
 =resources/icons=, compiled in with =include_bytes!=.  Nothing is asked of a
 font, of the desktop's icon theme, or of a file beside the binary.  The bar
 writes the set into
@@ -699,14 +755,18 @@ back in.
 
 | Family        | Names                                                                      |
 |---------------+----------------------------------------------------------------------------|
-| audio         | =balkr-audio-0= … =-3=, =balkr-audio-muted=                                |
-| battery       | =balkr-battery-0=, =-25=, =-50=, =-75=, =-100=, =balkr-battery-charging=  |
+| audio         | =balkr-audio-0= … =-3=, =balkr-audio-muted=, =balkr-cava=                  |
+| battery       | =balkr-battery-0=, =-25=, =-50=, =-75=, =-100=, =balkr-battery-charging= (a plug) |
 | Wi-Fi         | =balkr-wifi-1= … =-3=, =balkr-wifi-off=                                    |
-| power profile | =balkr-power-profile-performance=, =-balanced=, =-saver=                   |
+| power profile | =balkr-power-profile-performance= (a rocket), =-balanced=, =-saver= |
 | readings      | =balkr-cpu=, =-memory=, =-disk=, =-temperature=, =-backlight=, =-clock=    |
+| sensors       | =balkr-gps=, =-wwan=, =-jack=                                              |
+| privacy       | =balkr-camera=, =-microphone=, =-screen-share=                             |
+| state         | =balkr-gamemode=, =-warning=                                               |
 | keyboard      | =balkr-caps-lock=, =balkr-language=                                        |
-| session       | =balkr-settings=, =-lock=, =-sleep=, =-restart=, =-shut-down=, =-log-out=  |
-| player        | =balkr-mpris-previous=, =-play=, =-pause=, =-stop=, =-next=                |
+| session       | =balkr-about=, =-settings=, =-system-settings=, =-lock=, =-sleep=, =-restart=, =-shut-down=, =-log-out= |
+| utilities     | =balkr-home=, =-terminal=, =-monitor=, =-software=                       |
+| player        | =balkr-mpris-previous=, =-play=, =-pause=, =-stop=, =-next=, =balkr-mpd=   |
 | the bar       | =balkr-start=, =-search=, =-inhibit=, =-bluetooth=, =-chevron-…=           |
 
 Every name ends in =-symbolic=, so it can never be mistaken for a character.
@@ -717,9 +777,14 @@ spells a private-use glyph keeps it: the bundled set is the default, not a ban.
 Point the option at a =balkr-…= name, drop it, or set it to ="", and the
 artwork shows instead.  A reading that names no icon of
 its own already draws the bundled one: =cpu=, =memory=, =disk=,
-=temperature=, =backlight=, =audio=, =battery=, =wifi=, =bluetooth=, =mpris=,
-=power-profile=, =keyboard=, =language= and =inhibit=, as do =start= and the
-shelf's chevrons.
+=temperature=, =backlight=, =audio=, =battery=, =upower= (the battery
+family), =wifi=, =wwan=, =gps=, =bluetooth=, =mpris=, =mpd=, =power-profile=,
+=keyboard=, =language=, =inhibit=, =jack=, =gamemode= and
+=systemd-failed-units=, as do =start=, the system menu's About, Home, Terminal,
+Monitor and Software entries, and the shelf's chevrons.  =privacy=
+draws up to three of its own marks (camera, microphone, screen share) and hides
+the ones that are idle; =cava= draws its bars itself, since a visualizer is a
+reading rather than a mark, and =image= draws the file it was pointed at.
 
 Application icons in =start= and tray icons stay the applications' own: they
 are that program's identity, not the bar's.
@@ -744,7 +809,7 @@ remember a preference.
 
 | Kind             | Reading                                                                                                     |
 |------------------+-------------------------------------------------------------------------------------------------------------|
-| =start=          | a system menu (session verbs) and a search field over desktop entries                                       |
+| =start=          | a system menu (About, settings and session verbs) and a search over applications and system actions        |
 | =menu=           | the focused application's global menu                                                                       |
 | =tasks=          | every open window, with focus/minimize/close                                                                |
 | =window=         | the focused window's title                                                                                  |
@@ -755,28 +820,52 @@ remember a preference.
 | =disk=           | one mount point's used share, from =statvfs=; a dash, and a tooltip naming the path, when it cannot be read |
 | =temperature=    | the hottest (or named) hwmon/thermal sensor, in °C                                                          |
 | =audio=          | the default sink's volume and mute state (wpctl, then pactl)                                                |
+| =jack=           | JACK's load, buffer, sample rate, latency and xruns (libjack, loaded at runtime)                            |
+| =sndio=          | the sndio output level and mute switch (sndioctl)                                                           |
+| =cava=           | Cava's audio visualizer, drawn as bars                                                                      |
 | =backlight=      | the panel brightness, from =sysfs=                                                                          |
 | =battery=        | the pack's capacity, state, time, draw and health                                                           |
-| =custom=         | the first line of a configured command                                                                      |
+| =upower=         | the power daemon's merged pack: percentage, state, time, rate and health                                   |
+| =custom=         | a configured command's first line, or its JSON answer                                                       |
 | =power-profile=  | the active power-profiles-daemon profile, and its picker                                                    |
 | =inhibit=        | who holds an idle inhibitor, from =systemd-inhibit --list=                                                  |
+| =privacy=        | a camera, a microphone or a screen share in use, with the programs                                         |
+| =gamemode=       | Feral GameMode's client count                                                                               |
+| =systemd-failed-units= | how many systemd units are in =failed=, and which                                           |
 | =keyboard=       | Caps Lock, from the keyboard LEDs                                                                           |
 | =wifi=           | the radio state, the SSID and the signal (nmcli)                                                            |
-| =bluetooth=      | the adapter's power state and its connected devices                                                         |
+| =wwan=           | a modem's registration, operator and signal (mmcli)                                                         |
+| =gps=            | the latest position, speed and satellites (gpsd)                                                            |
+| =bluetooth=      | the adapter's power state, discovery mode and connected devices                                             |
 | =mpris=          | the now-playing track of the player being followed                                                          |
+| =mpd=            | the now-playing track of an MPD server, over its own socket                                                 |
 | =media-controls= | previous, play/pause and next for that same player                                                          |
 | =language=       | the active keyboard layout, from niri's listing                                                             |
 | =tray=           | =org.kde.StatusNotifierItem= icons and their menus                                                          |
+| =image=          | a picture from a file, 16 px by default (=#:size=)                                                          |
+| =cffi=           | a GTK 4 widget from a shared library (=protocol/balkr-module.h=)                                            |
 
 The =start= key is a system menu, not a list of everything installed.  It opens
 on a search field and nothing else; typing filters desktop entries by name,
 =GenericName= and =Keywords= (Return starts the highlighted one, Up/Down move,
-Escape clears the query and then closes).  Below the field sit the session's
-verbs — *Settings…*, *Lock Screen*, *Sleep*, *Restart…*, *Shut Down…*,
-*Log Out…* — and the three that end a session ask on a second page before they
-act.  The key carries the bar's mark unless =#:icon= names another.  A bar that
-carries one asks for on-demand keyboard focus when its surface is created, so
-the field can be typed into even when =#:keyboard?= is #f.
+Escape clears the query and then closes).  The same search finds the bar's own
+system actions — *Bálkr Settings*, *System Settings*, *Network Settings*,
+*Bluetooth Settings*, *Home Folder*, *Terminal*, *System Monitor*, *Software*,
+*Lock Screen* and *Sleep* — so a laptop with no desktop entry for a settings
+panel still has one searchable entry.  Below the field sit *About Bálkr*,
+*Bálkr Settings…*, *System Settings…*, *Lock Screen*, *Sleep*, *Restart…*,
+*Shut Down…* and *Log Out…*; About opens a page in the same popover, and the
+three that end a session ask on a second page before they act.  The key carries
+the bar's mark unless =#:icon= names another.  A bar that carries one asks for
+on-demand keyboard focus when its surface is created, so the field can be typed
+into even when =#:keyboard?= is #f.
+
+The system actions use the same program chains as the readings' clicks:
+=gnome-control-center= then KDE, Xfce, MATE, Cinnamon, LXQt or Budgie for
+settings, =nm-connection-editor= for the network, Blueman/Blueberry/the desktop
+Bluetooth panel for devices, =$TERMINAL= then the common emulators, the desktop
+system monitor, and the desktop software centre.  A missing program is a quiet
+no-op, never a hidden row in the menu.
 
 A kind this build does not know is left out of the bar with one line on stderr,
 never a crash — a configuration from a newer build still draws the rest.
@@ -837,24 +926,24 @@ that is a bug in this table and worth an issue.
 
 | Waybar                                                       | Bálkr                           | Notes                                                             |
 |--------------------------------------------------------------+---------------------------------+-------------------------------------------------------------------|
-| =battery=, =upower=                                          | =battery=                       | reads =/sys= directly (no UPower daemon); =#:device= picks a pack |
+| =battery=, =upower=                                          | =battery=, =upower=             | =/sys= directly, or the UPower daemon when one runs              |
 | =cpu=, =memory=, =backlight=                                 | =cpu=, =memory=, =backlight=    | same readings, =#:format= and placeholders                        |
 | =disk=                                                       | =disk=                          | one mount point; =#:path= selects it                              |
 | =temperature=                                                | =temperature=                   | hwmon chips, else thermal zones; =#:sensor= searches both         |
 | =network=                                                    | =wifi=                          | Wi-Fi state, SSID and signal; no ethernet or traffic rates        |
-| =bluetooth=                                                  | =bluetooth=                     | adapter power and connected count                                 |
+| =bluetooth=                                                  | =bluetooth=                     | power, discovery, and the devices it carries                      |
 | =pulseaudio=, =wireplumber=                                  | =audio=                         | =wpctl= then =pactl=; volume and mute                             |
-| =jack=, =sndio=, =cava=                                      | —                               | not built in                                                      |
-| =mpd=                                                        | —                               | =mpris= covers MPRIS players only                                 |
+| =jack=, =sndio=, =cava=                                      | =jack=, =sndio=, =cava=         | libjack at runtime, sndioctl, and Cava's own raw output          |
+| =mpd=                                                        | =mpd=                           | MPD's socket; no MPRIS bridge needed                              |
 | =mpris=                                                      | =mpris=, =media-controls=       | track, art, progress; the three buttons as their own module       |
 | =clock=                                                      | =clock=                         | strftime pattern, calendar tooltip                                |
 | =tray=                                                       | =tray=                          | StatusNotifierItem, =#:max-items= with a chevron                  |
 | =idle_inhibitor=, =inhibitor=                                | =inhibit=                       | both take a lock; Bálkr only reports who holds one                |
 | =keyboard-state=                                             | =keyboard=                      | Caps Lock, from the keyboard LEDs                                 |
 | =language=                                                   | =language=                      | niri's layout listing                                             |
-| =privacy=, =gamemode=, =systemd-failed-units=                | —                               | not built in                                                      |
-| =image=, =cffi=                                              | —                               | not built in                                                      |
-| =custom=                                                     | =custom=                        | first line of a command; no JSON return type                      |
+| =privacy=, =gamemode=, =systemd-failed-units=                | =privacy=, =gamemode=, =systemd-failed-units= | best-effort privacy from /proc, pactl and pw-cli |
+| =image=, =cffi=                                              | =image=, =cffi=                 | =cffi= is Bálkr's GTK 4 ABI, not Waybar's GTK 3 one              |
+| =custom=                                                     | =custom=                        | first line, or =#:return-type "json"= for text, tooltip and class |
 | =sway=, =hyprland=, =niri=, … =workspaces=, =window=, =mode= | =workspaces=, =window=, =tasks= | no layout and no mode reading                                     |
 | =wlr/taskbar=                                                | =tasks=                         | focus, minimize and close                                         |
 | =power-profiles-daemon=                                      | =power-profile=                 | plus its picker                                                   |
@@ -862,8 +951,6 @@ that is a bug in this table and worth an issue.
 
 ** What Waybar has that Bálkr does not
 
-- *Sensors Bálkr has not written yet*: UPower, GPS, WWAN, JACK, sndio, Cava,
-  MPD, privacy, gamemode, systemd failed units, =image=, =cffi=.
 - *Layout, mode and language for more compositors.*  Waybar has binding-mode
   readings for sway and River (=sway/mode=, =river/mode=), Hyprland's submap
   for the same idea, and a layout reading for River and Mango; it has keyboard
@@ -874,8 +961,6 @@ that is a bug in this table and worth an issue.
   =wlr-foreign-toplevel-management=.
 - *Module groups and drawers*, and =passthrough= for a bar that ignores the
   pointer entirely.
-- *A JSON return type for =custom=*, so a script can set text and tooltip
-  separately.
 - *Distribution packaging nearly everywhere*, and a large corpus of shared
   themes to copy.
 
@@ -893,6 +978,8 @@ that is a bug in this table and worth an issue.
 - *A keyboard and screen-reader path.*  Tab and arrow traversal, roles, and
   names that say what the reading says.
 - *A global menu and an application menu* as modules of their own.
+- *GPS and mobile-network readings*: =gps= reads gpsd's fixes and =wwan= reads
+  ModemManager; Waybar has neither, and reaches the network through Wi-Fi only.
 - *A GTK4 surface*, and a Rust engine with a host boundary a shell can embed.
 - *No IPC.*  One process, one settings file, one state file — nothing to
   hand-shake with.
@@ -928,7 +1015,10 @@ for applications that publish nothing the bar falls back to two written corpora:
 - the *curated dictionary*, keyed by the application's names;
 - the *Orbit shortcut corpus*, one form per program.
 
-Both ship with Bálkr and are loaded by Bálkr itself.
+Both ship with Bálkr and are loaded by Bálkr itself.  The curated dictionary
+covers 120 applications, including the Brave, Vivaldi, Microsoft Edge, Tor
+Browser, Opera, OBS Studio and qBittorrent entries added in this release; the
+Orbit corpus covers 293 more.
 
 ** The menu corpus
 
@@ -952,7 +1042,7 @@ settings file (or touching it) is what picks the change up, and the menu files
 are not watched individually.
 
 #+begin_src sh
-  balkr --print-menu   # dictionary: 113 / orbit: 293 on this build
+  balkr --print-menu   # dictionary: 120 / orbit: 293 on this build
 #+end_src
 
 * Keyboard and accessibility
@@ -981,7 +1071,8 @@ detached spawn path:
 |-----------------------------+--------------------------------------------------------------------|
 | launcher                    | =hittir= (=$HITTIR_BIN= if set), optionally with =--mode MODE=     |
 | clipboard                   | =hittir --mode clipboard=                                          |
-| =wifi=, =bluetooth= reading | =nm-connection-editor= (nothing if it is not installed)            |
+| =wifi= reading              | =nm-connection-editor= (nothing if it is not installed)            |
+| =bluetooth= reading         | =blueman-manager=, =blueberry=, a desktop panel, or the network editor |
 | settings                    | =$EDITOR= (or =xdg-open=) on the settings file this run was given  |
 | lock                        | =loka --lock=                                                      |
 | sleep, restart, shut down   | =loginctl=, then =systemctl=, then the plain tool                  |

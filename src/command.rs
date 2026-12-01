@@ -249,6 +249,24 @@ pub fn with_retv(command_line: &str, retv: &str) -> String {
     format!("WHELK_RETV={retv} {command_line}")
 }
 
+/// `value` as one word for `sh -c`.
+///
+/// A device path, an adapter alias or a socket path that comes from the
+/// configuration must still arrive as one argument; a value that needs no
+/// quoting is left readable.
+pub fn shell_quote(value: &str) -> String {
+    let plain = !value.is_empty()
+        && value.chars().all(|character| {
+            character.is_ascii_alphanumeric() || "-_./=%@:+,$".contains(character)
+        });
+
+    if plain {
+        value.to_owned()
+    } else {
+        format!("'{}'", value.replace('\'', "'\\''"))
+    }
+}
+
 /// Starts `command_line` detached, with its output going nowhere: the click
 /// handlers' half of the module.  A failure is logged and otherwise ignored.
 pub fn spawn(command_line: &str) {
@@ -340,4 +358,26 @@ fn spawn_process(
 
 fn log(message: &str) {
     eprintln!("balkr: command: {message}");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::shell_quote;
+
+    #[test]
+    fn a_plain_word_is_left_readable() {
+        assert_eq!(shell_quote("BAT0"), "BAT0");
+        assert_eq!(
+            shell_quote("/org/freedesktop/UPower/devices/BAT0"),
+            "/org/freedesktop/UPower/devices/BAT0"
+        );
+    }
+
+    #[test]
+    fn a_value_with_a_space_or_a_quote_stays_one_word() {
+        assert_eq!(shell_quote("a b"), "'a b'");
+        assert_eq!(shell_quote("it's"), "'it'\\''s'");
+        assert_eq!(shell_quote("$(touch /tmp/x)"), "'$(touch /tmp/x)'");
+        assert_eq!(shell_quote(""), "''");
+    }
 }

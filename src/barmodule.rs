@@ -534,20 +534,20 @@ impl ModuleHost {
         }
 
         if let Some(root) = self.root() {
-            let tooltip = tooltip.or(self.inner.settings.tooltip.as_deref());
+            let tooltip = chosen_tooltip(self.inner.settings.tooltip.as_deref(), tooltip);
 
             self.describe(&root, &plain, tooltip);
-        }
 
-        if let Some(tooltip_format) = tooltip.or(self.inner.settings.tooltip.as_deref()) {
-            let mut tooltip_values = values.to_vec();
+            if let Some(tooltip_format) = tooltip {
+                let mut tooltip_values = values.to_vec();
 
-            tooltip_values.push(("text", plain.as_str()));
+                tooltip_values.push(("text", plain.as_str()));
 
-            let tooltip_markup = render_values(tooltip_format, "", "", true, &tooltip_values);
+                let tooltip_markup = render_values(tooltip_format, "", "", true, &tooltip_values);
 
-            if let Some(root) = self.root() {
                 root.set_tooltip_markup(Some(&tooltip_markup));
+            } else {
+                root.set_tooltip_markup(None);
             }
         }
     }
@@ -605,6 +605,26 @@ impl ModuleHost {
         }
     }
 
+    /// Set the hover text directly, for a reading whose tooltip is not a
+    /// template over its own values (the Bluetooth adapter's device list).
+    pub fn set_tooltip(&self, text: &str) {
+        if let Some(root) = self.root() {
+            root.set_tooltip_markup(Some(&format::markup_escape(text)));
+            root.update_property(&[gtk::accessible::Property::Description(text)]);
+        }
+    }
+
+    /// Remove the hover text, for a reading whose tooltip went away (a JSON
+    /// custom command that stopped publishing one).
+    pub fn clear_tooltip(&self) {
+        if let Some(root) = self.root() {
+            root.set_tooltip_markup(None);
+            root.update_property(&[gtk::accessible::Property::Description(
+                &crate::a11y::module_name(&self.inner.kind),
+            )]);
+        }
+    }
+
     /// Keep the root's accessible name in step with the reading it draws.
     fn describe(&self, root: &gtk::Box, text: &str, tooltip: Option<&str>) {
         crate::a11y::describe(
@@ -634,16 +654,19 @@ impl ModuleHost {
     }
 
     fn refresh_tooltip(&self) {
+        let Some(root) = self.root() else {
+            return;
+        };
         let Some(tooltip_format) = self.inner.settings.tooltip.as_deref() else {
+            root.set_tooltip_markup(None);
+
             return;
         };
         let text = self.inner.text.borrow().clone();
         let values = [("text", text.as_str())];
         let tooltip_markup = render_values(tooltip_format, "", "", true, &values);
 
-        if let Some(root) = self.root() {
-            root.set_tooltip_markup(Some(&tooltip_markup));
-        }
+        root.set_tooltip_markup(Some(&tooltip_markup));
     }
 
     pub fn add_class(&self, css_class: &str) {
@@ -663,6 +686,13 @@ impl ModuleHost {
             root.set_visible(visible);
         }
     }
+}
+
+/// One authority for hover text: the configuration names it, the reading
+/// supplies the default otherwise.  Both the accessibility path and the visible
+/// tooltip call this, so a screen reader and a pointer read the same sentence.
+fn chosen_tooltip<'a>(configured: Option<&'a str>, reading: Option<&'a str>) -> Option<&'a str> {
+    configured.or(reading)
 }
 
 fn render_values(
@@ -904,4 +934,20 @@ pub fn attach_exclusive_popover(button: &impl IsA<gtk::Widget>, popover: &gtk::P
         gesture.set_state(gtk::EventSequenceState::Denied);
     });
     button.add_controller(gesture);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::chosen_tooltip;
+
+    #[test]
+    fn the_configuration_owns_the_tooltip_when_it_names_one() {
+        assert_eq!(
+            chosen_tooltip(Some("configured"), Some("reading")),
+            Some("configured")
+        );
+        assert_eq!(chosen_tooltip(None, Some("reading")), Some("reading"));
+        assert_eq!(chosen_tooltip(Some("configured"), None), Some("configured"));
+        assert_eq!(chosen_tooltip(None, None), None);
+    }
 }

@@ -343,21 +343,30 @@ fn wifi_reads_the_radio_and_the_active_escaped_ssid() {
 }
 
 #[test]
-fn bluetooth_reads_power_and_connected_count() {
-    assert_eq!(
-        bluetoothbar::parse("powered:yes\nconnected:2\n"),
-        bluetoothbar::BluetoothReading {
-            powered: true,
-            connected: 2
-        }
-    );
-    assert_eq!(
-        bluetoothbar::parse("powered:no\nconnected:0\n"),
-        bluetoothbar::BluetoothReading {
-            powered: false,
-            connected: 0
-        }
-    );
+fn bluetooth_reads_the_adapter_and_the_devices_it_carries() {
+    let text = "Controller 00:1A:7D:DA:71:13 (public)\n\
+                \tName: workstation\n\
+                \tAlias: Bálkr\n\
+                \tPowered: yes\n\
+                \tDiscovering: no\n\
+                \tAddress: 00:1A:7D:DA:71:13\n\
+                \n##devices\n\
+                Device 11:22:33:44:55:66 Headphones\n\
+                Device AA:BB:CC:DD:EE:FF Keyboard\n";
+    let reading = bluetoothbar::parse(text);
+
+    assert!(reading.powered);
+    assert!(!reading.discovering);
+    assert_eq!(reading.name, "Bálkr");
+    assert_eq!(reading.connected(), 2);
+    assert_eq!(reading.devices, vec!["Headphones", "Keyboard"]);
+    assert!(reading.tooltip().contains("Headphones, Keyboard"));
+
+    let off = bluetoothbar::parse("Powered: no\nDiscovering: no\n\n##devices\n");
+
+    assert!(!off.powered);
+    assert_eq!(off.connected(), 0);
+    assert_eq!(off.tooltip(), "Bluetooth is off");
 }
 
 #[test]

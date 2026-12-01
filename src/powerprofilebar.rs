@@ -15,11 +15,11 @@
 //! gestures belong to the module, so a configuration that names `#:on-click` or
 //! `#:on-click-right` keeps its own commands.
 //!
-//! The reading wears a bundled icon for the profile it is in -- a bolt for
-//! performance, a leaf for the power saver, a half-lit circle for balanced --
-//! not the single bolt this file used to draw: the battery module spends the
-//! bolt on its charging reading, and two bolts a few pixels apart read as one
-//! broken thing.
+//! The reading wears a bundled icon for the profile it is in -- a rocket for
+//! performance, a leaf for the power saver, a half-lit circle for balanced.
+//! The battery module wears a plug on its charging reading, so performance
+//! does not borrow it: two bolts a few pixels apart would read as one broken thing,
+//! and the two readings can be on the bar at the same time.
 
 use std::time::Duration;
 

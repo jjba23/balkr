@@ -11,8 +11,8 @@
 //! widget on the bar.  This module is arranged the way macOS arranges its own
 //! mark: a compact set of the session's verbs -- settings, lock, sleep,
 //! restart, shut down, log out -- and a search field at the top that filters
-//! the applications as they are typed, like Spotlight.  Nothing is listed until
-//! it is searched for.
+//! the applications and the menu's own system actions as they are typed, like
+//! Spotlight.  Nothing is listed until it is searched for.
 //!
 //! Restarting, shutting down and ending the session ask first, on a second page
 //! of the same popover, because a bar misclick must not cost an unsaved
@@ -43,10 +43,11 @@ use crate::modules::ModuleContext;
 use crate::power;
 
 const DEFAULT_TOOLTIP: &str = "Bálkr menu";
-const SEARCH_HINT: &str = "Search applications";
-const NO_RESULTS: &str = "No applications found";
+const SEARCH_HINT: &str = "Search apps and actions";
+const NO_RESULTS: &str = "Nothing found";
 const PAGE_MENU: &str = "menu";
 const PAGE_CONFIRM: &str = "confirm";
+const PAGE_ABOUT: &str = "about";
 /// The width of the popover: a menu, not a window.  Results truncate rather
 /// than widening it.
 const MENU_WIDTH: i32 = 300;
@@ -173,8 +174,28 @@ pub fn search_applications(
     query: &str,
     limit: usize,
 ) -> Vec<Application> {
+    search_with_actions(applications, &[], query, limit)
+}
+
+/// The best answers to `query` across the desktop entries and the menu's own
+/// system actions, best first and with a name shown once.
+///
+/// The system actions sit beside the applications rather than in a second
+/// search: typing `term` should find the terminal whether the desktop entry
+/// exists or the bar is opening the one the session already uses.
+pub fn search_with_actions(
+    applications: &[Application],
+    actions: &[Application],
+    query: &str,
+    limit: usize,
+) -> Vec<Application> {
+    if limit == 0 {
+        return Vec::new();
+    }
+
     let mut matches = applications
         .iter()
+        .chain(actions)
         .filter_map(|application| rank(application, query).map(|rank| (rank, application)))
         .collect::<Vec<_>>();
 
@@ -187,10 +208,110 @@ pub fn search_applications(
         })
     });
 
-    matches
+    let mut seen = HashSet::new();
+    let mut found = Vec::new();
+
+    for (_, application) in matches {
+        if !seen.insert(application.name.to_lowercase()) {
+            continue;
+        }
+
+        found.push(application.clone());
+
+        if found.len() == limit {
+            break;
+        }
+    }
+
+    found
+}
+
+/// The bar's own system actions, searched beside the applications.
+///
+/// These are the entries a desktop's system menu has and a launcher search
+/// usually hides: the two settings files, the network and Bluetooth panels,
+/// the home folder, a terminal, the system monitor and the software centre.
+/// They are searchable, not an always-visible list, and they use the same
+/// program chains as the readings' clicks.
+pub fn builtin_actions(config: &Path) -> Vec<Application> {
+    let actions = [
+        (
+            "Bálkr Settings",
+            actions::settings_line(config),
+            icons::SETTINGS,
+            &["balkr", "settings", "configuration", "preferences"][..],
+        ),
+        (
+            "System Settings",
+            actions::SYSTEM_SETTINGS_COMMAND.to_owned(),
+            icons::SYSTEM_SETTINGS,
+            &[
+                "settings",
+                "control center",
+                "desktop",
+                "display",
+                "sound",
+                "power",
+            ][..],
+        ),
+        (
+            "Network Settings",
+            actions::NETWORK_COMMAND.to_owned(),
+            icons::WIFI_OFF,
+            &["network", "wifi", "wi-fi", "connections", "internet"][..],
+        ),
+        (
+            "Bluetooth Settings",
+            actions::BLUETOOTH_COMMAND.to_owned(),
+            icons::BLUETOOTH,
+            &["bluetooth", "devices", "pair"][..],
+        ),
+        (
+            "Home Folder",
+            actions::HOME_COMMAND.to_owned(),
+            icons::HOME,
+            &["files", "file manager", "home", "documents"][..],
+        ),
+        (
+            "Terminal",
+            actions::TERMINAL_COMMAND.to_owned(),
+            icons::TERMINAL,
+            &["shell", "console", "command line"][..],
+        ),
+        (
+            "System Monitor",
+            actions::SYSTEM_MONITOR_COMMAND.to_owned(),
+            icons::SYSTEM_MONITOR,
+            &["activity", "processes", "task manager", "resources"][..],
+        ),
+        (
+            "Software",
+            actions::SOFTWARE_COMMAND.to_owned(),
+            icons::SOFTWARE,
+            &["app store", "package manager", "updates", "install"][..],
+        ),
+        (
+            "Lock Screen",
+            power::Action::Lock.command().to_owned(),
+            icons::LOCK,
+            &["lock", "security", "session"][..],
+        ),
+        (
+            "Sleep",
+            power::Action::Suspend.command().to_owned(),
+            icons::SLEEP,
+            &["sleep", "suspend", "power"][..],
+        ),
+    ];
+
+    actions
         .into_iter()
-        .take(limit)
-        .map(|(_, application)| application.clone())
+        .map(|(name, command, icon, terms)| Application {
+            name: name.to_owned(),
+            command,
+            icon: Some(icon.to_owned()),
+            terms: terms.iter().map(|term| (*term).to_owned()).collect(),
+        })
         .collect()
 }
 
@@ -217,6 +338,7 @@ pub fn module(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> 
     a11y::describe(&button, "start", "", Some(&tooltip), true);
 
     let applications = Rc::new(applications_in_dirs(&desktop::desktop_dirs()));
+    let system_actions = Rc::new(builtin_actions(&context.config));
     let popover = gtk::Popover::new();
 
     popover.add_css_class("whelk-start-popover");
@@ -279,11 +401,12 @@ pub fn module(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> 
         let selected = Rc::clone(&selected);
         let matches = Rc::clone(&matches);
         let applications = Rc::clone(&applications);
+        let system_actions = Rc::clone(&system_actions);
         let launch = Rc::clone(&launch);
 
         Rc::new(move || {
             let query = search.text().to_string();
-            let found = search_applications(&applications, &query, MAX_RESULTS);
+            let found = search_with_actions(&applications, &system_actions, &query, MAX_RESULTS);
 
             selected.set(0);
             fill_results(
@@ -334,9 +457,12 @@ pub fn module(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> 
                 gtk::glib::Propagation::Stop
             }
             gtk::gdk::Key::Escape => {
-                if stack.visible_child_name().as_deref() == Some(PAGE_CONFIRM) {
-                    // The question steps back to the menu; closing the menu
-                    // itself is a second Escape.
+                if stack
+                    .visible_child_name()
+                    .is_some_and(|page| page != PAGE_MENU)
+                {
+                    // A question or the About page steps back to the menu;
+                    // closing the menu itself is a second Escape.
                     stack.set_visible_child_name(PAGE_MENU);
                     search.grab_focus();
                 } else if search.text().is_empty() {
@@ -366,8 +492,20 @@ pub fn module(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> 
         });
     }
 
-    // The session verbs, in the order macOS lists them after its settings row.
-    let settings = barmodule::menu_row(icons::SETTINGS, "Settings…");
+    // About, the two settings pages, then the session verbs, in the order
+    // macOS lists its own rows.
+    let about = barmodule::menu_row(icons::ABOUT, "About Bálkr");
+
+    {
+        let stack = stack.clone();
+        let search = search.clone();
+
+        about.connect_clicked(move |_| {
+            show_about(&stack, &search);
+        });
+    }
+
+    let settings = barmodule::menu_row(icons::SETTINGS, "Bálkr Settings…");
 
     settings.set_tooltip_text(Some("Edit Bálkr's settings"));
 
@@ -377,6 +515,19 @@ pub fn module(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> 
 
         settings.connect_clicked(move |_| {
             actions::open_settings(&config);
+            popover.popdown();
+        });
+    }
+
+    let system_settings = barmodule::menu_row(icons::SYSTEM_SETTINGS, "System Settings…");
+
+    system_settings.set_tooltip_text(Some("Open the desktop's settings"));
+
+    {
+        let popover = popover.clone();
+
+        system_settings.connect_clicked(move |_| {
+            actions::open_system_settings();
             popover.popdown();
         });
     }
@@ -447,7 +598,9 @@ pub fn module(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> 
         });
     }
 
+    page.append(&about);
     page.append(&settings);
+    page.append(&system_settings);
     page.append(&separator());
     page.append(&lock);
     page.append(&sleep);
@@ -741,6 +894,62 @@ fn show_confirm(
     cancel.grab_focus();
 }
 
+/// The About page: the name, the version this binary carries, the licence and
+/// where the project lives.  It is a page of the same popover, not a second
+/// window, so the menu keeps its keyboard and its parent surface.
+fn show_about(stack: &gtk::Stack, search: &gtk::Entry) {
+    if let Some(previous) = stack.child_by_name(PAGE_ABOUT) {
+        stack.remove(&previous);
+    }
+
+    let page = gtk::Box::new(gtk::Orientation::Vertical, 8);
+    let title = gtk::Label::new(Some("Bálkr"));
+    let version = gtk::Label::new(Some(concat!("Version ", env!("CARGO_PKG_VERSION"))));
+    let description = gtk::Label::new(Some(
+        "A small, sharp status bar for Wayland.\nRust, GTK4 and a little Scheme.\nMIT licensed.",
+    ));
+    let link =
+        gtk::LinkButton::with_label("https://github.com/jjba23/balkr", "github.com/jjba23/balkr");
+    let close = gtk::Button::with_label("Close");
+
+    page.add_css_class("whelk-start-about");
+    page.set_size_request(MENU_WIDTH - 12, -1);
+    page.set_margin_start(8);
+    page.set_margin_end(8);
+    page.set_margin_top(10);
+    page.set_margin_bottom(10);
+    title.set_xalign(0.0);
+    title.add_css_class("whelk-start-question");
+    version.set_xalign(0.0);
+    version.add_css_class("whelk-start-detail");
+    description.set_xalign(0.0);
+    description.set_wrap(true);
+    description.set_max_width_chars(30);
+    description.add_css_class("whelk-start-detail");
+    link.set_halign(gtk::Align::Start);
+    close.set_halign(gtk::Align::End);
+    close.add_css_class("flat");
+    page.append(&title);
+    page.append(&version);
+    page.append(&description);
+    page.append(&link);
+    page.append(&close);
+    stack.add_named(&page, Some(PAGE_ABOUT));
+    stack.set_visible_child_name(PAGE_ABOUT);
+
+    {
+        let stack = stack.clone();
+        let search = search.clone();
+
+        close.connect_clicked(move |_| {
+            stack.set_visible_child_name(PAGE_MENU);
+            search.grab_focus();
+        });
+    }
+
+    close.grab_focus();
+}
+
 /// A hairline between two groups of rows.
 fn separator() -> gtk::Separator {
     let separator = gtk::Separator::new(gtk::Orientation::Horizontal);
@@ -932,6 +1141,48 @@ mod tests {
             .collect::<Vec<_>>();
 
         assert_eq!(search_applications(&applications, "app", 5).len(), 5);
+        assert!(search_applications(&applications, "app", 0).is_empty());
+    }
+
+    #[test]
+    fn the_system_actions_are_searchable_with_the_applications() {
+        let actions = builtin_actions(Path::new("/home/me/.config/balkr/settings.scm"));
+
+        for (query, expected) in [
+            ("system set", "System Settings"),
+            ("terminal", "Terminal"),
+            ("home", "Home Folder"),
+            ("bluetooth", "Bluetooth Settings"),
+            ("monitor", "System Monitor"),
+            ("software", "Software"),
+        ] {
+            let found = search_with_actions(&[], &actions, query, MAX_RESULTS);
+
+            assert_eq!(
+                found.first().map(|entry| entry.name.as_str()),
+                Some(expected)
+            );
+        }
+
+        let lock = search_with_actions(&[], &actions, "lock", MAX_RESULTS);
+
+        assert_eq!(lock[0].name, "Lock Screen");
+        assert!(lock[0].command.contains("loka --lock"));
+    }
+
+    #[test]
+    fn a_name_is_shown_once_when_an_action_and_an_entry_share_it() {
+        let application = application("Terminal", &[]);
+        let actions = builtin_actions(Path::new("/home/me/settings.scm"));
+        let found = search_with_actions(&[application], &actions, "terminal", MAX_RESULTS);
+
+        assert_eq!(
+            found
+                .iter()
+                .filter(|entry| entry.name == "Terminal")
+                .count(),
+            1
+        );
     }
 
     #[test]

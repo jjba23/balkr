@@ -234,6 +234,70 @@ pub const BUNDLED: &[(&str, &[u8])] = &[
         "balkr-wifi-off-symbolic",
         include_bytes!("../resources/icons/balkr-wifi-off-symbolic.svg"),
     ),
+    (
+        "balkr-camera-symbolic",
+        include_bytes!("../resources/icons/balkr-camera-symbolic.svg"),
+    ),
+    (
+        "balkr-cava-symbolic",
+        include_bytes!("../resources/icons/balkr-cava-symbolic.svg"),
+    ),
+    (
+        "balkr-gamemode-symbolic",
+        include_bytes!("../resources/icons/balkr-gamemode-symbolic.svg"),
+    ),
+    (
+        "balkr-gps-symbolic",
+        include_bytes!("../resources/icons/balkr-gps-symbolic.svg"),
+    ),
+    (
+        "balkr-jack-symbolic",
+        include_bytes!("../resources/icons/balkr-jack-symbolic.svg"),
+    ),
+    (
+        "balkr-microphone-symbolic",
+        include_bytes!("../resources/icons/balkr-microphone-symbolic.svg"),
+    ),
+    (
+        "balkr-mpd-symbolic",
+        include_bytes!("../resources/icons/balkr-mpd-symbolic.svg"),
+    ),
+    (
+        "balkr-screen-share-symbolic",
+        include_bytes!("../resources/icons/balkr-screen-share-symbolic.svg"),
+    ),
+    (
+        "balkr-warning-symbolic",
+        include_bytes!("../resources/icons/balkr-warning-symbolic.svg"),
+    ),
+    (
+        "balkr-wwan-symbolic",
+        include_bytes!("../resources/icons/balkr-wwan-symbolic.svg"),
+    ),
+    (
+        "balkr-about-symbolic",
+        include_bytes!("../resources/icons/balkr-about-symbolic.svg"),
+    ),
+    (
+        "balkr-home-symbolic",
+        include_bytes!("../resources/icons/balkr-home-symbolic.svg"),
+    ),
+    (
+        "balkr-monitor-symbolic",
+        include_bytes!("../resources/icons/balkr-monitor-symbolic.svg"),
+    ),
+    (
+        "balkr-software-symbolic",
+        include_bytes!("../resources/icons/balkr-software-symbolic.svg"),
+    ),
+    (
+        "balkr-system-settings-symbolic",
+        include_bytes!("../resources/icons/balkr-system-settings-symbolic.svg"),
+    ),
+    (
+        "balkr-terminal-symbolic",
+        include_bytes!("../resources/icons/balkr-terminal-symbolic.svg"),
+    ),
 ];
 
 /// The mark on the bar's leftmost key.
@@ -266,7 +330,8 @@ pub const LANGUAGE: &str = "balkr-language-symbolic";
 pub const CLOCK: &str = "balkr-clock-symbolic";
 /// Something is holding an idle inhibitor.
 pub const INHIBIT: &str = "balkr-inhibit-symbolic";
-/// A battery while it charges.
+/// A charging plug: no bundled mark is a lightning bolt, so a charging
+/// battery and a power profile can never show the same bolt.
 pub const BATTERY_CHARGING: &str = "balkr-battery-charging-symbolic";
 /// The media player, playing.
 pub const MPRIS_PLAY: &str = "balkr-mpris-play-symbolic";
@@ -282,6 +347,18 @@ pub const MPRIS_NEXT: &str = "balkr-mpris-next-symbolic";
 pub const SEARCH: &str = "balkr-search-symbolic";
 /// Bálkr's own settings.
 pub const SETTINGS: &str = "balkr-settings-symbolic";
+/// The desktop's system settings.
+pub const SYSTEM_SETTINGS: &str = "balkr-system-settings-symbolic";
+/// About Bálkr.
+pub const ABOUT: &str = "balkr-about-symbolic";
+/// The home folder.
+pub const HOME: &str = "balkr-home-symbolic";
+/// A terminal.
+pub const TERMINAL: &str = "balkr-terminal-symbolic";
+/// The system monitor.
+pub const SYSTEM_MONITOR: &str = "balkr-monitor-symbolic";
+/// The software centre.
+pub const SOFTWARE: &str = "balkr-software-symbolic";
 /// The lock screen.
 pub const LOCK: &str = "balkr-lock-symbolic";
 /// Suspend.
@@ -301,6 +378,26 @@ pub const NOTIFICATIONS: &str = "balkr-notifications-symbolic";
 
 /// The background (skýla).
 pub const WALLPAPER: &str = "balkr-wallpaper-symbolic";
+/// A position from gpsd.
+pub const GPS: &str = "balkr-gps-symbolic";
+/// A modem's signal (ModemManager).
+pub const WWAN: &str = "balkr-wwan-symbolic";
+/// The JACK audio server.
+pub const JACK: &str = "balkr-jack-symbolic";
+/// The Cava visualizer.
+pub const CAVA: &str = "balkr-cava-symbolic";
+/// The MPD player.
+pub const MPD: &str = "balkr-mpd-symbolic";
+/// A camera in use.
+pub const CAMERA: &str = "balkr-camera-symbolic";
+/// A microphone in use.
+pub const MICROPHONE: &str = "balkr-microphone-symbolic";
+/// A screen being shared.
+pub const SCREEN_SHARE: &str = "balkr-screen-share-symbolic";
+/// Feral GameMode.
+pub const GAMEMODE: &str = "balkr-gamemode-symbolic";
+/// A failed systemd unit.
+pub const WARNING: &str = "balkr-warning-symbolic";
 /// The shelf is closed.
 pub const CHEVRON_DOWN: &str = "balkr-chevron-down-symbolic";
 /// The shelf is open, on a bar along the bottom edge.
@@ -350,8 +447,13 @@ pub fn wifi(signal: i32) -> &'static str {
     }
 }
 
-/// The power profile's own reading: a bolt for performance, a leaf for the
+/// The power profile's own reading: a rocket for performance, a leaf for the
 /// power saver, and the half-lit circle the daemon calls balanced.
+///
+/// Performance wears a rocket.  It used to wear a bolt, and a charging battery
+/// used to as well; a bar can show both readings at once, so the charging mark
+/// is now a plug and no bundled mark is a bolt at all.  The rocket keeps
+/// performance fast without borrowing the battery's mark.
 pub fn power_profile(profile: &str) -> &'static str {
     let profile = profile.trim().to_ascii_lowercase();
 
@@ -609,6 +711,12 @@ mod tests {
             MPRIS_NEXT,
             SEARCH,
             SETTINGS,
+            SYSTEM_SETTINGS,
+            ABOUT,
+            HOME,
+            TERMINAL,
+            SYSTEM_MONITOR,
+            SOFTWARE,
             LOCK,
             SLEEP,
             RESTART,
@@ -617,6 +725,16 @@ mod tests {
             WIDGETS,
             NOTIFICATIONS,
             WALLPAPER,
+            GPS,
+            WWAN,
+            JACK,
+            CAVA,
+            MPD,
+            CAMERA,
+            MICROPHONE,
+            SCREEN_SHARE,
+            GAMEMODE,
+            WARNING,
             CHEVRON_DOWN,
             CHEVRON_UP,
             CHEVRON_LEFT,
@@ -724,6 +842,57 @@ mod tests {
             assert!(
                 !svg.contains("<text") && !svg.contains("font-family"),
                 "{name} draws a glyph instead of a shape"
+            );
+        }
+    }
+
+    #[test]
+    fn every_mark_is_drawn_once() {
+        let mut seen = std::collections::HashMap::<Vec<u8>, &str>::new();
+
+        for (name, bytes) in BUNDLED {
+            if let Some(other) = seen.insert(bytes.to_vec(), name) {
+                panic!("{name} and {other} are the same artwork");
+            }
+        }
+    }
+
+    #[test]
+    fn a_charging_battery_and_a_performance_profile_do_not_wear_one_mark() {
+        let charging = power_profile_name(BATTERY_CHARGING);
+        let performance = power_profile_name(power_profile("performance"));
+
+        assert_ne!(charging, performance, "the two readings share a mark");
+        assert!(
+            !charging.contains("M9.30 1.70L4.20 8.90"),
+            "the charging mark is still the old lightning bolt"
+        );
+        assert!(
+            !performance.contains("M9.30 1.70L4.20 8.90"),
+            "the performance mark is still the old lightning bolt"
+        );
+        assert_eq!(battery(3, true), BATTERY_CHARGING);
+    }
+
+    fn power_profile_name(name: &str) -> String {
+        let (_, bytes) = BUNDLED
+            .iter()
+            .find(|(candidate, _)| *candidate == name)
+            .expect("bundled mark");
+
+        String::from_utf8(bytes.to_vec()).expect("utf-8")
+    }
+
+    #[test]
+    fn no_bundled_mark_is_a_lightning_bolt() {
+        // The bolt the charging battery and performance profile once shared.
+        // It must not come back into any mark: a charging battery now wears a
+        // plug, and the performance profile a rocket.
+        for (name, bytes) in BUNDLED {
+            let svg = String::from_utf8(bytes.to_vec()).expect("utf-8");
+            assert!(
+                !svg.contains("M9.30 1.70L4.20 8.90"),
+                "{name} draws the retired lightning bolt"
             );
         }
     }

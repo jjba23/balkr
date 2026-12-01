@@ -637,7 +637,7 @@ pub fn module(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> 
 
 /// The mark a battery wears: the configuration's own icon when it named one
 /// (`#:charging-icon` first while charging), otherwise the bundled level, or
-/// the bolt while the pack takes power.
+/// the plug while the pack takes power.
 fn icon_for(module: &ModuleSpec, capacity: i32, charging: bool) -> String {
     let configured = module.text("icon");
 

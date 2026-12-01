@@ -1,3 +1,12 @@
+balkr (0.10.0-1) unstable; urgency=medium
+
+  * New upstream release: twelve sensor readings, a search-first system menu
+    with built-in desktop actions and an About page, a larger curated
+    global-menu corpus, and a redrawn icon set whose charging mark is a plug
+    rather than a second lightning bolt.
+
+ -- Josep Bigorra <jjbigorra@gmail.com>  Tue, 01 Dec 2026 12:00:00 +0100
+
 balkr (0.9.1-1) unstable; urgency=medium
 
   * Keep the bundled marks portable and the chrome legible: icon extraction falls back to the cache or a temporary directory, a missing mark no longer paints GTK's broken-image glyph, the start key and overflow controls take the bar's palette, the confirmation button keeps its contrast, five weak marks were redrawn, and the README now shows the bar and menu as they render.

@@ -32,9 +32,10 @@
             module
             action
             clock calendar tasks window workspaces menu start tray
-            audio backlight battery bluetooth cpu custom disk inhibit keyboard
-            language media-controls memory mpris power-profile temperature
-            wifi scheme))
+            audio backlight battery bluetooth cava cffi cpu custom disk gamemode
+            gps image inhibit jack keyboard language media-controls memory mpd
+            mpris power-profile privacy sndio systemd-failed-units temperature
+            upower wifi wwan scheme))
 
 ;; The bars this configuration describes.  A settings file that says nothing
 ;; gets one bar with a clock, which is what `balkr' draws before it is told
@@ -96,6 +97,18 @@
 (define-kind power-profile "power-profile")
 (define-kind temperature "temperature")
 (define-kind wifi "wifi")
+(define-kind upower "upower")
+(define-kind gps "gps")
+(define-kind wwan "wwan")
+(define-kind jack "jack")
+(define-kind sndio "sndio")
+(define-kind cava "cava")
+(define-kind mpd "mpd")
+(define-kind privacy "privacy")
+(define-kind gamemode "gamemode")
+(define-kind systemd-failed-units "systemd-failed-units")
+(define-kind image "image")
+(define-kind cffi "cffi")
 
 ;; One bar.  Every keyword has the same name and default the Rust type has, so
 ;; a field a settings file omits is the field `BarSettings::default` would have
