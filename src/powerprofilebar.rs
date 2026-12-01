@@ -17,9 +17,9 @@
 //!
 //! The reading wears a bundled icon for the profile it is in -- a rocket for
 //! performance, a leaf for the power saver, a half-lit circle for balanced.
-//! The battery module wears a plug on its charging reading, so performance
-//! does not borrow it: two bolts a few pixels apart would read as one broken thing,
-//! and the two readings can be on the bar at the same time.
+//! The battery module wears a plug on its charging reading and performance
+//! wears a rocket: the two readings can be on the bar at the same time without
+//! repeating a mark, and no bundled mark is a lightning bolt.
 
 use std::time::Duration;
 

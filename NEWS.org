@@ -68,9 +68,9 @@ release under what was added, changed or verified.
   The artwork is still compiled into the binary and extracted into a private
   =hicolor= theme, so no reading asks a font or the desktop's theme for a mark.
 - *The system actions are one chain each.*  A missing settings panel, terminal,
-  monitor or software centre now falls through to the next desktop's program
-  instead of being a click that does nothing; the Bluetooth and network clicks
-  share the same table.
+  network editor, monitor or software centre now falls through to the next
+  desktop's program instead of being a click that does nothing; the Bluetooth
+  and network clicks share the same table.
 
 
 ** v0.9.1 (2026-11-30)

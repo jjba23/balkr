@@ -44,7 +44,12 @@ use crate::session;
 
 /// The network connections editor, which is where the Wi-Fi reading sends a
 /// click.
-pub const NETWORK_COMMAND: &str = "nm-connection-editor";
+pub const NETWORK_COMMAND: &str = "nm-connection-editor 2>/dev/null || \
+     gnome-control-center network 2>/dev/null || \
+     systemsettings kcm_networkmanagement 2>/dev/null || \
+     xfce4-settings-manager 2>/dev/null || mate-control-center 2>/dev/null || \
+     cinnamon-settings network 2>/dev/null || lxqt-config 2>/dev/null || \
+     budgie-control-center";
 
 /// The Bluetooth manager, then the desktop panels, then the network editor.
 ///
@@ -96,9 +101,9 @@ pub fn open_clipboard() {
     open_launcher(Some("clipboard"));
 }
 
-/// Open the network connections editor, which is where a Wi-Fi or Bluetooth
-/// reading sends a click.  A machine without NetworkManager's editor has no
-/// such panel, so the click is quietly nothing.
+/// Open the network connections editor, or the desktop's network panel when
+/// the standalone editor is not installed.  The last link is the desktop's own
+/// settings application, so the click still opens something useful.
 pub fn open_network() {
     command::spawn(NETWORK_COMMAND);
 }
@@ -256,7 +261,7 @@ fn quote(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        BLUETOOTH_COMMAND, HOME_COMMAND, SOFTWARE_COMMAND, SYSTEM_MONITOR_COMMAND,
+        BLUETOOTH_COMMAND, HOME_COMMAND, NETWORK_COMMAND, SOFTWARE_COMMAND, SYSTEM_MONITOR_COMMAND,
         SYSTEM_SETTINGS_COMMAND, TERMINAL_COMMAND, launcher_command, quote, settings_command,
         toggle_command, wallpaper_command,
     };
@@ -314,6 +319,7 @@ mod tests {
     fn every_optional_panel_is_a_chain_not_a_single_program() {
         for command in [
             BLUETOOTH_COMMAND,
+            NETWORK_COMMAND,
             SYSTEM_MONITOR_COMMAND,
             SYSTEM_SETTINGS_COMMAND,
             SOFTWARE_COMMAND,

@@ -75,6 +75,7 @@ pub mod settings;
 pub mod shortcutmaps;
 pub mod sndiobar;
 pub mod sources;
+pub mod startactions;
 pub mod state;
 pub mod style;
 pub mod surface;

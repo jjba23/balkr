@@ -41,6 +41,7 @@ use crate::icons;
 use crate::menuapps;
 use crate::modules::ModuleContext;
 use crate::power;
+use crate::startactions;
 
 const DEFAULT_TOOLTIP: &str = "Bálkr menu";
 const SEARCH_HINT: &str = "Search apps and actions";
@@ -60,6 +61,9 @@ pub struct Application {
     pub name: String,
     pub command: String,
     pub icon: Option<String>,
+    /// A sentence for the row's tooltip.  A desktop entry contributes its
+    /// `GenericName`; a built-in action contributes its own description.
+    pub description: Option<String>,
     /// The words a search may match besides the name: the entry's
     /// `GenericName` and `Keywords`.
     pub terms: Vec<String>,
@@ -114,8 +118,9 @@ fn application_from_path(path: &Path) -> Option<Application> {
     let entry = menuapps::parse_desktop_entry(&text, &filename)?;
     let command = menuapps::strip_field_codes(&entry.exec)?;
     let mut terms = entry.keywords.clone();
+    let description = entry.generic_name.clone();
 
-    if let Some(generic_name) = entry.generic_name.clone() {
+    if let Some(generic_name) = description.clone() {
         terms.push(generic_name);
     }
 
@@ -123,6 +128,7 @@ fn application_from_path(path: &Path) -> Option<Application> {
         name: entry.name,
         command,
         icon: entry.icon,
+        description,
         terms,
     })
 }
@@ -234,83 +240,14 @@ pub fn search_with_actions(
 /// They are searchable, not an always-visible list, and they use the same
 /// program chains as the readings' clicks.
 pub fn builtin_actions(config: &Path) -> Vec<Application> {
-    let actions = [
-        (
-            "Bálkr Settings",
-            actions::settings_line(config),
-            icons::SETTINGS,
-            &["balkr", "settings", "configuration", "preferences"][..],
-        ),
-        (
-            "System Settings",
-            actions::SYSTEM_SETTINGS_COMMAND.to_owned(),
-            icons::SYSTEM_SETTINGS,
-            &[
-                "settings",
-                "control center",
-                "desktop",
-                "display",
-                "sound",
-                "power",
-            ][..],
-        ),
-        (
-            "Network Settings",
-            actions::NETWORK_COMMAND.to_owned(),
-            icons::WIFI_OFF,
-            &["network", "wifi", "wi-fi", "connections", "internet"][..],
-        ),
-        (
-            "Bluetooth Settings",
-            actions::BLUETOOTH_COMMAND.to_owned(),
-            icons::BLUETOOTH,
-            &["bluetooth", "devices", "pair"][..],
-        ),
-        (
-            "Home Folder",
-            actions::HOME_COMMAND.to_owned(),
-            icons::HOME,
-            &["files", "file manager", "home", "documents"][..],
-        ),
-        (
-            "Terminal",
-            actions::TERMINAL_COMMAND.to_owned(),
-            icons::TERMINAL,
-            &["shell", "console", "command line"][..],
-        ),
-        (
-            "System Monitor",
-            actions::SYSTEM_MONITOR_COMMAND.to_owned(),
-            icons::SYSTEM_MONITOR,
-            &["activity", "processes", "task manager", "resources"][..],
-        ),
-        (
-            "Software",
-            actions::SOFTWARE_COMMAND.to_owned(),
-            icons::SOFTWARE,
-            &["app store", "package manager", "updates", "install"][..],
-        ),
-        (
-            "Lock Screen",
-            power::Action::Lock.command().to_owned(),
-            icons::LOCK,
-            &["lock", "security", "session"][..],
-        ),
-        (
-            "Sleep",
-            power::Action::Suspend.command().to_owned(),
-            icons::SLEEP,
-            &["sleep", "suspend", "power"][..],
-        ),
-    ];
-
-    actions
+    startactions::all(config)
         .into_iter()
-        .map(|(name, command, icon, terms)| Application {
-            name: name.to_owned(),
-            command,
-            icon: Some(icon.to_owned()),
-            terms: terms.iter().map(|term| (*term).to_owned()).collect(),
+        .map(|action| Application {
+            name: action.name.to_owned(),
+            command: action.command,
+            icon: Some(action.icon.to_owned()),
+            description: Some(action.description.to_owned()),
+            terms: action.terms.iter().map(|term| (*term).to_owned()).collect(),
         })
         .collect()
 }
@@ -695,7 +632,10 @@ fn result_row(application: &Application, launch: &Rc<dyn Fn(Application)>) -> gt
     content.append(&application_image(application));
     content.append(&text);
     button.set_child(Some(&content));
-    button.set_tooltip_text(Some(&application.command));
+
+    if let Some(description) = &application.description {
+        button.set_tooltip_text(Some(description));
+    }
 
     let launch = Rc::clone(launch);
     let application = application.clone();
@@ -1054,6 +994,7 @@ mod tests {
             name: name.to_owned(),
             command: name.to_lowercase(),
             icon: None,
+            description: None,
             terms: terms.iter().map(|term| (*term).to_owned()).collect(),
         }
     }
@@ -1091,6 +1032,7 @@ mod tests {
                     name: "Alpha".to_owned(),
                     command: "alpha".to_owned(),
                     icon: None,
+                    description: Some("Text Editor".to_owned()),
                     terms: vec![
                         "write".to_owned(),
                         "edit".to_owned(),
@@ -1101,6 +1043,7 @@ mod tests {
                     name: "Zeta".to_owned(),
                     command: "zeta".to_owned(),
                     icon: Some("zeta".to_owned()),
+                    description: None,
                     terms: Vec::new(),
                 },
             ]
