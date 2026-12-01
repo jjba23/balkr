@@ -40,10 +40,6 @@ Bálkr is two things in one crate, and both are first-class:
 #+attr_html: :width 100%
 [[file:resources/bar.png]]
 
-#+caption: The start key opens a searchable system menu, not a list of every application.  Results keep each application's own icon.
-#+attr_html: :width 320
-[[file:resources/start-menu.png]]
-
 ** The short version
 
 | Want                              | Bálkr gives you                                                    |
@@ -862,10 +858,10 @@ into even when =#:keyboard?= is #f.
 
 The system actions use the same program chains as the readings' clicks:
 =gnome-control-center= then KDE, Xfce, MATE, Cinnamon, LXQt or Budgie for
-settings, =nm-connection-editor= for the network, Blueman/Blueberry/the desktop
-Bluetooth panel for devices, =$TERMINAL= then the common emulators, the desktop
-system monitor, and the desktop software centre.  A missing program is a quiet
-no-op, never a hidden row in the menu.
+settings, =nm-connection-editor= then a desktop network panel, Blueman/Blueberry/
+the desktop Bluetooth panel for devices, =$TERMINAL= then the common emulators,
+the desktop system monitor, and the desktop software centre.  A missing program
+is a quiet no-op, never a hidden row in the menu.
 
 A kind this build does not know is left out of the bar with one line on stderr,
 never a crash — a configuration from a newer build still draws the rest.
@@ -1071,7 +1067,7 @@ detached spawn path:
 |-----------------------------+--------------------------------------------------------------------|
 | launcher                    | =hittir= (=$HITTIR_BIN= if set), optionally with =--mode MODE=     |
 | clipboard                   | =hittir --mode clipboard=                                          |
-| =wifi= reading              | =nm-connection-editor= (nothing if it is not installed)            |
+| =wifi= reading              | =nm-connection-editor=, then the desktop network panel             |
 | =bluetooth= reading         | =blueman-manager=, =blueberry=, a desktop panel, or the network editor |
 | settings                    | =$EDITOR= (or =xdg-open=) on the settings file this run was given  |
 | lock                        | =loka --lock=                                                      |
@@ -1117,7 +1113,7 @@ program's windows are not built here; a click starts the program instead:
 | =character=    | an emoji picker is not a bar module; a settings file can bind a =custom= command |
 | =clipboard=    | the click runs =hittir= in its clipboard mode                                    |
 | =start= menu   | =balkr= builds its own =start= module from desktop entries, behind a search field |
-| network panel  | the click runs =nm-connection-editor= (nothing when absent)                      |
+| network panel  | the click runs =nm-connection-editor=, then the desktop network panel             |
 | launcher panel | the click runs =hittir=                                                          |
 | settings       | the click runs =$EDITOR= (or =xdg-open=) on Bálkr's own file                     |
 | lock screen    | the click runs =loka=                                                            |
