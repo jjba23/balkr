@@ -6,6 +6,40 @@ release under what was added, changed or verified.
 
 * Releases
 
+** v0.11.1 (2026-12-01)
+
+*** Changed
+
+- *The README shows the current bar.*  =resources/bar.png= was rendered again
+  from the release binary at 2×, with the bundled chip, memory, disk,
+  thermometer, speaker, charging-battery, transport, Wi-Fi and Bluetooth marks
+  and the four-square launcher.  =resources/start-menu.png= is new and shows
+  the menu's own marks and the launcher in context.
+- *A layer surface checks its fit again as readings arrive.*  The first fit
+  runs after map, then a layer surface looks again once a second -- so a clock,
+  network or battery label that measures wider after its command answers is
+  folded instead of overlapping the centre.  The fit uses the output's logical
+  extent, not the bar's natural width: a layer surface can let over-wide
+  content grow past the screen, and using that measurement would hide the
+  =+N= shelf at the clipped edge.  A measured overhang is kept as slack for the
+  next fold, and the fold signature includes label widths so a grown reading is
+  noticed even when the kept set has not changed.  The fallback window keeps
+  its single fold after map, where folding during GTK's natural-width
+  negotiation would make a narrow bar oscillate.
+
+*** Verified
+
+- =cargo fmt --all --check=, =cargo clippy --all-targets --locked -- -D warnings=
+  and the full =cargo test --locked= suite pass.
+- Both screenshots were captured at 2× from the release binary under Xvfb with
+  controlled nmcli, bluetoothctl, wpctl and upower readings (CPU, memory, disk,
+  temperature and the clock are live), the repository's own Scheme files and a
+  neutral dark desktop backdrop; the start menu was opened through a synthetic
+  click on the launcher.
+- An isolated nested niri session showed the layer surface folding a
+  deliberately overfull right row to =+9= after its readings arrived, with no
+  overlap and a stable fit across timer ticks.
+
 ** v0.11.0 (2026-12-01)
 
 *** Added

@@ -1,3 +1,11 @@
+balkr (0.11.1-1) unstable; urgency=medium
+
+  * New upstream release: regenerated README screenshots from the current
+    build, added the start-menu image, and made a layer surface refold when
+    its width changes.
+
+ -- Josep Bigorra <jjbigorra@gmail.com>  Tue, 01 Dec 2026 13:00:00 +0100
+
 balkr (0.11.0-1) unstable; urgency=medium
 
   * New upstream release: quick Wi-Fi and Bluetooth panels, configurable bar,

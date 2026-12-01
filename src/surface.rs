@@ -214,7 +214,9 @@ pub fn build(
 
     let css = install_css(bar_settings, widget_id, &*host);
 
-    if layer_shell_available() {
+    let use_layer_shell = layer_shell_available();
+
+    if use_layer_shell {
         configure_layer_shell(&window, bar_settings, &bar, monitor);
     } else {
         window.set_default_size(
@@ -235,6 +237,21 @@ pub fn build(
         a11y::install_keyboard_navigation(&window, &[start.clone(), center.clone(), end.clone()]);
     }
 
+    let fold_monitor = if use_layer_shell {
+        monitor.cloned().or_else(|| {
+            gtk::gdk::Display::default()
+                .and_then(|display| display.monitors().item(0))
+                .and_downcast::<gtk::gdk::Monitor>()
+        })
+    } else {
+        None
+    };
+    let (margin_start, margin_end) = if vertical {
+        (bar_settings.margin_top, bar_settings.margin_bottom)
+    } else {
+        (bar_settings.margin_left, bar_settings.margin_right)
+    };
+
     fold_after_map(
         FoldState {
             bar: bar.clone(),
@@ -247,8 +264,15 @@ pub fn build(
             spacing: bar_settings.spacing,
             padding: bar_settings.padding,
             vertical,
+            monitor: fold_monitor,
+            margin_start,
+            margin_end,
+            fold_slack: Cell::new(0),
+            last_root: Cell::new(0),
+            last_fold: RefCell::new(None),
         },
         &window,
+        use_layer_shell,
     );
     window.present();
 
@@ -545,9 +569,33 @@ struct FoldState {
     spacing: i32,
     padding: i32,
     vertical: bool,
+    /// The output whose logical extent bounds the bar.  The bar widget can
+    /// measure wider than the output when its natural content is too large;
+    /// the fit pass must use the output, not that over-wide measurement.
+    monitor: Option<gtk::gdk::Monitor>,
+    margin_start: i32,
+    margin_end: i32,
+    /// Extra room reserved after a measured overflow.  A layer surface lets a
+    /// wide child overhang the output, so its first measurement can include the
+    /// whole unfolded row; remembering that excess keeps the next fold from
+    /// putting the same readings back.
+    fold_slack: Cell<i32>,
+    last_root: Cell<i32>,
+    /// What the last applied fold was made from, so a timer can ask again
+    /// without moving widgets when nothing about the fit changed -- including
+    /// a label that grew without changing the kept set.
+    last_fold: RefCell<Option<FoldSignature>>,
 }
 
-fn fold_after_map(state: FoldState, window: &gtk::ApplicationWindow) {
+#[derive(PartialEq, Eq)]
+struct FoldSignature {
+    extent: i32,
+    fixed: i32,
+    total: i32,
+    kept: Vec<usize>,
+}
+
+fn fold_after_map(state: FoldState, window: &gtk::ApplicationWindow, follow_content: bool) {
     let state = Rc::new(state);
     let armed = Rc::new(Cell::new(false));
 
@@ -558,26 +606,28 @@ fn fold_after_map(state: FoldState, window: &gtk::ApplicationWindow) {
             return;
         }
 
+        // Readings fill in after the surface maps: `niri` can hand the bar a
+        // width before the clock, network or battery label has measured its
+        // final text.  The first fold runs shortly after map; a layer surface
+        // then checks the fit again as readings arrive, while the fallback
+        // window keeps the single fold so GTK's natural-width negotiation
+        // cannot make a narrow bar oscillate.
+        if follow_content {
+            let state = Rc::clone(&map_state);
+
+            gtk::glib::timeout_add_seconds_local(1, move || {
+                collapse_end(&state);
+
+                gtk::glib::ControlFlow::Continue
+            });
+        }
+
         let state = Rc::clone(&map_state);
 
         gtk::glib::timeout_add_local_once(Duration::from_millis(100), move || {
             collapse_end(&state);
         });
     });
-
-    if let Some(surface) = window.surface() {
-        let state = Rc::clone(&state);
-
-        if state.vertical {
-            surface.connect_height_notify(move |_| {
-                collapse_end(&state);
-            });
-        } else {
-            surface.connect_width_notify(move |_| {
-                collapse_end(&state);
-            });
-        }
-    }
 }
 
 fn widget_extent(widget: &gtk::Widget, vertical: bool) -> i32 {
@@ -607,14 +657,40 @@ fn reading_extent(widget: &gtk::Widget, vertical: bool) -> i32 {
 }
 
 fn collapse_end(state: &FoldState) {
-    let root_extent = if state.vertical {
+    let measured = if state.vertical {
         state.bar.height()
     } else {
         state.bar.width()
     };
+    let monitor_extent = state.monitor.as_ref().map(|monitor| {
+        let geometry = monitor.geometry();
+
+        if state.vertical {
+            geometry.height() - state.margin_start - state.margin_end
+        } else {
+            geometry.width() - state.margin_start - state.margin_end
+        }
+    });
+    // A layer surface can let its content make the bar widget wider than the
+    // output; such a measurement must not be used as the space available, or
+    // each fold would change the measurement and feed itself.  The compositor's
+    // logical extent is the stable authority there.  The fallback has no
+    // monitor in its fold state and keeps the measured window width.
+    let root_extent = monitor_extent
+        .filter(|extent| *extent > 1)
+        .unwrap_or(measured);
 
     if root_extent <= 1 || state.readings.is_empty() {
         return;
+    }
+
+    if state.last_root.replace(root_extent) != root_extent {
+        state.fold_slack.set(0);
+    }
+
+    let excess = (measured - root_extent).max(0);
+    if excess > state.fold_slack.get() {
+        state.fold_slack.set(excess.min(96));
     }
 
     let mut used_by_others = widget_extent(state.start.upcast_ref::<gtk::Widget>(), state.vertical)
@@ -626,7 +702,7 @@ fn collapse_end(state: &FoldState) {
             + widget_extent(overflow.toggle.upcast_ref::<gtk::Widget>(), state.vertical);
     }
 
-    let available = (root_extent - used_by_others - 16).max(0);
+    let available = (root_extent - used_by_others - 16 - state.fold_slack.get()).max(0);
     let readings: Vec<crate::bar::Reading> = state
         .readings
         .iter()
@@ -635,7 +711,22 @@ fn collapse_end(state: &FoldState) {
             priority: *priority,
         })
         .collect();
+    let total_width = readings
+        .iter()
+        .map(|reading| reading.width.max(0))
+        .sum::<i32>()
+        + state.spacing * (readings.len() as i32 - 1).max(0);
     let kept = crate::bar::fold_visible(&readings, available, state.spacing);
+    let signature = FoldSignature {
+        extent: root_extent,
+        fixed: used_by_others,
+        total: total_width,
+        kept: kept.clone(),
+    };
+
+    if state.last_fold.borrow().as_ref() == Some(&signature) {
+        return;
+    }
 
     while let Some(child) = state.more.shelf.first_child() {
         state.more.shelf.remove(&child);
@@ -673,6 +764,7 @@ fn collapse_end(state: &FoldState) {
     }
 
     state.more.button.set_visible(folded > 0);
+    *state.last_fold.borrow_mut() = Some(signature);
 }
 
 fn build_bar_context_menu(

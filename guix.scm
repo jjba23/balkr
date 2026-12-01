@@ -21,7 +21,7 @@
 (define-public balkr
   (package
     (name "balkr")
-    (version "0.11.0")
+    (version "0.11.1")
     (source
      (local-file %source-dir
                  #:recursive? #t
