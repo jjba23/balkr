@@ -66,6 +66,10 @@ pub struct ModuleContext {
     pub session: Session,
     pub spacing: i32,
     pub icon_font: Option<String>,
+    /// The CSS id of the bar this module is being built for.  Popovers are
+    /// separate toplevels, so they carry this in a class to keep one bar's
+    /// stylesheet from painting another bar's panels.
+    pub widget_id: String,
     pub bar: BarSettings,
     /// The settings file this run was given.  The start menu's own
     /// "Settings…" row opens it; it is not a second configuration authority.
@@ -81,6 +85,7 @@ impl ModuleContext {
             session,
             spacing: bar.spacing,
             icon_font: bar.icon_font.clone(),
+            widget_id: String::new(),
             bar: bar.clone(),
             config: crate::settings::default_config_path(),
             menu_sources: Rc::new(MenuSources::default()),
@@ -90,6 +95,13 @@ impl ModuleContext {
     /// Point the start menu's settings row at the file this run was given.
     pub fn with_config(mut self, config: impl Into<PathBuf>) -> Self {
         self.config = config.into();
+
+        self
+    }
+
+    /// Give this context the unique CSS id of its bar.
+    pub fn with_widget_id(mut self, widget_id: impl Into<String>) -> Self {
+        self.widget_id = widget_id.into();
 
         self
     }
@@ -191,6 +203,13 @@ impl StandardHost {
     /// Point the start menu's settings row at the file this run was given.
     pub fn with_config(mut self, config: impl Into<PathBuf>) -> Self {
         self.context = self.context.with_config(config);
+
+        self
+    }
+
+    /// Give every module this host builds the bar's unique CSS id.
+    pub fn with_widget_id(mut self, widget_id: impl Into<String>) -> Self {
+        self.context = self.context.with_widget_id(widget_id);
 
         self
     }

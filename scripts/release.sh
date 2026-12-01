@@ -33,6 +33,7 @@ guix_version() { sed -n 's/^    (version "\([^"]*\)")/\1/p' guix.scm | head -n 1
 void_version() { sed -n 's/^version=\([^ ]*\)$/\1/p' packaging/voidlinux/template | head -n 1; }
 arch_version() { sed -n 's/^pkgver=\(.*\)$/\1/p' packaging/arch/PKGBUILD | head -n 1; }
 spec_version() { sed -n 's/^Version:[[:space:]]*\(.*\)$/\1/p' packaging/opensuse/balkr.spec | head -n 1; }
+debian_version() { sed -n 's/^balkr (\([^)]*\)-1).*/\1/p' packaging/debian/changelog | head -n 1; }
 current_version() { cargo_version; }
 
 check_version() {
@@ -58,6 +59,9 @@ check_version() {
   actual=$(spec_version)
   [[ "$actual" == "$expected" ]] ||
     die "packaging/opensuse/balkr.spec is '$actual', expected '$expected'"
+  actual=$(debian_version)
+  [[ "$actual" == "$expected" ]] ||
+    die "packaging/debian/changelog is '$actual', expected '$expected'"
 }
 
 check_clean() { [[ -z "$(git status --porcelain)" ]] || die "the worktree is not clean"; }
@@ -75,6 +79,7 @@ update_version() {
   sed -i "s/^version=.*/version=${version}/" packaging/voidlinux/template
   sed -i "s/^pkgver=.*/pkgver=${version}/" packaging/arch/PKGBUILD
   sed -i "s/^Version:.*/Version:        ${version}/" packaging/opensuse/balkr.spec
+  sed -i "0,/^balkr ([^)]*-1)/s//balkr (${version}-1)/" packaging/debian/changelog
   # Cargo.lock records the published version of this crate, and --locked
   # refuses a stale one: refresh it here so the release tag builds.
   cargo update --workspace --offline --quiet

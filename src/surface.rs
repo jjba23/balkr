@@ -210,7 +210,7 @@ pub fn build(
     bar.set_center_widget(Some(&center));
     bar.set_end_widget(Some(&end));
     window.set_child(Some(&bar));
-    build_bar_context_menu(application, &bar, &start, &center, &end);
+    build_bar_context_menu(application, &bar, &start, &center, &end, widget_id);
 
     let css = install_css(bar_settings, widget_id, &*host);
 
@@ -681,12 +681,18 @@ fn build_bar_context_menu(
     start: &gtk::Box,
     center: &gtk::Box,
     end: &gtk::Box,
+    widget_id: &str,
 ) {
     let popover = gtk::Popover::new();
 
     popover.set_autohide(true);
     popover.set_has_arrow(false);
     popover.add_css_class("balkr-menu-popover");
+
+    if !widget_id.is_empty() {
+        popover.add_css_class(&format!("balkr-menu-{widget_id}"));
+    }
+
     popover.set_parent(bar);
     barmodule::watch_popover(&popover);
 
@@ -897,33 +903,101 @@ fn install_css(bar: &BarSettings, widget_id: &str, host: &dyn BarHost) -> Option
         ";
     let generated = host.css(bar, widget_id);
     let (foreground, background) = style::surface_palette(bar);
+    let menu_radius = bar.menu_radius;
+    let module_radius = bar.module_radius;
+    // A bar has a unique CSS id, and its popovers are separate toplevels.  The
+    // id therefore goes on the popover itself, not only on the window: with
+    // two bars, the last provider must not repaint the other bar's menus.
+    let bar_scope = if widget_id.is_empty() {
+        String::new()
+    } else {
+        format!("window#{widget_id} ")
+    };
+    let menu_popover = if widget_id.is_empty() {
+        "balkr-menu-popover".to_owned()
+    } else {
+        format!("balkr-menu-{widget_id}")
+    };
+    let radio_popover = if widget_id.is_empty() {
+        "balkr-radio-panel".to_owned()
+    } else {
+        format!("balkr-radio-{widget_id}")
+    };
     let menu = format!(
-        "popover.balkr-menu-popover > contents {{
+        "popover.{menu_popover} > contents {{
             padding: 6px;
             color: {foreground};
             background-color: {background};
             border: 1px solid alpha({foreground}, 0.14);
-            border-radius: 12px;
+            border-radius: {menu_radius}px;
         }}
-        .balkr-menu {{
+        .{menu_popover} .balkr-menu {{
             padding: 4px;
         }}
-        .balkr-menu-heading {{
+        .{menu_popover} .balkr-menu-heading {{
             font-weight: 700;
             color: alpha({foreground}, 0.62);
         }}
-        .balkr-menu .whelk-menu-row {{
+        .{menu_popover} .balkr-menu .whelk-menu-row {{
             color: {foreground};
         }}
-        .balkr-menu .whelk-menu-row:hover {{
+        .{menu_popover} .balkr-menu .whelk-menu-row:hover {{
             background-color: alpha({foreground}, 0.10);
+        }}"
+    );
+    // The static sheet has a few historically fixed radii.  These later rules
+    // make the configuration the owner of every module-shaped surface, without
+    // rewriting the whole sheet as a format string.
+    let radii = format!(
+        "{bar_scope}.whelk-module {{ border-radius: {module_radius}px; }}
+         .{menu_popover} .whelk-menu-row {{ border-radius: {module_radius}px; }}
+         {bar_scope}menubutton.whelk-overflow-more > button {{ border-radius: {module_radius}px; }}"
+    );
+    // The radio panels are small surfaces of their own: the bar's paper and
+    // ink, the configured menu radius, and flat rows that do not inherit the
+    // theme's chunky button chrome.
+    let radio = format!(
+        "popover.{radio_popover} > contents {{
+            padding: 0;
+            color: {foreground};
+            background-color: {background};
+            border: 1px solid alpha({foreground}, 0.14);
+            border-radius: {menu_radius}px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+        }}
+        .{radio_popover} .balkr-radio-title {{
+            font-weight: 700;
+            font-size: 1.05em;
+        }}
+        .{radio_popover} .balkr-radio-status {{
+            font-weight: 600;
+        }}
+        .{radio_popover} .balkr-radio-detail {{
+            opacity: 0.72;
+        }}
+        .{radio_popover} .balkr-radio-actions {{
+            margin-top: 2px;
+        }}
+        .{radio_popover} .balkr-radio-action {{
+            min-height: 28px;
+            padding: 0 8px;
+            border-radius: {module_radius}px;
+            color: {foreground};
+        }}
+        .{radio_popover} .balkr-radio-action:hover {{
+            background-color: alpha({foreground}, 0.10);
+        }}
+        .{radio_popover} separator {{
+            background-color: alpha({foreground}, 0.12);
+            min-height: 1px;
+            margin: 3px 0;
         }}"
     );
     // The overflow chrome is part of the bar, so it takes the bar's ink too.
     // Left to the theme, the chevron is dark on a dark bar and the folded
     // count is a white theme pill.
     let chrome = format!(
-        "button.whelk-overflow-toggle {{
+        "{bar_scope}button.whelk-overflow-toggle {{
             color: {foreground};
             background: none;
             border-width: 0;
@@ -932,37 +1006,39 @@ fn install_css(bar: &BarSettings, widget_id: &str, host: &dyn BarHost) -> Option
             min-width: 0;
             min-height: 0;
         }}
-        button.whelk-overflow-toggle:hover {{
+        {bar_scope}button.whelk-overflow-toggle:hover {{
             background-color: alpha({foreground}, 0.12);
-            border-radius: 6px;
+            border-radius: {module_radius}px;
         }}
-        button.whelk-overflow-toggle:checked {{
+        {bar_scope}button.whelk-overflow-toggle:checked {{
             background-color: alpha({foreground}, 0.18);
-            border-radius: 6px;
+            border-radius: {module_radius}px;
         }}
-        menubutton.whelk-overflow-more > button {{
+        {bar_scope}menubutton.whelk-overflow-more > button {{
             color: {foreground};
             background: none;
             background-color: alpha({foreground}, 0.10);
             background-image: none;
             border-width: 0;
-            border-radius: 7px;
+            border-radius: {module_radius}px;
             box-shadow: none;
             padding: 0 5px;
             min-height: 0;
         }}
-        menubutton.whelk-overflow-more > button:hover {{
+        {bar_scope}menubutton.whelk-overflow-more > button:hover {{
             background-color: alpha({foreground}, 0.16);
         }}
-        label.whelk-folded-count,
-        menubutton.whelk-overflow-more .whelk-folded-count {{
+        {bar_scope}label.whelk-folded-count,
+        {bar_scope}menubutton.whelk-overflow-more .whelk-folded-count {{
             color: {foreground};
             font-weight: 600;
         }}"
     );
     let css = gtk::CssProvider::new();
 
-    css.load_from_string(&format!("{base}\n{menu}\n{chrome}\n{generated}"));
+    css.load_from_string(&format!(
+        "{base}\n{menu}\n{radio}\n{chrome}\n{radii}\n{generated}"
+    ));
 
     gtk::style_context_add_provider_for_display(
         &display,

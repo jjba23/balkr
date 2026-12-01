@@ -69,12 +69,32 @@ pub fn wifi_format(show_ssid: bool) -> &'static str {
 }
 
 /// The connected reading's hover text.  It names the network only when
-/// `show_ssid` is true; the signal is always there.
+/// `show_ssid` is true; the signal is always there.  The click hint is added
+/// by [`wifi_click_hint`] because it depends on the configuration.
 pub fn wifi_tooltip(show_ssid: bool) -> &'static str {
     if show_ssid {
-        "{ssid} · {signal}%\nClick: networks"
+        "{ssid} · {signal}%"
     } else {
-        "Wi-Fi · {signal}%\nClick: networks"
+        "Wi-Fi · {signal}%"
+    }
+}
+
+/// The click hint for a Wi-Fi reading, or `None` when both buttons are the
+/// configuration's own commands.  `panel` is false when the panel is disabled
+/// or a custom primary command took its place; the fallback primary action is
+/// then the desktop network editor.
+pub fn wifi_click_hint(
+    panel: bool,
+    primary_custom: bool,
+    secondary_custom: bool,
+) -> Option<&'static str> {
+    match (primary_custom, secondary_custom, panel) {
+        (false, false, true) => Some("Click: panel · Right-click: power"),
+        (false, false, false) => Some("Click: networks · Right-click: power"),
+        (false, true, true) => Some("Click: panel"),
+        (false, true, false) => Some("Click: networks"),
+        (true, false, _) => Some("Right-click: power"),
+        (true, true, _) => None,
     }
 }
 

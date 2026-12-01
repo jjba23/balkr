@@ -17,6 +17,11 @@ use crate::bar::BarSettings;
 /// stay readable, and layer-shell offers no backdrop filter for it.
 pub const SURFACE_ALPHA: f32 = 0.94;
 
+/// The paper a bar without `#:background` uses when `#:opacity` asks for
+/// translucency.  At full opacity the theme still paints the bar, so a default
+/// configuration is not silently given a different colour.
+pub const DEFAULT_PAPER: &str = "rgba(28, 28, 30, 0.96)";
+
 /// A colour normalised through GTK's parser, or `None` when there is no
 /// colour.  A transparent colour stays transparent, and a value GTK cannot
 /// parse is passed through untouched.
@@ -36,7 +41,26 @@ fn alpha_at_least(color: &str, floor: f32) -> String {
         return color.to_owned();
     }
 
-    let rgba = rgba.with_alpha(rgba.alpha().max(floor));
+    format_rgba(rgba.with_alpha(rgba.alpha().max(floor)))
+}
+
+/// `color` with its alpha multiplied by `opacity`.  The bar's `opacity` is a
+/// material knob for its paper, not a global fade: readings and icons keep
+/// their full contrast, which is what makes a translucent bar readable.
+pub fn with_opacity(color: &str, opacity: f64) -> String {
+    let factor = opacity.clamp(0.0, 1.0);
+    let Ok(rgba) = RGBA::parse(color) else {
+        return color.to_owned();
+    };
+
+    if rgba.alpha() <= 0.0 || factor >= 0.9995 {
+        return color.to_owned();
+    }
+
+    format_rgba(rgba.with_alpha(rgba.alpha() * factor as f32))
+}
+
+fn format_rgba(rgba: RGBA) -> String {
     let red = (rgba.red() * 255.0).round() as u8;
     let green = (rgba.green() * 255.0).round() as u8;
     let blue = (rgba.blue() * 255.0).round() as u8;
@@ -69,8 +93,7 @@ pub fn ink_on(background: &str) -> String {
 /// own foreground and background (the background opaque enough to read), with
 /// the ink chosen from the paper when no foreground was named.
 pub fn surface_palette(bar: &BarSettings) -> (String, String) {
-    let background =
-        solid(bar.background.as_deref()).unwrap_or_else(|| "rgba(28, 28, 30, 0.96)".to_owned());
+    let background = solid(bar.background.as_deref()).unwrap_or_else(|| DEFAULT_PAPER.to_owned());
     let foreground = bar
         .foreground
         .clone()
@@ -146,7 +169,19 @@ pub fn base_css(widget_id: &str, bar: &BarSettings) -> String {
 
     let _ = writeln!(output, "{root} {{");
 
-    if let Some(background) = bar.background.as_deref().filter(|value| !value.is_empty()) {
+    // A configured paper is always painted.  With no configured paper, a
+    // request for translucency needs something to make translucent, so the
+    // engine's own dark paper is used; at full opacity the theme keeps the bar.
+    let background = bar
+        .background
+        .as_deref()
+        .filter(|value| !value.is_empty())
+        .map(str::to_owned)
+        .or_else(|| (bar.opacity < 0.9995).then(|| DEFAULT_PAPER.to_owned()));
+
+    if let Some(background) = background {
+        let background = with_opacity(&background, bar.opacity);
+
         let _ = writeln!(output, "  background-color: {background};");
     }
 
@@ -162,12 +197,13 @@ pub fn base_css(widget_id: &str, bar: &BarSettings) -> String {
         let _ = writeln!(output, "  font-size: {size};");
     }
 
-    if let Some(border) = bar
-        .border_color
-        .as_deref()
-        .filter(|value| !value.is_empty())
+    if bar.border_width > 0
+        && let Some(border) = bar
+            .border_color
+            .as_deref()
+            .filter(|value| !value.is_empty())
     {
-        let _ = writeln!(output, "  border: 1px solid {border};");
+        let _ = writeln!(output, "  border: {}px solid {border};", bar.border_width);
     }
 
     let _ = writeln!(output, "  border-radius: {}px;", bar.radius);
@@ -175,11 +211,13 @@ pub fn base_css(widget_id: &str, bar: &BarSettings) -> String {
     let _ = writeln!(output, "}}");
     let _ = writeln!(
         output,
-        "window#{widget_id} .whelk-module {{\n  padding: 0 {pad}px;\n  border-radius: 6px;\n}}"
+        "window#{widget_id} .whelk-module {{\n  padding: 0 {pad}px;\n  border-radius: {}px;\n}}",
+        bar.module_radius
     );
     let _ = writeln!(
         output,
-        "window#{widget_id} .whelk-task {{\n  min-height: 22px;\n  min-width: 72px;\n  padding: 0 8px;\n  border-radius: 3px;\n  border: 1px solid transparent;\n}}"
+        "window#{widget_id} .whelk-task {{\n  min-height: 22px;\n  min-width: 72px;\n  padding: 0 8px;\n  border-radius: {}px;\n  border: 1px solid transparent;\n}}",
+        bar.module_radius
     );
     let _ = writeln!(
         output,
@@ -228,6 +266,56 @@ mod tests {
             surface_palette(&bar),
             ("#ff0000".to_owned(), "rgb(255, 255, 255)".to_owned())
         );
+    }
+
+    #[test]
+    fn bar_opacity_multiplies_the_paper_alpha() {
+        let bar = BarSettings {
+            background: Some("rgba(20, 22, 28, 0.8)".to_owned()),
+            opacity: 0.5,
+            ..BarSettings::default()
+        };
+        let css = base_css("balkr-main", &bar);
+
+        assert!(css.contains("background-color: rgba(20, 22, 28, 0.400);"));
+        assert!(css.contains("border-radius: 0px;"));
+        assert!(css.contains("border-radius: 6px;"));
+    }
+
+    #[test]
+    fn opacity_works_without_an_explicit_background() {
+        let bar = BarSettings {
+            opacity: 0.5,
+            ..BarSettings::default()
+        };
+        let css = base_css("balkr-main", &bar);
+
+        assert!(css.contains("background-color: rgba(28, 28, 30, 0.480);"));
+    }
+
+    #[test]
+    fn a_transparent_default_theme_is_left_alone_at_full_opacity() {
+        let css = base_css("balkr-main", &BarSettings::default());
+        let root = css.split('}').next().unwrap_or_default();
+
+        assert!(!root.contains("background-color:"));
+    }
+
+    #[test]
+    fn rounding_and_border_width_are_configurable() {
+        let bar = BarSettings {
+            radius: 18,
+            module_radius: 10,
+            menu_radius: 20,
+            border_color: Some("#123456".to_owned()),
+            border_width: 3,
+            ..BarSettings::default()
+        };
+        let css = base_css("balkr-main", &bar);
+
+        assert!(css.contains("border: 3px solid #123456;"));
+        assert!(css.contains("border-radius: 18px;"));
+        assert!(css.contains("border-radius: 10px;"));
     }
 
     #[test]

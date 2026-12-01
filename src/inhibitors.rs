@@ -5,9 +5,10 @@
 
 //! The `systemd-inhibit --list` reader, ported from `util/inhibitors.c`.
 //!
-//! "Why did my screen not blank?" has an answer on a systemd machine: the
-//! inhibitor list.  The command prints who holds what, for how long, and why;
-//! The bar puts that in a tooltip instead of leaving the question to guesswork.
+//! "Why did my screen not blank?" has an answer on a systemd or elogind
+//! machine: the inhibitor list.  The command prints who holds what, for how
+//! long, and why; the bar puts that in a tooltip instead of leaving the
+//! question to guesswork.
 //!
 //! Parsing text rather than calling logind keeps this a few lines and makes it
 //! testable without a system bus; the command is only ever a reading.

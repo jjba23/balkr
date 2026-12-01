@@ -190,6 +190,9 @@ struct HostInner {
     pending: RefCell<Option<CommandHandle>>,
     timer: RefCell<Option<gtk::glib::SourceId>>,
     update: RefCell<Option<Rc<UpdateCallback>>>,
+    /// A keyboard action the module owns itself, such as opening its panel.
+    /// It runs before the configured primary command.
+    activation: RefCell<Option<Rc<dyn Fn() -> bool>>>,
     alive: Cell<bool>,
 }
 
@@ -285,6 +288,7 @@ impl ModuleHost {
                 pending: RefCell::new(None),
                 timer: RefCell::new(None),
                 update: RefCell::new(None),
+                activation: RefCell::new(None),
                 alive: Cell::new(true),
             }),
         };
@@ -640,6 +644,12 @@ impl ModuleHost {
     /// this module has no command to run -- a switch the module owns itself
     /// (do-not-disturb, the wallpaper card) is reached with the pointer.
     pub fn activate(&self) -> bool {
+        if let Some(action) = self.inner.activation.borrow().clone()
+            && action()
+        {
+            return true;
+        }
+
         let Some(command_line) = self.inner.settings.actions.primary.as_deref() else {
             return false;
         };
@@ -685,6 +695,16 @@ impl ModuleHost {
         if let Some(root) = self.root() {
             root.set_visible(visible);
         }
+    }
+
+    /// Give the keyboard path an action for a module that owns its own click,
+    /// such as a radio panel with no configured command.
+    pub fn on_activate<F>(&self, action: F)
+    where
+        F: Fn() -> bool + 'static,
+    {
+        *self.inner.activation.borrow_mut() = Some(Rc::new(action));
+        register_activatable(self);
     }
 }
 

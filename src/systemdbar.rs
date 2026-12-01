@@ -3,7 +3,9 @@
 // SPDX-License-Identifier: MIT
 // Copyright © Josep Bigorra <jjbigorra@gmail.com>
 
-//! The failed-unit reading: how many systemd units are in `failed`.
+//! The failed-unit reading: how many systemd units are in `failed`.  This is an
+//! optional systemd integration, not a dependency of the bar: the command
+//! checks for `systemctl` and reports itself unavailable when there is none.
 //!
 //! `systemctl list-units --state=failed` is the same list `systemctl --failed`
 //! prints, without the bullet and the legend, so one line is one unit and the

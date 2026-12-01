@@ -603,7 +603,8 @@ impl SnapshotHost {
     ) -> Self {
         let standard = StandardHost::new(&document.settings, session)
             .with_menu_sources(menu_sources)
-            .with_config(config);
+            .with_config(config)
+            .with_widget_id(document.widget_id.clone());
 
         Self {
             standard,

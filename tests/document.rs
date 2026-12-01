@@ -38,8 +38,7 @@ const MAIN: &str = r##"{
     "font": "Inter", "font_size": "11pt", "icon_font": "Icons",
     "foreground": "#f4f4f6", "background": "rgba(26, 26, 28, 0.82)",
     "accent": "#3b9eff", "border_color": "#000000",
-    "radius": 14, "opacity": 0.5, "blur": 70,
-    "shine": 1.0, "reflection": 0.25, "flare": 0.5,
+    "radius": 14, "opacity": 0.5,
     "css": ".custom { color: red; }",
     "left": [{"kind": "start", "options": {"icon": "\uf303"}}],
     "center": [{"kind": "clock", "options": {"format": "%H:%M"}}],
@@ -97,12 +96,6 @@ fn a_bar_decodes_into_the_engine_settings_and_the_hosts_half() {
     assert_eq!(settings.border_color.as_deref(), Some("#000000"));
     assert_eq!(settings.radius, 14);
     assert_eq!(settings.opacity, 0.5);
-    // The bar engine clamps a blur to the range it can paint, exactly as it
-    // does when it reads the settings file itself.
-    assert_eq!(settings.blur, 64);
-    assert_eq!(settings.shine, 1.0);
-    assert_eq!(settings.reflection, 0.25);
-    assert_eq!(settings.flare, 0.5);
     assert_eq!(settings.css.as_deref(), Some(".custom { color: red; }"));
     assert!(settings.overflow_expanded);
     assert_eq!(settings.left[0].kind, "start");

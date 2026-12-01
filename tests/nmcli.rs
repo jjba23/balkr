@@ -51,17 +51,20 @@ fn profile_names() {
 fn wifi_reading_hides_the_ssid() {
     // The bar should not name the network to anyone who can see the screen.
     assert_eq!(nmcli::wifi_format(false), "{icon}");
+    assert_eq!(nmcli::wifi_tooltip(false), "Wi-Fi · {signal}%");
     assert_eq!(
-        nmcli::wifi_tooltip(false),
-        "Wi-Fi · {signal}%\nClick: networks"
+        nmcli::wifi_click_hint(true, false, false),
+        Some("Click: panel · Right-click: power")
     );
+    assert_eq!(
+        nmcli::wifi_click_hint(false, false, false),
+        Some("Click: networks · Right-click: power")
+    );
+    assert_eq!(nmcli::wifi_click_hint(true, true, true), None);
 
     // #:show-ssid? #t asks for the name back, in both places.
     assert_eq!(nmcli::wifi_format(true), "{icon} {ssid}");
-    assert_eq!(
-        nmcli::wifi_tooltip(true),
-        "{ssid} · {signal}%\nClick: networks"
-    );
+    assert_eq!(nmcli::wifi_tooltip(true), "{ssid} · {signal}%");
 }
 
 #[test]

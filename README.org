@@ -5,7 +5,7 @@
 #+begin_export html
 <p>
   <img src="./badges/license-mit.svg" alt="MIT license" />
-  <img src="./badges/version-0.10.0.svg" alt="version 0.10.0" />
+  <img src="./badges/version-0.11.0.svg" alt="version 0.11.0" />
   <img src="./badges/rust-1.92+.svg" alt="Rust 1.92+" />
   <img src="./badges/gtk-4.18+.svg" alt="GTK 4.18+" />
   <img src="./badges/guile-3.0.svg" alt="Guile 3.0" />
@@ -62,7 +62,15 @@ Bálkr is two things in one crate, and both are first-class:
   lists of readings; =#:overflow= is a shelf for the ones that do not fit; and
   =#:keep? #t= (or a =#:priority=) decides what survives a narrow monitor.
 - *Honest geometry.*  A hidden bar is an unmapped layer surface, so a maximised
-  window grows into those pixels instead of leaving a dead strip behind.
+  window grows into those pixels instead of leaving a dead strip behind.  The
+  default radius is 0: the bar is flush and square until a configuration asks
+  for a floating surface.
+- *No systemd requirement.*  Bálkr links no systemd library and does not need
+  systemd to run.  Power verbs try =loginctl= (provided by systemd or elogind),
+  then the plain =zzz=/=ZZZ=/=reboot=/=poweroff= tools; log out also offers
+  Sway, Hyprland and River's own exit commands.  Inhibitors use
+  =systemd-inhibit= or =elogind-inhibit=, and the optional failed-unit reading
+  hides itself when =systemctl= is absent.
 - *Configuration you can diff.*  It is Scheme, so it has comments, helper
   functions, conditionals and =~/.config/balkr/settings.scm= in your dotfiles.
 - *Your desktop, not ours.*  Bálkr draws a restrained default skin, then gets
@@ -121,8 +129,8 @@ Bálkr is two things in one crate, and both are first-class:
 Optional, and only for the readings that read them: =wpctl= or =pactl=
 (audio, and the microphone half of =privacy=), =nmcli= and
 =nm-connection-editor= (Wi-Fi), =bluetoothctl= and a Bluetooth manager
-(=blueman-manager=, =blueberry=, GNOME's panel or KDE's), =systemd-inhibit=
-(inhibitors),
+(=blueman-manager=, =blueberry=, GNOME's panel or KDE's), =systemd-inhibit= or
+=elogind-inhibit= (inhibitors),
 =upower= (upower), =gpspipe= from gpsd (gps), =mmcli= from ModemManager
 (wwan), =libjack= (jack; loaded at runtime, never needed to build), =sndioctl=
 (sndio), =cava= (cava), =systemctl=
@@ -179,10 +187,10 @@ root for as long as it takes:
                    guile-3.0-dev libwayland-dev libglib2.0-dev
 
   ln -s packaging/debian debian
-  dpkg-buildpackage -b -uc -us        # -> ../balkr_0.10.0-1_amd64.deb
+  dpkg-buildpackage -b -uc -us        # -> ../balkr_0.11.0-1_amd64.deb
   rm debian
 
-  sudo apt install ../balkr_0.10.0-1_amd64.deb
+  sudo apt install ../balkr_0.11.0-1_amd64.deb
 #+end_src
 
 Two things are worth knowing before you file a build failure:
@@ -251,8 +259,8 @@ own source directory, so make one from the tag:
 #+begin_src sh
   topdir=$(mktemp -d)
   mkdir -p "$topdir/SOURCES"
-  git archive --format=tar.gz --prefix=balkr-0.10.0/ \
-      -o "$topdir/SOURCES/balkr-0.10.0.tar.gz" HEAD
+  git archive --format=tar.gz --prefix=balkr-0.11.0/ \
+      -o "$topdir/SOURCES/balkr-0.11.0.tar.gz" HEAD
   rpmbuild -bb --define "_topdir $topdir" packaging/opensuse/balkr.spec
 #+end_src
 
@@ -361,9 +369,9 @@ directory that contains =balkr/config.scm=:
 Three commands that need no display, no compositor and no configuration:
 
 #+begin_src sh
-  balkr --version      # balkr 0.10.0
+  balkr --version      # balkr 0.11.0
   balkr --print-menu   # dictionary: 120 / orbit: 293
-  balkr --print-config # balkr 0.10.0: 1 bar(s) from ... ; bar "main" edge Top ...
+  balkr --print-config # balkr 0.11.0: 1 bar(s) from ... ; bar "main" edge Top ...
 #+end_src
 
 If =--print-menu= reports counts, the shipped corpus loaded.  If
@@ -400,7 +408,7 @@ path.  If either of those fails, [[*Troubleshooting][Troubleshooting]] has the a
 3. Ask Bálkr what it would draw, then run it:
 
    #+begin_src sh
-     balkr --print-config        # balkr 0.10.0: 1 bar(s) from /home/you/.config/balkr/settings.scm
+     balkr --print-config        # balkr 0.11.0: 1 bar(s) from /home/you/.config/balkr/settings.scm
      balkr                       # the bar appears on the top edge of every output
    #+end_src
 
@@ -579,8 +587,11 @@ to grow.
 | =#:padding=                                                  | padding at the bar's ends (default 12)                               |
 | =#:font=, =#:font-size=, =#:icon-font=                       | font family, size, and the font a glyph icon is drawn with           |
 | =#:foreground=, =#:background=, =#:accent=, =#:border-color= | colours (any CSS colour)                                             |
-| =#:radius=                                                   | corner radius in pixels                                              |
-| =#:opacity=, =#:blur=, =#:shine=, =#:reflection=, =#:flare=  | material knobs                                                       |
+| =#:radius=                                                   | outer corner radius in pixels (default 0: flush and square)          |
+| =#:module-radius=                                            | module hover/selection radius (default 6)                            |
+| =#:menu-radius=                                              | start menu and radio panel radius (default 12)                       |
+| =#:border-width=                                             | border width when =#:border-color= is set (default 1)                |
+| =#:opacity=                                                  | multiplies the alpha of =#:background= (or the default paper)             |
 | =#:css=                                                      | extra CSS appended to this bar's stylesheet                          |
 | =#:left=, =#:center=, =#:right=                              | lists of modules                                                     |
 | =#:overflow=                                                 | modules that only appear in the =+N= shelf                           |
@@ -643,8 +654,8 @@ the battery, ={ssid}= to Wi-Fi, ={title}= to the player.
 | =battery=         | =#:device=, =#:charging-format=, =#:charging-icon=, =#:charging-color=, =#:critical=, =#:warning=                                |
 | =backlight=       | =#:device= (a =/sys/class/backlight= name)                                                                                       |
 | =audio=           | =#:muted-format=, =#:muted-icon=                                                                                                 |
-| =wifi=            | =#:disabled-format=, =#:disabled-icon=, =#:disconnected-format=, =#:disconnected-icon=                                           |
-| =bluetooth=       | =#:show-count?=, =#:disabled-format=, =#:disabled-icon=, =#:unavailable-format=                                                  |
+| =wifi=            | =#:panel?=, =#:show-ssid?=, =#:disabled-format=, =#:disabled-icon=, =#:disconnected-format=, =#:disconnected-icon=, =#:unavailable-format= |
+| =bluetooth=       | =#:panel?=, =#:show-count?=, =#:disabled-format=, =#:disabled-icon=, =#:unavailable-format=                                      |
 | =upower=          | =#:device= (=DisplayDevice=, a UPower path, or a suffix such as =BAT0=), =#:show-off?=                                         |
 | =gps=             | =#:host=, =#:port=, =#:show-off?=, =#:no-fix-format=                                                                             |
 | =wwan=            | =#:show-off?=, =#:no-modem-format=                                                                                              |
@@ -824,15 +835,15 @@ remember a preference.
 | =upower=         | the power daemon's merged pack: percentage, state, time, rate and health                                   |
 | =custom=         | a configured command's first line, or its JSON answer                                                       |
 | =power-profile=  | the active power-profiles-daemon profile, and its picker                                                    |
-| =inhibit=        | who holds an idle inhibitor, from =systemd-inhibit --list=                                                  |
+| =inhibit=        | who holds an idle inhibitor, from =systemd-inhibit= or =elogind-inhibit=                                     |
 | =privacy=        | a camera, a microphone or a screen share in use, with the programs                                         |
 | =gamemode=       | Feral GameMode's client count                                                                               |
-| =systemd-failed-units= | how many systemd units are in =failed=, and which                                           |
+| =systemd-failed-units= | how many systemd units are in =failed=, and which; optional, hides without systemctl          |
 | =keyboard=       | Caps Lock, from the keyboard LEDs                                                                           |
-| =wifi=           | the radio state, the SSID and the signal (nmcli)                                                            |
+| =wifi=           | the radio state, the SSID and the signal (nmcli), with a quick panel                                      |
 | =wwan=           | a modem's registration, operator and signal (mmcli)                                                         |
 | =gps=            | the latest position, speed and satellites (gpsd)                                                            |
-| =bluetooth=      | the adapter's power state, discovery mode and connected devices                                             |
+| =bluetooth=      | the adapter's power state, discovery mode and connected devices, with a quick panel                       |
 | =mpris=          | the now-playing track of the player being followed                                                          |
 | =mpd=            | the now-playing track of an MPD server, over its own socket                                                 |
 | =media-controls= | previous, play/pause and next for that same player                                                          |
@@ -1059,20 +1070,20 @@ pure function that decides what gets announced is.
 
 * What a click runs
 
-A click that needs another program starts it; nothing is sent to a shell.  The
-commands live in one place (=balkr::actions=) so every module uses the same
-detached spawn path:
+A click that needs another program starts it through one non-interactive
+=sh -c= chain.  The commands live in one place (=balkr::actions=) so every
+module uses the same detached spawn path:
 
 | Click                       | What runs                                                          |
 |-----------------------------+--------------------------------------------------------------------|
 | launcher                    | =hittir= (=$HITTIR_BIN= if set), optionally with =--mode MODE=     |
 | clipboard                   | =hittir --mode clipboard=                                          |
-| =wifi= reading              | =nm-connection-editor=, then the desktop network panel             |
-| =bluetooth= reading         | =blueman-manager=, =blueberry=, a desktop panel, or the network editor |
+| =wifi= reading              | primary: quick panel; secondary: radio power                      |
+| =bluetooth= reading         | primary: radio power; secondary: quick panel                       |
 | settings                    | =$EDITOR= (or =xdg-open=) on the settings file this run was given  |
 | lock                        | =loka --lock=                                                      |
-| sleep, restart, shut down   | =loginctl=, then =systemctl=, then the plain tool                  |
-| log out                     | =loginctl terminate-session=, then =loginctl terminate-user=        |
+| sleep, restart, shut down   | =loginctl=, then =systemctl=, then =zzz=/=ZZZ=/=reboot=/=poweroff=   |
+| log out                     | =loginctl=, then Sway/Hyprland/River's own exit command             |
 | notifications               | =gna --toggle=                                                     |
 | widget cards                | =gagn --toggle=                                                    |
 | night light                 | =kveld --toggle=                                                   |
@@ -1282,15 +1293,21 @@ above.
 *** My theme's colours are ignored
 
 Bálkr draws its own skin.  Set =#:background=, =#:foreground=, =#:accent=,
-=#:radius= on the bar, or take over with =#:css=.  =balkr --print-css= shows
-exactly what the bar ships.
+=#:radius=, =#:module-radius=, =#:menu-radius= and =#:opacity= on the bar, or
+take over with =#:css=.  The default =#:radius= is 0, so a bar on a screen edge
+is flush and square; a positive radius is for a floating bar.  =#:opacity=
+multiplies the alpha of the configured background, not the text or icons; a
+bar with no =#:background= gets the engine's dark paper only when opacity is
+below 1, so the default theme is otherwise untouched.
+=balkr --print-css= shows exactly what the bar ships.
 
 *** A reading is missing
 
 =keyboard= hides itself when no Caps Lock LED exists, =inhibit= hides when
 nothing holds a lock, =battery= needs a battery, and =wifi=, =bluetooth= and
 =audio= need =nmcli=, =bluetoothctl= and =wpctl=/=pactl=.  A missing program is
-reported once on stderr, not drawn as an error in the bar.
+reported once on stderr, not drawn as an error in the bar.  Nothing in the bar
+requires systemd: see the power, inhibitor and failed-unit notes above.
 
 * Development
 

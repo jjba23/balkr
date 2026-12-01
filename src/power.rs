@@ -40,12 +40,14 @@ impl Action {
             // The lock is Loka's window; this build starts it like any other
             // program a click opens.
             Self::Lock => "loka --lock",
-            // A session without logind has no portable "end my session": the
-            // compositor owns it, so the chain stops at the two loginctl
-            // verbs rather than guessing at a process to signal.
+            // loginctl covers systemd and elogind.  A session without either
+            // still has its compositor's own exit verb; those are asked next
+            // rather than guessing at a process to signal.
             Self::LogOut => {
                 "loginctl terminate-session \"${XDG_SESSION_ID:-}\" 2>/dev/null || \
-                 loginctl terminate-user \"$USER\" 2>/dev/null"
+                 loginctl terminate-user \"$USER\" 2>/dev/null || \
+                 swaymsg exit 2>/dev/null || hyprctl dispatch exit 2>/dev/null || \
+                 riverctl exit 2>/dev/null"
             }
             Self::Suspend => "loginctl suspend 2>/dev/null || systemctl suspend 2>/dev/null || zzz",
             Self::Hibernate => {
@@ -132,6 +134,9 @@ mod tests {
 
         assert!(command.contains("loginctl terminate-session"));
         assert!(command.contains("loginctl terminate-user"));
+        assert!(command.contains("swaymsg exit"));
+        assert!(command.contains("hyprctl dispatch exit"));
+        assert!(command.contains("riverctl exit"));
         assert!(
             !command.contains("pkill") && !command.contains("kill -"),
             "ending a session by signal can take the wrong session with it"

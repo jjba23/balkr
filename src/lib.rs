@@ -69,6 +69,7 @@ pub mod nmcli;
 pub mod power;
 pub mod powerprofilebar;
 pub mod privacybar;
+pub mod radiopanel;
 pub mod riverstatus;
 pub mod session;
 pub mod settings;

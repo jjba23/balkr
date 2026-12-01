@@ -6,6 +6,55 @@ release under what was added, changed or verified.
 
 * Releases
 
+** v0.11.0 (2026-12-01)
+
+*** Added
+
+- *Wi-Fi and Bluetooth quick panels.*  A Wi-Fi click opens a small panel with
+  the radio state, the connected network and its signal, a power switch and a
+  door to the desktop's network editor; a right click still switches the radio.
+  Bluetooth keeps its primary click for power and opens the panel on the right
+  click, with the adapter, connected devices, a power switch and the manager.
+  Both panels re-read the radio when a command is missing or not answering,
+  and =#:panel? #f= restores the old click behavior.
+- *Rounding is configurable all the way down.*  =#:radius= owns the bar's outer
+  corners, =#:module-radius= the module hover and task surfaces,
+  =#:menu-radius= the start menu and radio panels, and =#:border-width= the
+  border that =#:border-color= draws.  The default outer radius is 0: a bar on
+  a screen edge is flush and square unless the configuration asks for a
+  floating surface.
+- *Transparency that keeps the text readable.*  =#:opacity= multiplies the
+  alpha of =#:background= instead of fading the whole widget, so a translucent
+  bar keeps opaque labels and icons.  Without a configured background, a
+  translucent bar uses the engine's dark paper; at full opacity the theme is
+  left alone.  =#:radius= and the new radii are clamped
+  to sane ranges, and the generated CSS is testable without a display.
+
+*** Changed
+
+- The default bar is square and flush; a positive =#:radius= is now an explicit
+  choice for a floating bar.  Module hover and menu radii default to 6 and 12,
+  and task surfaces now follow =#:module-radius= instead of a hardcoded 3px.
+- Wi-Fi and Bluetooth tooltips describe only the clicks the configuration
+  actually has, including =#:panel? #f= and custom =#:on-click= commands.
+- A missing =nmcli= is no longer painted as a switched-off Wi-Fi radio: with a
+  panel the reading says it is unavailable and Retry is reachable; without one
+  the reading hides itself.
+- Logging out without logind now falls through to Sway, Hyprland and River's
+  own exit commands; power verbs still fall through to =zzz=, =ZZZ=, =reboot=
+  and =poweroff=.  The inhibitor reading already tries =elogind-inhibit=, and
+  the optional failed-unit reading hides when =systemctl= is absent.
+- The no-op =blur=, =shine=, =reflection= and =flare= settings are gone rather
+  than pretending to paint something.  Old configurations that still pass them
+  are accepted and ignored.
+
+*** Verified
+
+- =cargo fmt --all --check=, =cargo clippy --all-targets --locked -- -D warnings=
+  and the full =cargo test --locked= suite pass.  The popover itself needs a
+  live Wayland layer-shell session, which the release host cannot provide; the
+  panel copy, parse paths and generated CSS are covered by tests.
+
 ** v0.10.0 (2026-12-01)
 
 *** Added

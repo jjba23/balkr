@@ -279,6 +279,11 @@ pub fn module(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> 
     let popover = gtk::Popover::new();
 
     popover.add_css_class("whelk-start-popover");
+
+    if !context.widget_id.is_empty() {
+        popover.add_css_class(&popover_scope(&context.widget_id));
+    }
+
     popover.set_has_arrow(false);
     popover.set_size_request(MENU_WIDTH, -1);
 
@@ -571,7 +576,7 @@ pub fn module(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> 
         });
     }
 
-    if let Some(provider) = install_css(&context.bar) {
+    if let Some(provider) = install_css(&context.bar, &context.widget_id) {
         root.connect_destroy(move |_| {
             if let Some(display) = gtk::gdk::Display::default() {
                 gtk::style_context_remove_provider_for_display(&display, &provider);
@@ -899,10 +904,28 @@ fn separator() -> gtk::Separator {
     separator
 }
 
-fn install_css(bar: &BarSettings) -> Option<gtk::CssProvider> {
+/// The class a bar's start popover carries.  Popovers are separate toplevels,
+/// so the window id alone cannot scope their stylesheet.
+fn popover_scope(widget_id: &str) -> String {
+    if widget_id.is_empty() {
+        "whelk-start-popover".to_owned()
+    } else {
+        format!("balkr-start-{widget_id}")
+    }
+}
+
+fn install_css(bar: &BarSettings, widget_id: &str) -> Option<gtk::CssProvider> {
     let display = gtk::gdk::Display::default()?;
     let css = gtk::CssProvider::new();
     let (foreground, background) = crate::style::surface_palette(bar);
+    let menu_radius = bar.menu_radius;
+    let module_radius = bar.module_radius;
+    let scope = popover_scope(widget_id);
+    let bar_scope = if widget_id.is_empty() {
+        String::new()
+    } else {
+        format!("window#{widget_id} ")
+    };
     let border = bar
         .border_color
         .as_deref()
@@ -922,58 +945,59 @@ fn install_css(bar: &BarSettings) -> Option<gtk::CssProvider> {
     // the bar's own choice too.
     let start_style = if bar.foreground.is_some() || bar.background.is_some() {
         format!(
-            "menubutton.whelk-start-button > button {{\n  color: {foreground};\n  background: none;\n  box-shadow: none;\n  padding: 0 6px;\n  min-height: 0;\n}}\n\
-             menubutton.whelk-start-button > button:hover {{ background-color: alpha({foreground}, 0.12); }}\n\
-             menubutton.whelk-start-button > button:active,\n\
-             menubutton.whelk-start-button > button:checked {{ background-color: alpha({foreground}, 0.20); }}\n"
+            "{bar_scope}menubutton.whelk-start-button > button {{\n  color: {foreground};\n  background: none;\n  box-shadow: none;\n  padding: 0 6px;\n  min-height: 0;\n}}\n\
+             {bar_scope}menubutton.whelk-start-button > button:hover {{ background-color: alpha({foreground}, 0.12); }}\n\
+             {bar_scope}menubutton.whelk-start-button > button:active,\n\
+             {bar_scope}menubutton.whelk-start-button > button:checked {{ background-color: alpha({foreground}, 0.20); }}\n"
         )
     } else {
-        "menubutton.whelk-start-button > button {\n  padding: 0 6px;\n  min-height: 0;\n}\n"
-            .to_owned()
+        format!(
+            "{bar_scope}menubutton.whelk-start-button > button {{\n  padding: 0 6px;\n  min-height: 0;\n}}\n"
+        )
     };
 
     css.load_from_string(&format!(
         "{start_style}\
-         popover.whelk-start-popover > contents {{\n\
+         popover.{scope} > contents {{\n\
            padding: 6px;\n\
            color: {foreground};\n\
            background-color: {background};\n\
            border: 1px solid {border};\n\
-           border-radius: 12px;\n\
+           border-radius: {menu_radius}px;\n\
          }}\n\
-         .whelk-start-search {{\n\
+         .{scope} .whelk-start-search {{\n\
            margin: 1px 2px 6px;\n\
            padding: 4px 8px;\n\
            min-height: 26px;\n\
-           border-radius: 8px;\n\
+           border-radius: {module_radius}px;\n\
            color: {foreground};\n\
            caret-color: {foreground};\n\
            background-color: alpha({foreground}, 0.08);\n\
            border: 1px solid alpha({foreground}, 0.12);\n\
          }}\n\
-         .whelk-start-search:focus {{ border-color: {accent}; }}\n\
-         .whelk-start-search > text > placeholder {{ color: alpha({foreground}, 0.55); }}\n\
-         .whelk-start-popover .whelk-menu-row {{\n\
+         .{scope} .whelk-start-search:focus {{ border-color: {accent}; }}\n\
+         .{scope} .whelk-start-search > text > placeholder {{ color: alpha({foreground}, 0.55); }}\n\
+         .{scope} .whelk-menu-row {{\n\
            padding: 5px 8px;\n\
            min-height: 0;\n\
-           border-radius: 7px;\n\
+           border-radius: {module_radius}px;\n\
            color: {foreground};\n\
          }}\n\
-         .whelk-start-popover .whelk-menu-row:hover {{ background-color: alpha({foreground}, 0.10); }}\n\
-         .whelk-start-popover .whelk-menu-row.selected {{ background-color: alpha({foreground}, 0.16); }}\n\
-         .whelk-start-popover .whelk-menu-row:disabled {{ color: alpha({foreground}, 0.45); }}\n\
-         .whelk-start-divider {{\n\
+         .{scope} .whelk-menu-row:hover {{ background-color: alpha({foreground}, 0.10); }}\n\
+         .{scope} .whelk-menu-row.selected {{ background-color: alpha({foreground}, 0.16); }}\n\
+         .{scope} .whelk-menu-row:disabled {{ color: alpha({foreground}, 0.45); }}\n\
+         .{scope} .whelk-start-divider {{\n\
            min-height: 1px;\n\
            margin: 5px 6px;\n\
            background-color: alpha({foreground}, 0.12);\n\
          }}\n\
-         .whelk-start-results-scroll,\n\
-         .whelk-start-results-scroll > viewport {{ background: none; }}\n\
-         .whelk-start-question {{ color: {foreground}; font-weight: 600; }}\n\
-         .whelk-start-detail {{ color: {foreground}; opacity: 0.72; }}\n\
-         .whelk-start-confirm button {{ color: {foreground}; min-height: 0; }}\n\
-         .whelk-start-confirm button.destructive-action {{ color: #ffffff; }}\n\
-         .whelk-start-fallback {{ color: {foreground}; font-weight: 600; }}\n"
+         .{scope} .whelk-start-results-scroll,\n\
+         .{scope} .whelk-start-results-scroll > viewport {{ background: none; }}\n\
+         .{scope} .whelk-start-question {{ color: {foreground}; font-weight: 600; }}\n\
+         .{scope} .whelk-start-detail {{ color: {foreground}; opacity: 0.72; }}\n\
+         .{scope} .whelk-start-confirm button {{ color: {foreground}; min-height: 0; }}\n\
+         .{scope} .whelk-start-confirm button.destructive-action {{ color: #ffffff; }}\n\
+         .{scope} .whelk-start-fallback {{ color: {foreground}; font-weight: 600; }}\n"
     ));
     gtk::style_context_add_provider_for_display(
         &display,

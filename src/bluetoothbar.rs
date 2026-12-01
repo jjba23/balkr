@@ -7,10 +7,11 @@
 //!
 //! The adapter's power state, its discovery mode and the devices it has
 //! connected come from bluetoothctl.  A bare primary click powers the adapter
-//! on or off, and a right click opens the Bluetooth manager (Blueman, Blueberry
-//! or the desktop panel), where devices are paired and forgotten.  A
-//! configuration that names `#:on-click` or `#:on-click-right` keeps its own
-//! command for that button.
+//! on or off, and a right click opens the reading's quick panel: adapter,
+//! connected devices, power, and a door to the Bluetooth manager (Blueman,
+//! Blueberry or the desktop panel).  A configuration that names `#:on-click` or
+//! `#:on-click-right` keeps its own command for that button, and `#:panel? #f`
+//! restores the old right-click-to-manager behavior.
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -24,11 +25,11 @@ use crate::barmodule::ModuleHost;
 use crate::command;
 use crate::icons;
 use crate::modules::ModuleContext;
+use crate::radiopanel::{RadioPanel, RadioPanelText};
 
 pub const COMMAND: &str = "bluetoothctl show 2>/dev/null; \
      printf '\\n##devices\\n'; bluetoothctl devices Connected 2>/dev/null";
 pub const DEFAULT_INTERVAL_SECONDS: u32 = 10;
-const DEFAULT_TOOLTIP: &str = "Bluetooth is on";
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct BluetoothReading {
@@ -80,11 +81,31 @@ impl BluetoothReading {
             lines.push("Discovering…".to_owned());
         }
 
-        if lines.is_empty() {
-            DEFAULT_TOOLTIP.to_owned()
+        lines.join("\n")
+    }
+}
+
+/// The click hint for a Bluetooth reading, or `None` when both buttons are the
+/// configuration's own commands.  The primary is the radio switch; the
+/// secondary opens the quick panel, or the manager when the panel is off.
+pub fn click_hint(
+    panel: bool,
+    primary_custom: bool,
+    secondary_custom: bool,
+) -> Option<&'static str> {
+    match (primary_custom, secondary_custom) {
+        (true, true) => None,
+        (true, false) => Some(if panel {
+            "Right-click: panel"
         } else {
-            lines.join("\n")
-        }
+            "Right-click: manager"
+        }),
+        (false, true) => Some("Click: power"),
+        (false, false) => Some(if panel {
+            "Click: power · Right-click: panel"
+        } else {
+            "Click: power · Right-click: manager"
+        }),
     }
 }
 
@@ -167,21 +188,115 @@ pub fn module(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> 
     host.add_label();
 
     let powered = Rc::new(Cell::new(false));
+    let panel = if host.settings().actions.secondary.is_none()
+        && module.boolean("panel?").unwrap_or(true)
+    {
+        let toggle_powered = Rc::clone(&powered);
+        let retry_host = host.clone();
+        let panel = RadioPanel::new(
+            &root,
+            RadioPanelText {
+                scope: &context.widget_id,
+                title: "Bluetooth",
+                status: "Checking the adapter…",
+                detail: "",
+                toggle: "Turn Bluetooth on",
+                settings: "Bluetooth Settings…",
+            },
+            move || {
+                command::spawn(if toggle_powered.get() {
+                    "bluetoothctl power off"
+                } else {
+                    "bluetoothctl power on"
+                });
+            },
+            move || retry_host.refresh(),
+            actions::open_bluetooth,
+        );
 
-    host.start({
+        RadioPanel::attach_click(&root, &panel.popover, gtk::gdk::BUTTON_SECONDARY);
+
+        Some(Rc::new(panel))
+    } else {
+        None
+    };
+
+    {
         let powered = Rc::clone(&powered);
+        let panel = panel.clone();
 
-        move |host| update(&module, host, &powered)
-    });
+        host.start(move |host| update(&module, host, &powered, panel.clone()));
+    }
 
-    attach_defaults(&root, &host, &powered);
+    if let Some(panel) = panel.as_ref() {
+        let popover = panel.popover.clone();
+
+        host.on_activate(move || {
+            RadioPanel::toggle(&popover);
+
+            true
+        });
+    }
+
+    attach_defaults(&root, &host, &powered, panel.is_some());
 
     Some(root)
 }
 
+/// The panel's two lines and power label for one reading.
+pub fn panel_copy(reading: &BluetoothReading) -> (String, String, String) {
+    if !reading.known {
+        return (
+            "Bluetooth is unavailable".to_owned(),
+            "No adapter or bluetoothctl answered".to_owned(),
+            "Retry".to_owned(),
+        );
+    }
+
+    if !reading.powered {
+        return (
+            "Bluetooth is off".to_owned(),
+            "The adapter is off".to_owned(),
+            "Turn Bluetooth on".to_owned(),
+        );
+    }
+
+    let adapter = if reading.name.is_empty() {
+        reading.address.clone()
+    } else if reading.address.is_empty() {
+        reading.name.clone()
+    } else {
+        format!("{} · {}", reading.name, reading.address)
+    };
+
+    let detail = if reading.devices.is_empty() {
+        adapter
+    } else {
+        format!(
+            "{adapter}\n{} connected: {}",
+            reading.devices.len(),
+            reading.devices.join(", ")
+        )
+    };
+
+    if reading.connected() > 0 {
+        (
+            "Connected".to_owned(),
+            detail,
+            "Turn Bluetooth off".to_owned(),
+        )
+    } else {
+        (
+            "Bluetooth is on".to_owned(),
+            detail,
+            "Turn Bluetooth off".to_owned(),
+        )
+    }
+}
+
 /// The adapter is a radio: the first click switches it, the second opens the
 /// editor that pairs devices.  A configured command always wins its button.
-fn attach_defaults(root: &gtk::Box, host: &ModuleHost, powered: &Rc<Cell<bool>>) {
+fn attach_defaults(root: &gtk::Box, host: &ModuleHost, powered: &Rc<Cell<bool>>, panel_open: bool) {
     let actions = &host.settings().actions;
 
     if actions.primary.is_none() {
@@ -199,7 +314,7 @@ fn attach_defaults(root: &gtk::Box, host: &ModuleHost, powered: &Rc<Cell<bool>>)
         root.add_controller(gesture);
     }
 
-    if actions.secondary.is_none() {
+    if actions.secondary.is_none() && !panel_open {
         let gesture = gtk::GestureClick::new();
 
         gesture.set_button(gtk::gdk::BUTTON_SECONDARY);
@@ -210,19 +325,46 @@ fn attach_defaults(root: &gtk::Box, host: &ModuleHost, powered: &Rc<Cell<bool>>)
     root.set_cursor_from_name(Some("pointer"));
 }
 
-fn update(module: &ModuleSpec, host: &ModuleHost, powered: &Rc<Cell<bool>>) {
+fn update(
+    module: &ModuleSpec,
+    host: &ModuleHost,
+    powered: &Rc<Cell<bool>>,
+    panel: Option<Rc<RadioPanel>>,
+) {
     let callback_host = host.clone();
     let module = module.clone();
     let powered = Rc::clone(powered);
     let show_off = module.boolean("show-off?").unwrap_or(false);
+    let panel = panel.clone();
+    let panel_available = panel.is_some();
+    let actions = callback_host.settings().actions.clone();
+    let hint = click_hint(
+        panel_available,
+        actions.primary.is_some(),
+        actions.secondary.is_some(),
+    );
+    let with_hint = move |base: String| match hint {
+        Some(hint) => format!("{base}\n{hint}"),
+        None => base,
+    };
 
     host.run_command(COMMAND, move |text| {
         let Some(text) = text else {
+            if let Some(panel) = panel.as_deref() {
+                panel.set_state("Bluetooth is not answering", "", "Retry", true);
+            }
+
             return;
         };
         let reading = parse(&text);
 
         powered.set(reading.powered);
+
+        if let Some(panel) = panel.as_deref() {
+            let (status, detail, toggle) = panel_copy(&reading);
+
+            panel.set_state(&status, &detail, &toggle, false);
+        }
 
         callback_host.remove_class("off");
         callback_host.remove_class("connected");
@@ -242,24 +384,37 @@ fn update(module: &ModuleSpec, host: &ModuleHost, powered: &Rc<Cell<bool>>) {
         let configured_tooltip = callback_host.settings().tooltip.clone();
 
         if !reading.known {
-            if show_off {
-                callback_host.set_visible(true);
-                callback_host.add_class("off");
-                callback_host.present_with(
-                    module
-                        .text("unavailable-format")
-                        .as_deref()
-                        .unwrap_or("no bluetooth"),
-                    icons::BLUETOOTH_OFF,
-                    configured_tooltip.as_deref(),
-                    &values,
-                );
-
-                if configured_tooltip.is_none() {
-                    callback_host.set_tooltip("Bluetooth is not available");
-                }
-            } else {
+            // Quiet without a way to explain the missing reader; visible when
+            // a panel or `#:show-off?` gives the user something to do.
+            if !show_off && panel.is_none() {
                 callback_host.set_visible(false);
+
+                return;
+            }
+
+            callback_host.set_visible(true);
+            callback_host.add_class("off");
+            callback_host.present_with(
+                module
+                    .text("unavailable-format")
+                    .as_deref()
+                    .unwrap_or("no bluetooth"),
+                icons::BLUETOOTH_OFF,
+                configured_tooltip.as_deref(),
+                &values,
+            );
+
+            if configured_tooltip.is_none() {
+                callback_host.set_tooltip("Bluetooth is not available");
+            }
+
+            if let Some(panel) = panel.as_deref() {
+                panel.set_state(
+                    "Bluetooth is unavailable",
+                    "No adapter or bluetoothctl answered",
+                    "Retry",
+                    true,
+                );
             }
 
             return;
@@ -278,7 +433,7 @@ fn update(module: &ModuleSpec, host: &ModuleHost, powered: &Rc<Cell<bool>>) {
             );
 
             if configured_tooltip.is_none() {
-                callback_host.set_tooltip(&reading.tooltip());
+                callback_host.set_tooltip(&with_hint(reading.tooltip()));
             }
 
             return;
@@ -315,7 +470,7 @@ fn update(module: &ModuleSpec, host: &ModuleHost, powered: &Rc<Cell<bool>>) {
         );
 
         if configured_tooltip.is_none() {
-            callback_host.set_tooltip(&reading.tooltip());
+            callback_host.set_tooltip(&with_hint(reading.tooltip()));
         }
     });
 }
@@ -323,6 +478,62 @@ fn update(module: &ModuleSpec, host: &ModuleHost, powered: &Rc<Cell<bool>>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_panel_names_the_adapter_and_its_devices() {
+        let reading = parse(
+            "Controller 00:1A:7D:DA:71:13 (public)\nAlias: Bálkr\nPowered: yes\n\n##devices\nDevice 11:22:33:44:55:66 Headphones\n",
+        );
+        let (status, detail, toggle) = panel_copy(&reading);
+
+        assert_eq!(status, "Connected");
+        assert_eq!(detail, "Bálkr · 00:1A:7D:DA:71:13\n1 connected: Headphones");
+        assert_eq!(toggle, "Turn Bluetooth off");
+    }
+
+    #[test]
+    fn an_off_panel_offers_to_turn_the_adapter_on() {
+        let reading = parse("Powered: no\nAlias: Bálkr\n");
+        let (status, detail, toggle) = panel_copy(&reading);
+
+        assert_eq!(status, "Bluetooth is off");
+        assert_eq!(detail, "The adapter is off");
+        assert_eq!(toggle, "Turn Bluetooth on");
+    }
+
+    #[test]
+    fn a_missing_adapter_is_unavailable() {
+        let reading = parse("\n##devices\n");
+        let (status, detail, toggle) = panel_copy(&reading);
+
+        assert_eq!(status, "Bluetooth is unavailable");
+        assert_eq!(detail, "No adapter or bluetoothctl answered");
+        assert_eq!(toggle, "Retry");
+    }
+
+    #[test]
+    fn a_powered_adapter_with_no_devices_says_so() {
+        let reading = parse("Powered: yes\nAlias: Bálkr\n");
+        let (status, detail, toggle) = panel_copy(&reading);
+
+        assert_eq!(status, "Bluetooth is on");
+        assert_eq!(detail, "Bálkr");
+        assert_eq!(toggle, "Turn Bluetooth off");
+    }
+
+    #[test]
+    fn click_hints_follow_the_configured_buttons() {
+        assert_eq!(
+            click_hint(true, false, false),
+            Some("Click: power · Right-click: panel")
+        );
+        assert_eq!(
+            click_hint(false, false, false),
+            Some("Click: power · Right-click: manager")
+        );
+        assert_eq!(click_hint(true, true, true), None);
+        assert_eq!(click_hint(true, true, false), Some("Right-click: panel"));
+    }
 
     #[test]
     fn a_powered_adapter_names_its_devices() {

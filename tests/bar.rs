@@ -33,6 +33,9 @@ fn defaults_match_the_c_bar_config() {
     assert_eq!(bar.spacing, 6);
     assert_eq!(bar.padding, 12);
     assert_eq!(bar.radius, 0);
+    assert_eq!(bar.module_radius, 6);
+    assert_eq!(bar.menu_radius, 12);
+    assert_eq!(bar.border_width, 1);
     assert_eq!(bar.opacity, 1.0);
     assert!(bar.exclusive);
     // A bar that hides itself is opt-in: the shipped bar keeps its space.
@@ -78,11 +81,10 @@ fn the_scheme_alist_becomes_a_typed_bar() {
         ("accent", SchemeValue::Text("#3b9eff".into())),
         ("border-color", SchemeValue::Text("#000000".into())),
         ("radius", SchemeValue::Integer(14)),
+        ("module-radius", SchemeValue::Integer(9)),
+        ("menu-radius", SchemeValue::Integer(18)),
+        ("border-width", SchemeValue::Integer(2)),
         ("opacity", SchemeValue::Number(0.5)),
-        ("blur", SchemeValue::Integer(70)),
-        ("shine", SchemeValue::Number(1.5)),
-        ("reflection", SchemeValue::Number(-1.0)),
-        ("flare", SchemeValue::Number(0.25)),
         ("css", SchemeValue::Text(".custom { color: red; }".into())),
         ("launcher-width", SchemeValue::Integer(700)),
         ("launcher-height", SchemeValue::Integer(650)),
@@ -137,11 +139,10 @@ fn the_scheme_alist_becomes_a_typed_bar() {
     assert_eq!(bar.font_size.as_deref(), Some("11pt"));
     assert_eq!(bar.icon_font.as_deref(), Some("Icons"));
     assert_eq!(bar.radius, 14);
+    assert_eq!(bar.module_radius, 9);
+    assert_eq!(bar.menu_radius, 18);
+    assert_eq!(bar.border_width, 2);
     assert_eq!(bar.opacity, 0.5);
-    assert_eq!(bar.blur, 64);
-    assert_eq!(bar.shine, 1.0);
-    assert_eq!(bar.reflection, 0.0);
-    assert_eq!(bar.flare, 0.25);
     assert!(bar.overflow_expanded);
     assert_eq!(bar.left[0].kind, "start");
     assert_eq!(bar.left[0].text("icon").as_deref(), Some("\u{f303}"));

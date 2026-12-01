@@ -16,7 +16,7 @@
 #
 
 Name:           balkr
-Version:        0.10.0
+Version:        0.11.0
 Release:        0
 Summary:        Status bar for Wayland, written in Rust, GTK4 and GNU Guile Scheme
 License:        MIT
@@ -94,6 +94,10 @@ scripts/install.sh --prefix /usr --destdir %{buildroot} --no-build
 %{_datadir}/guile/site/3.0/balkr
 
 %changelog
+* Tue Dec 01 2026 Josep Bigorra <jjbigorra@gmail.com> - 0.11.0
+- New upstream release: quick Wi-Fi and Bluetooth panels, configurable bar,
+  module and menu radii with a square flush default, a working opacity knob,
+  and session fallbacks that do not require systemd.
 * Tue Dec 01 2026 Josep Bigorra <jjbigorra@gmail.com> - 0.10.0
 - New upstream release: twelve sensor readings, a search-first system menu with
   built-in desktop actions and an About page, a larger curated global-menu

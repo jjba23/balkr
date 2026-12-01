@@ -198,12 +198,17 @@ pub struct BarSettings {
     pub background: Option<String>,
     pub accent: Option<String>,
     pub border_color: Option<String>,
+    /// The bar's outer corner radius.  Zero is the default: a bar flush to the
+    /// screen edge has square corners unless the configuration asks otherwise.
     pub radius: i32,
+    /// The corner radius of one module's hover/selection surface.
+    pub module_radius: i32,
+    /// The corner radius of a popover the bar opens (start menu, radio panel).
+    pub menu_radius: i32,
+    /// The width of the bar's border when `border-color` is set.
+    pub border_width: i32,
+    /// Multiplies the transparency of `background`; text and marks stay opaque.
     pub opacity: f64,
-    pub blur: i32,
-    pub shine: f64,
-    pub reflection: f64,
-    pub flare: f64,
     pub css: Option<String>,
     pub left: Vec<ModuleSpec>,
     pub center: Vec<ModuleSpec>,
@@ -342,11 +347,10 @@ impl Default for BarSettings {
             accent: None,
             border_color: None,
             radius: 0,
+            module_radius: 6,
+            menu_radius: 12,
+            border_width: 1,
             opacity: 1.0,
-            blur: 0,
-            shine: 0.0,
-            reflection: 0.0,
-            flare: 0.0,
             css: None,
             left: Vec::new(),
             center: Vec::new(),
@@ -396,12 +400,11 @@ impl BarSettings {
         bar.background = optional_text(alist, "background");
         bar.accent = optional_text(alist, "accent");
         bar.border_color = optional_text(alist, "border-color");
-        bar.radius = integer(alist, "radius").unwrap_or(0) as i32;
+        bar.radius = integer(alist, "radius").unwrap_or(0).clamp(0, 64) as i32;
+        bar.module_radius = integer(alist, "module-radius").unwrap_or(6).clamp(0, 32) as i32;
+        bar.menu_radius = integer(alist, "menu-radius").unwrap_or(12).clamp(0, 32) as i32;
+        bar.border_width = integer(alist, "border-width").unwrap_or(1).clamp(0, 8) as i32;
         bar.opacity = number(alist, "opacity").unwrap_or(1.0).clamp(0.0, 1.0);
-        bar.blur = integer(alist, "blur").unwrap_or(0).clamp(0, 64) as i32;
-        bar.shine = number(alist, "shine").unwrap_or(0.0).clamp(0.0, 1.0);
-        bar.reflection = number(alist, "reflection").unwrap_or(0.0).clamp(0.0, 1.0);
-        bar.flare = number(alist, "flare").unwrap_or(0.0).clamp(0.0, 1.0);
         bar.css = optional_text(alist, "css");
         bar.overflow_expanded = boolean(alist, "overflow-expanded?").unwrap_or(false);
 
