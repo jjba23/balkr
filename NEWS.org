@@ -6,6 +6,45 @@ release under what was added, changed or verified.
 
 * Releases
 
+** v0.11.2 (unreleased)
+
+*** Added
+
+- *Four marks the set was missing.*  =balkr-palette-symbolic= (a palette with
+  its dabs and thumb hole), =balkr-night-light-symbolic= (a crescent, so the
+  night light is no longer drawn with the brightness sun beside it),
+  =balkr-clipboard-symbolic= and =balkr-capture-symbolic= (a clipboard and a
+  camera), all 16-grid filled silhouettes like the rest of the set.  The
+  desktop's rows can now name a mark for the palette it picks and the screen it
+  warms; a host that keeps its clipboard and capture menu on keys can ignore
+  the last two.
+
+*** Fixed
+
+- *A custom reading wears a mark.*  =#:format= and =#:icon= are documented as
+  options every module understands, and a =custom= reading ignored both: it
+  painted its command's first line whatever the format said.  A row that is one
+  clickable mark — =printf 'balkr-lock-symbolic'= under =#:format "{icon}"=, the
+  shape a desktop uses for the readings that belong to another program — drew
+  the name of the mark instead of the artwork.  The format is now the reading's
+  own, the configured =#:icon= wins, and a command that names a mark in its
+  answer wears it, from its first line or from an =icon= key in its JSON
+  object.  A mark is taken only where the format asks for one with ={icon}=, so
+  a format without it is unchanged, and a sentence that ends in =-symbolic=
+  still paints as a sentence.
+
+*** Verified
+
+- =cargo fmt --all --check=, =cargo clippy --all-targets --locked -- -D warnings=
+  and the full =cargo test --locked= suite pass; the mark set's own tests
+  (=the_artwork_is_a_filled_silhouette=, =every_mark_is_drawn_once=,
+  =every_bundled_name_is_in_the_set=) cover the four new names.
+- The bar was rendered headlessly (Xvfb, =import -window root=) from a settings
+  file shaped like a desktop's own: six =custom= rows printing mark names under
+  =#:format "{icon}"= drew six names before the change and six marks after it,
+  and the same render against a real desktop configuration drew the palette and
+  the night light as distinct marks beside the brightness sun.
+
 ** v0.11.1 (2026-12-01)
 
 *** Changed

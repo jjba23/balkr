@@ -646,7 +646,7 @@ the battery, ={ssid}= to Wi-Fi, ={title}= to the player.
 | =sndio=         | ={volume}=                                                                                       |
 | =mpd=           | ={title}= ={artist}= ={album}= ={state}= ={elapsed}= ={duration}= ={progress}= ={volume}= ={song}= ={playlistlength}= |
 | =language=      | ={text}= ={name}=                                                                                |
-| =custom=        | ={text}= (the first line, or the JSON object's =text=)                                          |
+| =custom=        | ={text}= (the first line, or the JSON object's =text=), ={icon}= when the command names a mark  |
 | =mpris=         | ={player}= ={title}= ={artist}= ={album}= ={state}= ={position}= ={length}= ={progress}= ={art}= |
 | =workspaces=    | ={index}= ={name}=                                                                               |
 
@@ -675,7 +675,7 @@ the battery, ={ssid}= to Wi-Fi, ={title}= to the player.
 | =power-profile=   | =#:profiles= (which profiles its picker offers)                                                                                  |
 | =inhibit=         | =#:show-off?= — draw the module even when no inhibitor is held                                                                   |
 | =language=        | =#:codes= (short layout codes instead of full names)                                                                             |
-| =custom=          | =#:exec= (the command), =#:max-length=, =#:return-type= (="text"= or ="json"=)                                                  |
+| =custom=          | =#:exec= (the command), =#:max-length=, =#:return-type= (="text"= or ="json"=), and =#:format= (default ="{text}"=) |
 | =disk=            | =#:path= (the mount point to read, default ="/"=)                                                                                |
 | =temperature=     | =#:sensor= (a hwmon chip name or a thermal zone type, searched in both), =#:critical= (the degrees that turn it red, default 90) |
 | =mpris=           | =#:player= (which player to follow), =#:max-length=, =#:art-size=                                                                |
@@ -700,19 +700,51 @@ JSON form:
 #+begin_src sh
   #!/bin/sh
   # ~/.local/bin/status-json
-  printf '{"text":"%s","tooltip":"%s","class":"%s"}' \
-         '47 °C' 'the sensor under the keyboard' 'warning hot'
+  printf '{"text":"%s","icon":"%s","tooltip":"%s","class":"%s"}' \
+         '47 °C' 'balkr-temperature-symbolic' \
+         'the sensor under the keyboard' 'warning hot'
 #+end_src
 
 | Key       | What it draws                                                             |
 |-----------+---------------------------------------------------------------------------|
 | =text=    | the reading itself; =#:max-length= still applies                          |
+| =icon=    | the mark it wears, when the format asks for one with ={icon}=              |
 | =tooltip= | the hover text; =#:tooltip= still wins when the configuration names one   |
 | =class=   | whitespace-separated CSS classes on the module's root, replaced each tick |
 
 An output that is not a JSON object is drawn as its first line, exactly as the
 text form always was, so a script that loses a quote degrades to a sentence
 instead of an empty reading.
+
+** A custom reading that is one clickable mark
+
+A reading that belongs to another program — the launcher, the notification
+centre, the password manager — is a mark with a click, and it names the mark
+itself: the command prints a name from the bar's bundled set and the format asks
+for it with ={icon}=.
+
+#+begin_src scheme
+  ;; one mark, drawn from the bar's own artwork, with nothing to poll
+  (custom #:exec "printf 'balkr-lock-symbolic'"
+          #:interval 0
+          #:format "{icon}"
+          #:tooltip "Passwords, passkeys and one-time codes
+  Click: open the password manager"
+          #:on-click "1password")
+#+end_src
+
+The mark is the artwork the bar ships (see [[*Icons][Icons]]); no icon font is
+asked for and the desktop's theme is not consulted.  Because the command says
+which name it wears, one reading can change its mark between refreshes — a lock
+that opens, a battery that empties — without a settings file in between.  Three
+things hold, in this order:
+
+- =#:icon= on the module wins, as it does on every reading;
+- otherwise =icon= in the JSON answer, then the first line itself, when that
+  line is a mark's name;
+- and only where the format asked for a mark with ={icon}=: a format without it
+  did not ask for one, so a sentence that ends in =-symbolic= still paints as a
+  sentence.
 
 ** Styling
 
@@ -742,7 +774,7 @@ whatever =#:css= added — ask for it without a display:
 
 ** Icons
 
-A reading's mark is vector artwork that ships inside the binary: the 65 SVGs in
+A reading's mark is vector artwork that ships inside the binary: the 69 SVGs in
 =resources/icons=, compiled in with =include_bytes!=.  Nothing is asked of a
 font, of the desktop's icon theme, or of a file beside the binary.  The bar
 writes the set into
@@ -775,8 +807,9 @@ back in.
 | privacy       | =balkr-camera=, =-microphone=, =-screen-share=                             |
 | state         | =balkr-gamemode=, =-warning=                                               |
 | keyboard      | =balkr-caps-lock=, =balkr-language=                                        |
+| the desktop   | =balkr-palette=, =-wallpaper=, =-night-light=                              |
 | session       | =balkr-about=, =-settings=, =-system-settings=, =-lock=, =-sleep=, =-restart=, =-shut-down=, =-log-out= |
-| utilities     | =balkr-home=, =-terminal=, =-monitor=, =-software=                       |
+| utilities     | =balkr-home=, =-terminal=, =-monitor=, =-software=, =-clipboard=, =-capture= |
 | player        | =balkr-mpris-previous=, =-play=, =-pause=, =-stop=, =-next=, =balkr-mpd=   |
 | the bar       | =balkr-start=, =-search=, =-inhibit=, =-bluetooth=, =-chevron-…=           |
 
@@ -796,6 +829,11 @@ Monitor and Software entries, and the shelf's chevrons.  =privacy=
 draws up to three of its own marks (camera, microphone, screen share) and hides
 the ones that are idle; =cava= draws its bars itself, since a visualizer is a
 reading rather than a mark, and =image= draws the file it was pointed at.
+
+A =custom= reading is the way your own clicks wear this artwork: the command
+prints the name of a mark and the format asks for it with ={icon}=, so a row
+that opens the password manager is a =balkr-lock-symbolic= with a click and no
+text — and one command can change the mark it wears between two refreshes.
 
 Application icons in =start= and tray icons stay the applications' own: they
 are that program's identity, not the bar's.
@@ -837,7 +875,7 @@ remember a preference.
 | =backlight=      | the panel brightness, from =sysfs=                                                                          |
 | =battery=        | the pack's capacity, state, time, draw and health                                                           |
 | =upower=         | the power daemon's merged pack: percentage, state, time, rate and health                                   |
-| =custom=         | a configured command's first line, or its JSON answer                                                       |
+| =custom=         | a configured command's first line, or its JSON answer; a clickable mark when the command names one           |
 | =power-profile=  | the active power-profiles-daemon profile, and its picker                                                    |
 | =inhibit=        | who holds an idle inhibitor, from =systemd-inhibit= or =elogind-inhibit=                                     |
 | =privacy=        | a camera, a microphone or a screen share in use, with the programs                                         |

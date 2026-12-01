@@ -81,6 +81,46 @@ fn custom_reading_takes_the_first_line_and_honours_max_length() {
 }
 
 #[test]
+fn a_custom_reading_wears_the_mark_it_or_its_configuration_names() {
+    // A mark the configuration names wins, as it does on every reading.
+    assert_eq!(
+        custombar::mark(
+            "{icon}",
+            Some("balkr-bell-symbolic"),
+            Some("balkr-lock-symbolic")
+        ),
+        Some("balkr-bell-symbolic")
+    );
+
+    // The command's own answer is the mark a clickable row is drawn with, so
+    // `printf 'balkr-lock-symbolic'` under `#:format "{icon}"` is artwork.
+    assert_eq!(
+        custombar::mark("{icon}", None, Some("balkr-lock-symbolic")),
+        Some("balkr-lock-symbolic")
+    );
+
+    // A format without `{icon}` asked for no leading mark, so a sentence is a
+    // sentence even when it ends in `-symbolic`.
+    assert_eq!(
+        custombar::mark("{text}", None, Some("balkr-lock-symbolic")),
+        None
+    );
+
+    // A JSON answer says the same thing beside its text.
+    let json = custombar::json_reading(
+        r#"{"icon": "balkr-wallpaper-symbolic", "text": "Wallpaper"}"#,
+        0,
+    )
+    .expect("an object");
+
+    assert_eq!(json.icon.as_deref(), Some("balkr-wallpaper-symbolic"));
+    assert_eq!(
+        custombar::mark("{icon} {text}", None, json.icon.as_deref()),
+        Some("balkr-wallpaper-symbolic")
+    );
+}
+
+#[test]
 fn audio_reads_wpctl_and_pactl_and_clamps_the_volume() {
     assert_eq!(
         audiobar::parse("Volume: 0.42"),

@@ -115,6 +115,10 @@ pub const BUNDLED: &[(&str, &[u8])] = &[
         include_bytes!("../resources/icons/balkr-chevron-up-symbolic.svg"),
     ),
     (
+        "balkr-clipboard-symbolic",
+        include_bytes!("../resources/icons/balkr-clipboard-symbolic.svg"),
+    ),
+    (
         "balkr-clock-symbolic",
         include_bytes!("../resources/icons/balkr-clock-symbolic.svg"),
     ),
@@ -167,8 +171,16 @@ pub const BUNDLED: &[(&str, &[u8])] = &[
         include_bytes!("../resources/icons/balkr-mpris-stop-symbolic.svg"),
     ),
     (
+        "balkr-night-light-symbolic",
+        include_bytes!("../resources/icons/balkr-night-light-symbolic.svg"),
+    ),
+    (
         "balkr-notifications-symbolic",
         include_bytes!("../resources/icons/balkr-notifications-symbolic.svg"),
+    ),
+    (
+        "balkr-palette-symbolic",
+        include_bytes!("../resources/icons/balkr-palette-symbolic.svg"),
     ),
     (
         "balkr-power-profile-balanced-symbolic",
@@ -237,6 +249,10 @@ pub const BUNDLED: &[(&str, &[u8])] = &[
     (
         "balkr-camera-symbolic",
         include_bytes!("../resources/icons/balkr-camera-symbolic.svg"),
+    ),
+    (
+        "balkr-capture-symbolic",
+        include_bytes!("../resources/icons/balkr-capture-symbolic.svg"),
     ),
     (
         "balkr-cava-symbolic",
