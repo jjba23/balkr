@@ -1,3 +1,12 @@
+balkr (0.11.2-1) unstable; urgency=medium
+
+  * New upstream release: a custom reading honours the #:format and #:icon
+    every reading understands, and its command may name the mark it wears, so
+    a clickable row is drawn from the bar's own artwork; adds the palette,
+    night-light, clipboard and capture marks.
+
+ -- Josep Bigorra <jjbigorra@gmail.com>  Tue, 01 Dec 2026 15:50:00 +0100
+
 balkr (0.11.1-1) unstable; urgency=medium
 
   * New upstream release: regenerated README screenshots from the current

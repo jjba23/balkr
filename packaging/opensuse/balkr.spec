@@ -16,7 +16,7 @@
 #
 
 Name:           balkr
-Version:        0.11.1
+Version:        0.11.2
 Release:        0
 Summary:        Status bar for Wayland, written in Rust, GTK4 and GNU Guile Scheme
 License:        MIT
@@ -94,6 +94,10 @@ scripts/install.sh --prefix /usr --destdir %{buildroot} --no-build
 %{_datadir}/guile/site/3.0/balkr
 
 %changelog
+* Tue Dec 01 2026 Josep Bigorra <jjbigorra@gmail.com> - 0.11.2
+- New upstream release: a custom reading wears the mark its configuration or
+  its command names, and the icon set gains the palette, night-light,
+  clipboard and capture marks
 * Tue Dec 01 2026 Josep Bigorra <jjbigorra@gmail.com> - 0.11.1
 - New upstream release: refresh the README screenshots from the current
   build, add the start-menu image, and refold a layer surface on resize.
