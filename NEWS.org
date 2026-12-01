@@ -23,9 +23,12 @@ release under what was added, changed or verified.
   content grow past the screen, and using that measurement would hide the
   =+N= shelf at the clipped edge.  A measured overhang is kept as slack for the
   next fold, and the fold signature includes label widths so a grown reading is
-  noticed even when the kept set has not changed.  The fallback window keeps
-  its single fold after map, where folding during GTK's natural-width
-  negotiation would make a narrow bar oscillate.
+  noticed even when the kept set has not changed.  The reserve is released
+  when the wide label that needed it shrinks again, and the one-second source
+  is owned by the bar window, so reloading a bar does not leave a timer ticking
+  on destroyed widgets.  The fallback window keeps its single fold after map,
+  where folding during GTK's natural-width negotiation would make a narrow bar
+  oscillate.
 
 *** Verified
 

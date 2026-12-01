@@ -45,7 +45,8 @@ pub trait BarHost {
 
 pub struct BarWindow {
     window: gtk::ApplicationWindow,
-    clock_timer: Option<ClockTimer>,
+    clock_timer: Option<TimerSource>,
+    fold_timer: Option<TimerSource>,
     css: Option<gtk::CssProvider>,
 }
 
@@ -55,12 +56,21 @@ impl BarWindow {
     }
 }
 
-struct ClockTimer {
+struct TimerSource {
     source: Rc<RefCell<Option<gtk::glib::SourceId>>>,
     alive: Rc<Cell<bool>>,
 }
 
-impl Drop for ClockTimer {
+impl TimerSource {
+    fn new() -> Self {
+        Self {
+            source: Rc::new(RefCell::new(None)),
+            alive: Rc::new(Cell::new(true)),
+        }
+    }
+}
+
+impl Drop for TimerSource {
     fn drop(&mut self) {
         self.alive.set(false);
 
@@ -73,6 +83,7 @@ impl Drop for ClockTimer {
 impl Drop for BarWindow {
     fn drop(&mut self) {
         drop(self.clock_timer.take());
+        drop(self.fold_timer.take());
 
         if let Some(css) = self.css.take()
             && let Some(display) = gtk::gdk::Display::default()
@@ -198,7 +209,7 @@ pub fn build(
             crate::bar::KEEP_PRIORITY,
         ));
 
-        Some(ClockTimer { source, alive })
+        Some(TimerSource { source, alive })
     } else {
         None
     };
@@ -252,7 +263,7 @@ pub fn build(
         (bar_settings.margin_left, bar_settings.margin_right)
     };
 
-    fold_after_map(
+    let fold_timer = fold_after_map(
         FoldState {
             bar: bar.clone(),
             start: start.clone(),
@@ -268,6 +279,7 @@ pub fn build(
             margin_start,
             margin_end,
             fold_slack: Cell::new(0),
+            slack_total: Cell::new(0),
             last_root: Cell::new(0),
             last_fold: RefCell::new(None),
         },
@@ -281,6 +293,7 @@ pub fn build(
     BarWindow {
         window,
         clock_timer,
+        fold_timer,
         css,
     }
 }
@@ -580,6 +593,7 @@ struct FoldState {
     /// whole unfolded row; remembering that excess keeps the next fold from
     /// putting the same readings back.
     fold_slack: Cell<i32>,
+    slack_total: Cell<i32>,
     last_root: Cell<i32>,
     /// What the last applied fold was made from, so a timer can ask again
     /// without moving widgets when nothing about the fit changed -- including
@@ -595,9 +609,16 @@ struct FoldSignature {
     kept: Vec<usize>,
 }
 
-fn fold_after_map(state: FoldState, window: &gtk::ApplicationWindow, follow_content: bool) {
+fn fold_after_map(
+    state: FoldState,
+    window: &gtk::ApplicationWindow,
+    follow_content: bool,
+) -> Option<TimerSource> {
     let state = Rc::new(state);
     let armed = Rc::new(Cell::new(false));
+    let fold_timer = follow_content.then(TimerSource::new);
+    let timer_source = fold_timer.as_ref().map(|timer| Rc::clone(&timer.source));
+    let timer_alive = fold_timer.as_ref().map(|timer| Rc::clone(&timer.alive));
 
     let map_state = Rc::clone(&state);
 
@@ -612,14 +633,21 @@ fn fold_after_map(state: FoldState, window: &gtk::ApplicationWindow, follow_cont
         // then checks the fit again as readings arrive, while the fallback
         // window keeps the single fold so GTK's natural-width negotiation
         // cannot make a narrow bar oscillate.
-        if follow_content {
+        if let (Some(source), Some(alive)) = (&timer_source, &timer_alive) {
             let state = Rc::clone(&map_state);
+            let alive = Rc::clone(alive);
 
-            gtk::glib::timeout_add_seconds_local(1, move || {
+            let timer = gtk::glib::timeout_add_seconds_local(1, move || {
+                if !alive.get() {
+                    return gtk::glib::ControlFlow::Break;
+                }
+
                 collapse_end(&state);
 
                 gtk::glib::ControlFlow::Continue
             });
+
+            *source.borrow_mut() = Some(timer);
         }
 
         let state = Rc::clone(&map_state);
@@ -628,6 +656,8 @@ fn fold_after_map(state: FoldState, window: &gtk::ApplicationWindow, follow_cont
             collapse_end(&state);
         });
     });
+
+    fold_timer
 }
 
 fn widget_extent(widget: &gtk::Widget, vertical: bool) -> i32 {
@@ -654,6 +684,21 @@ fn reading_extent(widget: &gtk::Widget, vertical: bool) -> i32 {
     let extent = widget_extent(widget, vertical);
 
     if extent > 0 { extent } else { 24 }
+}
+
+/// The width a reading wants, measured even while it is folded into the
+/// popover.  The fold budget uses [`reading_extent`] because a hidden widget
+/// has no allocation; the content signature uses this so hiding a reading does
+/// not look like the reading itself became narrower.
+fn natural_extent(widget: &gtk::Widget, vertical: bool) -> i32 {
+    let axis = if vertical {
+        gtk::Orientation::Vertical
+    } else {
+        gtk::Orientation::Horizontal
+    };
+    let (_, natural, _, _) = widget.measure(axis, -1);
+
+    natural.max(0)
 }
 
 fn collapse_end(state: &FoldState) {
@@ -686,11 +731,36 @@ fn collapse_end(state: &FoldState) {
 
     if state.last_root.replace(root_extent) != root_extent {
         state.fold_slack.set(0);
+        state.slack_total.set(0);
     }
+
+    let readings: Vec<crate::bar::Reading> = state
+        .readings
+        .iter()
+        .map(|(widget, priority)| crate::bar::Reading {
+            width: reading_extent(widget, state.vertical),
+            priority: *priority,
+        })
+        .collect();
+    // Measure the content the row would have without folding, so a title or a
+    // custom label that grew and later shrank is visible as a content change,
+    // not as a side effect of moving a reading into the popover.
+    let total_width = state
+        .readings
+        .iter()
+        .map(|(widget, _)| natural_extent(widget, state.vertical).max(24))
+        .sum::<i32>()
+        + state.spacing * (readings.len() as i32 - 1).max(0);
 
     let excess = (measured - root_extent).max(0);
     if excess > state.fold_slack.get() {
         state.fold_slack.set(excess.min(96));
+        state.slack_total.set(total_width);
+    } else if state.fold_slack.get() > 0 && total_width + 24 < state.slack_total.get() {
+        // The wide label that needed the reserve is gone; let the row try its
+        // full content again on the next fit.
+        state.fold_slack.set(0);
+        state.slack_total.set(total_width);
     }
 
     let mut used_by_others = widget_extent(state.start.upcast_ref::<gtk::Widget>(), state.vertical)
@@ -703,19 +773,6 @@ fn collapse_end(state: &FoldState) {
     }
 
     let available = (root_extent - used_by_others - 16 - state.fold_slack.get()).max(0);
-    let readings: Vec<crate::bar::Reading> = state
-        .readings
-        .iter()
-        .map(|(widget, priority)| crate::bar::Reading {
-            width: reading_extent(widget, state.vertical),
-            priority: *priority,
-        })
-        .collect();
-    let total_width = readings
-        .iter()
-        .map(|reading| reading.width.max(0))
-        .sum::<i32>()
-        + state.spacing * (readings.len() as i32 - 1).max(0);
     let kept = crate::bar::fold_visible(&readings, available, state.spacing);
     let signature = FoldSignature {
         extent: root_extent,
@@ -1151,6 +1208,16 @@ mod tests {
             kind: kind.to_owned(),
             options: BTreeMap::new(),
         }
+    }
+
+    #[test]
+    fn dropping_a_timer_source_stops_its_callback() {
+        let timer = TimerSource::new();
+        let alive = Rc::clone(&timer.alive);
+
+        drop(timer);
+
+        assert!(!alive.get(), "a dropped source must stop its callback");
     }
 
     #[test]
