@@ -32,7 +32,7 @@ license="MIT"
 homepage="https://github.com/jjba23/balkr"
 changelog="https://raw.githubusercontent.com/jjba23/balkr/trunk/NEWS.org"
 distfiles="${homepage}/archive/refs/tags/v${version}.tar.gz"
-checksum=e935a38aa9c6cf7599b74a96f1ea05bf1bccc0c70ef171a4277e9ec92820c39f
+checksum=076e4d9ffc76d6d47bfed83ea0126a7770185e40dd9bcb0dd41b6e2cda5939bd
 
 do_install() {
 	# scripts/install.sh stages the binary, the (balkr config) settings
