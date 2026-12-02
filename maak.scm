@@ -404,6 +404,14 @@ and the release commit is still the record the tag points at, so it is allowed
 to be empty."
   (let ((message (~ "chore: Release v~a\n\nWrite ~a into the files that carry the version, and the notes\nthat say what the release is.\n\n~a"
                     version version notes)))
+    ;; `git commit --all' stages tracked changes only, so a version badge that
+    ;; the release renamed -- a new file where a tracked one was deleted --
+    ;; would be left out of the commit; the directories that hold them are
+    ;; named in version-paths, so they are staged on their own.
+    (for-each (lambda (place)
+                (when (file-exists? (car place))
+                  (release-git (list "add" "--all" (car place)) #:verbose? #t)))
+              version-paths)
     (release-git (list "commit" "--allow-empty" "--all" "-m" message) #:verbose? #t)
     message))
 
