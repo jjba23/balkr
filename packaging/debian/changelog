@@ -1,3 +1,9 @@
+balkr (0.12.2-1) unstable; urgency=medium
+
+  * *A bar on labwc no longer aborts when a window appears.*  The foreign-toplevel tracker never answered wayland-client's question about the object a `toplevel` event creates, so the dispatcher's default raised inside the poll source -- a GLib callback, which cannot unwind -- and the whole bar aborted the moment the first window appeared after it started.  On labwc, where that protocol is the window list, the first window of a session is enough, which is why it read as a crash at login and as one after a display change.  The event is answered now, and a test dispatches the compositor's own message so it stays answered.
+
+ -- Josep Bigorra <jjbigorra@gmail.com>  Fri, 04 Dec 2026 16:48:11 +0100
+
 balkr (0.12.1-1) unstable; urgency=medium
 
   * Builds against Guix master at ecbebf72; nothing else changed.

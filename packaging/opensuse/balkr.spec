@@ -16,7 +16,7 @@
 #
 
 Name:           balkr
-Version:        0.12.1
+Version:        0.12.2
 Release:        0
 Summary:        Status bar for Wayland, written in Rust, GTK4 and GNU Guile Scheme
 License:        MIT
@@ -94,6 +94,8 @@ scripts/install.sh --prefix /usr --destdir %{buildroot} --no-build
 %{_datadir}/guile/site/3.0/balkr
 
 %changelog
+* Fri Dec 04 2026 Josep Bigorra <jjbigorra@gmail.com> - 0.12.2
+- *A bar on labwc no longer aborts when a window appears.*  The foreign-toplevel tracker never answered wayland-client's question about the object a `toplevel` event creates, so the dispatcher's default raised inside the poll source -- a GLib callback, which cannot unwind -- and the whole bar aborted the moment the first window appeared after it started.  On labwc, where that protocol is the window list, the first window of a session is enough, which is why it read as a crash at login and as one after a display change.  The event is answered now, and a test dispatches the compositor's own message so it stays answered.
 * Wed Dec 02 2026 Josep Bigorra <jjbigorra@gmail.com> - 0.12.1
 - Builds against Guix master at ecbebf72; nothing else changed.
 * Tue Dec 01 2026 Josep Bigorra <jjbigorra@gmail.com> - 0.12.0
