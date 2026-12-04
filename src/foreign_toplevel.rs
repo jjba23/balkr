@@ -161,7 +161,7 @@ impl Dispatch<ZwlrForeignToplevelManagerV1, ()> for State {
         event: manager::Event,
         _data: &(),
         _conn: &Connection,
-        qh: &QueueHandle<Self>,
+        _qh: &QueueHandle<Self>,
     ) {
         match event {
             manager::Event::Toplevel { toplevel } => {
@@ -179,7 +179,6 @@ impl Dispatch<ZwlrForeignToplevelManagerV1, ()> for State {
                         fullscreen: false,
                     },
                 );
-                let _ = qh;
             }
             manager::Event::Finished => {
                 state.manager = None;
@@ -189,6 +188,18 @@ impl Dispatch<ZwlrForeignToplevelManagerV1, ()> for State {
             _ => {}
         }
     }
+
+    // `toplevel` is the one event of this interface that carries a new object,
+    // and wayland-client asks for that child's user data through this
+    // specialization.  Its default implementation panics, so a tracker without
+    // it does not miss a window: it aborts the whole bar the moment the first
+    // window appears after the tracker has started, which on labwc -- where
+    // this protocol is the window list -- is any window at all.  The panic
+    // happens inside a GLib source callback, which cannot unwind, so the
+    // program dies instead of reporting it.
+    wayland_client::event_created_child!(State, ZwlrForeignToplevelManagerV1, [
+        manager::EVT_TOPLEVEL_OPCODE => (ZwlrForeignToplevelHandleV1, ()),
+    ]);
 }
 
 impl Dispatch<ZwlrForeignToplevelHandleV1, ()> for State {
@@ -349,3 +360,87 @@ impl Drop for Tracker {
 // Keep the documentation link between the tracker and the protocol's naming.
 #[allow(dead_code)]
 fn _protocol_types(_: ZwlrForeignToplevelHandleV1) {}
+
+#[cfg(test)]
+mod tests {
+    use std::io::Write;
+    use std::os::unix::net::UnixStream;
+
+    use super::*;
+
+    /// A tracker that meets a window must record it.
+    ///
+    /// The manager's `toplevel` event carries a new object, and wayland-client
+    /// asks the `Dispatch` implementation for that child's user data through
+    /// `event_created_child`.  Its default implementation panics, and the
+    /// tracker dispatches from a GLib source callback, which cannot unwind: a
+    /// bar without the specialization does not lose a window, it aborts the
+    /// moment the first window appears.  The event is written on the wire here,
+    /// so what is tested is the dispatch the compositor drives, not a helper.
+    ///
+    /// No compositor is involved: the client connection is one end of a socket
+    /// pair and this test plays the server's half of the protocol.
+    #[test]
+    fn a_toplevel_event_the_compositor_sends_is_recorded() {
+        let (client, mut server) = UnixStream::pair().expect("socket pair");
+        let connection = Connection::from_socket(client).expect("wayland connection");
+        let mut queue: EventQueue<State> = connection.new_event_queue();
+        let qh = queue.handle();
+        let registry: wl_registry::WlRegistry = connection.display().get_registry(&qh, ());
+        let manager: ZwlrForeignToplevelManagerV1 = registry.bind(1, 3, &qh, ());
+
+        // The ids wayland-client allocates: the display is 1, so the registry
+        // is 2 and the manager bound from it is 3.
+        assert_eq!(manager.id().protocol_id(), 3);
+
+        let toplevel_id = 4;
+        let mut state = State {
+            _registry: registry,
+            manager: Some(manager),
+            manager_name: 1,
+            seat: None,
+            toplevels: BTreeMap::new(),
+            callback: Box::new(|_| {}),
+        };
+
+        server
+            .write_all(&event(3, manager::EVT_TOPLEVEL_OPCODE, &[toplevel_id]))
+            .expect("write the toplevel event");
+        read(&connection, &mut queue, &mut state);
+
+        let recorded = state.toplevels.get(&toplevel_id);
+
+        assert!(
+            recorded.is_some(),
+            "the compositor's toplevel was not recorded"
+        );
+        assert_eq!(
+            recorded.map(|toplevel| toplevel.handle.id().protocol_id()),
+            Some(toplevel_id)
+        );
+    }
+
+    /// One Wayland event: the object it is sent to, its opcode, and its
+    /// arguments, in the protocol's 32-bit little-endian words.
+    fn event(object: u32, opcode: u16, arguments: &[u32]) -> Vec<u8> {
+        let size = 8 + 4 * arguments.len() as u32;
+        let mut message = Vec::with_capacity(size as usize);
+
+        message.extend_from_slice(&object.to_le_bytes());
+        message.extend_from_slice(&((size << 16) | u32::from(opcode)).to_le_bytes());
+
+        for argument in arguments {
+            message.extend_from_slice(&argument.to_le_bytes());
+        }
+
+        message
+    }
+
+    /// Let the client read what the server wrote and dispatch it.
+    fn read(connection: &Connection, queue: &mut EventQueue<State>, state: &mut State) {
+        let guard = connection.prepare_read().expect("a read guard");
+
+        guard.read().expect("read the event");
+        queue.dispatch_pending(state).expect("dispatch the event");
+    }
+}
