@@ -1,3 +1,19 @@
+balkr (0.14.0-1) unstable; urgency=medium
+
+  * New upstream release: the 69 marks are redrawn after known glyphs -- the
+    Bluetooth rune is a rune again, Wi-Fi off and Bluetooth off leave their
+    crossings out and lay a slash across them instead of erasing a band that
+    painted outside the mark, system-settings is a gear that cannot be mistaken
+    for the brightness sun, memory is a module with its key notch, JACK is a
+    quarter-inch plug, night-light a sun on the horizon, and the battery the
+    shell a menu bar draws.  Every ink box was measured through GTK and moved
+    onto the grid, the geometry that draws the set ships beside it as
+    resources/icons/marks.py, and a level family still shares one centre, so a
+    reading does not shift when its number changes.  The README's screenshots
+    and the contact sheet are new renders of this build.
+
+ -- Josep Bigorra <jjbigorra@gmail.com>  Sat, 05 Dec 2026 20:12:00 +0100
+
 balkr (0.13.0-1) unstable; urgency=medium
 
   * New upstream release: the 69 marks are redrawn on one 16x16 grid with one

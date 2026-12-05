@@ -6,6 +6,56 @@ release under what was added, changed or verified.
 
 * Releases
 
+** v0.14.0 (2026-12-05)
+
+*** Changed
+
+- *The 69 marks are the glyphs a reader knows.*  Bluetooth is the rune — what
+  shipped was a twist nobody could name — Wi-Fi off and Bluetooth off leave
+  their crossings out and lay a slash across them, =system-settings= is a gear
+  with wide teeth and a big hole instead of a second brightness sun, =memory=
+  is a module with its key notch, =disk= is a drive, =jack= a quarter-inch plug
+  seen from the side, =night-light= a sun setting behind a horizon,
+  =temperature= a tube over a bulb, and the battery the shell a menu bar draws:
+  a body, a cap, and a fill that stops short of the rim.  The marks are drawn
+  at one weight, about 1.6 units, so a mark carries the same ink as the number
+  beside it at 1× and at 2×.
+
+- *A disarmed mark is a gap, not an erasure.*  The old scheme erased a band
+  through the mark and painted the slash on top.  An erasure is a hole only
+  where the mark is filled, so the band painted the rest of the box, and the
+  two disabled marks read as blobs.  They now drop the strokes a slash crosses
+  and draw the slash over the gap, which is what keeps the fan and the rune
+  whole at 16 px.
+
+- *The geometry ships beside the artwork.*  =resources/icons/marks.py= draws
+  all 69 marks from one vocabulary — discs, rings, annular arcs, round-capped
+  capsules, rounded rectangles, polygon rims — and =--check= keeps every
+  painted point on the grid.  A build never runs it: the SVGs are still
+  compiled into the binary, and an installed copy still carries nothing beside
+  it.  A mark whose ink leans away from the box on its own — a bell's clapper,
+  a cup's handle, a leaf's stem — is nudged onto the grid as a finished shape
+  instead of a correction baked into every coordinate.
+
+- *Every ink box was measured, not eyeballed.*  Each mark is rendered at 256 px
+  through =GtkIconPaintable= and its ink box read back in grid units; a bell, a
+  cup, a leaf, a display, a memory module, a clipboard and a pin moved onto the
+  grid, the battery's body and cap were centred as one mark, and the globe's
+  meridian lost weight so a sphere no longer reads as a ball.
+
+*** Verified
+
+- =cargo fmt --all --check=, =cargo clippy --all-targets --locked -- -D warnings=
+  and the full =cargo test --locked= suite pass.
+- =a_level_family_keeps_its_shell_and_its_fan_still= pins the battery's shell
+  and the Wi-Fi fan the way =a_level_family_keeps_its_speaker_still= pins the
+  speaker: a level is added to the mark, never drawn somewhere else.
+- =the_artwork_is_a_filled_silhouette= and =every_mark_is_drawn_inside_the_grid=
+  read all 69 files and keep a stroke, a =fill="none"= and an off-grid point
+  out of the set; =every_mark_is_drawn_once= keeps two names off one drawing.
+- The bar, the start menu and the contact sheet in the README are renders of
+  this build on a headless X display at 2×, not drawings.
+
 ** v0.13.0 (2026-12-05)
 
 *** Changed
