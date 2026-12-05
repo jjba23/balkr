@@ -11,10 +11,11 @@ release under what was added, changed or verified.
 *** Changed
 
 - *The 69 marks are redrawn on one set of rules.*  Every mark is now drawn from
-  the same small vocabulary — round-capped strokes 1.2–1.8 units wide, rings,
-  annular arcs and rounded rectangles, holes cut by winding — and each one is
-  centred on its own ink inside the 16×16 grid, so a reading's mark sits on the
-  bar's optical line instead of wherever its silhouette happened to end.  The
+  the same small vocabulary — round-capped strokes about one and a half units
+  wide, rings, annular arcs and rounded rectangles, holes cut by winding — and
+  each one is centred on its own ink inside the 16×16 grid, so a reading's mark
+  sits on the bar's optical line instead of wherever its silhouette happened to
+  end.  The
   marks that read as a blot at 16 px were redrawn after known ones: the
   speaker's waves now open to the right of the cone (they were sweeping upward,
   which made them read as leaves), a muted speaker wears the cross the desktop's

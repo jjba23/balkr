@@ -15,10 +15,10 @@
 //!
 //! The artwork is a set of *filled silhouettes*, not hairlines.  GTK's symbolic
 //! path paints fills, so a one-pixel stroke is flattened or dropped; every mark
-//! is therefore drawn as a filled outline 1.2–1.8 units wide, with round caps
-//! and joins, and holes cut by winding (the inner subpath runs the other way).
-//! Shapes of 1.5 units and up stay sharp at 16 px and at any scale a HiDPI
-//! output asks for.
+//! is therefore drawn as a filled outline about one and a half units wide, with
+//! round caps and joins, and holes cut by winding (the inner subpath runs the
+//! other way).  Shapes of 1.5 units and up stay sharp at 16 px and at any scale
+//! a HiDPI output asks for.
 //!
 //! The marks share one grid: a 16×16 box, ink kept inside a half-unit margin,
 //! and every mark placed on its own optical centre -- with a level family (the

@@ -793,16 +793,16 @@ draws the same bar as a workstation with both, at 16 px and at 2×.
 
 The artwork is a set of *filled silhouettes*, not hairlines.  GTK's symbolic
 path paints fills — a stroke is dropped or flattened, and a =fill="none"= shape
-paints solid — so every mark is drawn as a filled outline 1.2–1.8 units wide,
-with round caps and joins, and holes cut by winding: the inner subpath runs the
-other way.  All of them share one grid — a 16×16 box with the ink inside a
-half-unit margin — and each mark is centred on its own ink, with a level family
-(the speaker's waves, the battery's four fills) centred on its widest member, so
-a reading does not move when the number beside it does.  A disabled mark cuts a
-gap around its slash, which is two paths: a hole in the first, the slash in the
-second.  Unit tests keep a stroke and a =fill="none"= out of the artwork, keep
-every painted point inside the grid, and keep the speaker still across the
-volume levels.
+paints solid — so every mark is drawn as a filled outline about one and a half
+units wide, with round caps and joins, and holes cut by winding: the inner
+subpath runs the other way.  All of them share one grid — a 16×16 box with the
+ink inside a half-unit margin — and each mark is centred on its own ink, with a
+level family (the speaker's waves, the battery's four fills) centred on its
+widest member, so a reading does not move when the number beside it does.  A
+disabled mark cuts a gap around its slash, which is two paths: a hole in the
+first, the slash in the second.  Unit tests keep a stroke and a =fill="none"=
+out of the artwork, keep every painted point inside the grid, and keep the
+speaker still across the volume levels.
 
 #+caption: The bundled set at four times its drawn size: 69 marks on one grid, drawn by the bar itself.
 #+attr_html: :width 100%
