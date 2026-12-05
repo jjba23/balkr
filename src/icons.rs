@@ -14,9 +14,16 @@
 //! and no Adwaita installed at all.
 //!
 //! The artwork is a set of *filled silhouettes*, not hairlines.  GTK's symbolic
-//! path paints fills, so a one-pixel stroke is flattened or dropped; shapes of
-//! 1.5 pixels and up, with holes drawn through `fill-rule="evenodd"`, stay
-//! sharp at 16 px and at any scale a HiDPI output asks for.
+//! path paints fills, so a one-pixel stroke is flattened or dropped; every mark
+//! is therefore drawn as a filled outline 1.2–1.8 units wide, with round caps
+//! and joins, and holes cut by winding (the inner subpath runs the other way).
+//! Shapes of 1.5 units and up stay sharp at 16 px and at any scale a HiDPI
+//! output asks for.
+//!
+//! The marks share one grid: a 16×16 box, ink kept inside a half-unit margin,
+//! and every mark placed on its own optical centre -- with a level family (the
+//! speaker's waves, the battery's fill) on the centre of its widest member, so
+//! a reading does not shift when the number beside it changes.
 //!
 //! The icons are extracted once per build into a private icon theme under
 //! `$XDG_RUNTIME_DIR/balkr/icons/<hash>/hicolor/scalable/apps/`, and that
@@ -875,8 +882,8 @@ mod tests {
 
     #[test]
     fn a_charging_battery_and_a_performance_profile_do_not_wear_one_mark() {
-        let charging = power_profile_name(BATTERY_CHARGING);
-        let performance = power_profile_name(power_profile("performance"));
+        let charging = artwork(BATTERY_CHARGING);
+        let performance = artwork(power_profile("performance"));
 
         assert_ne!(charging, performance, "the two readings share a mark");
         assert!(
@@ -888,15 +895,6 @@ mod tests {
             "the performance mark is still the old lightning bolt"
         );
         assert_eq!(battery(3, true), BATTERY_CHARGING);
-    }
-
-    fn power_profile_name(name: &str) -> String {
-        let (_, bytes) = BUNDLED
-            .iter()
-            .find(|(candidate, _)| *candidate == name)
-            .expect("bundled mark");
-
-        String::from_utf8(bytes.to_vec()).expect("utf-8")
     }
 
     #[test]
@@ -911,6 +909,131 @@ mod tests {
                 "{name} draws the retired lightning bolt"
             );
         }
+    }
+
+    #[test]
+    fn every_mark_is_drawn_inside_the_grid() {
+        // Each mark is centred on its own ink inside a 16-unit box.  A mark
+        // that reaches the edge has its cap clipped once GTK paints it at
+        // 16 px, so no painted point may sit within half a unit of the edge.
+        for (name, bytes) in BUNDLED {
+            let svg = std::str::from_utf8(bytes).expect("utf-8");
+            let points = coordinates(svg);
+
+            assert!(!points.is_empty(), "{name} paints nothing");
+
+            for (x, y) in points {
+                assert!(
+                    (0.5..=15.5).contains(&x) && (0.5..=15.5).contains(&y),
+                    "{name} paints ({x}, {y}) outside its margin"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn a_level_family_keeps_its_speaker_still() {
+        // The speaker is the first subpath of every audio mark and the waves
+        // are added after it.  A level that moved the speaker would make the
+        // bar jump every time the volume changed.
+        let quiet = artwork(audio(0, false));
+
+        for name in [
+            audio(20, false),
+            audio(50, false),
+            audio(100, false),
+            AUDIO_MUTED,
+        ] {
+            assert!(
+                artwork(name).starts_with(&quiet),
+                "{name} does not draw the speaker where silence draws it"
+            );
+        }
+    }
+
+    /// The path data of a bundled mark, subpath by subpath in draw order.
+    fn artwork(name: &str) -> String {
+        let (_, bytes) = BUNDLED
+            .iter()
+            .find(|(candidate, _)| *candidate == name)
+            .expect("bundled mark");
+        let svg = std::str::from_utf8(bytes).expect("utf-8");
+
+        paths(svg).join("")
+    }
+
+    /// Every `d` attribute in an SVG, in document order.
+    fn paths(svg: &str) -> Vec<&str> {
+        let mut found = Vec::new();
+        let mut rest = svg;
+
+        while let Some(start) = rest.find("d=\"") {
+            let after = &rest[start + 3..];
+            let Some(end) = after.find('"') else {
+                break;
+            };
+
+            found.push(&after[..end]);
+            rest = &after[end..];
+        }
+
+        found
+    }
+
+    /// Every point a mark paints.  The artwork is written with absolute `M`,
+    /// `L` and `A` commands only, so a small reader is enough: an `A` carries
+    /// two radii, a rotation, two flags and then its end point.
+    fn coordinates(svg: &str) -> Vec<(f64, f64)> {
+        let mut points = Vec::new();
+
+        for path in paths(svg) {
+            let mut commands: Vec<(char, Vec<f64>)> = Vec::new();
+            let mut number = String::new();
+
+            for character in path.chars() {
+                if character.is_ascii_alphabetic() {
+                    flush(&mut number, &mut commands);
+                    commands.push((character, Vec::new()));
+                } else if character.is_ascii_digit() || character == '.' || character == '-' {
+                    number.push(character);
+                } else {
+                    flush(&mut number, &mut commands);
+                }
+            }
+
+            flush(&mut number, &mut commands);
+
+            for (command, values) in commands {
+                let ends = match command {
+                    'M' | 'L' => values.chunks(2).map(|pair| (pair[0], pair[1])).collect(),
+                    'A' => values
+                        .chunks(7)
+                        .filter(|arc| arc.len() == 7)
+                        .map(|arc| (arc[5], arc[6]))
+                        .collect(),
+                    _ => Vec::new(),
+                };
+
+                points.extend(ends);
+            }
+        }
+
+        points
+    }
+
+    /// Hand the number being read to the command before it.
+    fn flush(number: &mut String, commands: &mut [(char, Vec<f64>)]) {
+        if number.is_empty() {
+            return;
+        }
+
+        if let Some((_, values)) = commands.last_mut()
+            && let Ok(value) = number.parse::<f64>()
+        {
+            values.push(value);
+        }
+
+        number.clear();
     }
 
     #[test]

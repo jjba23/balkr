@@ -259,6 +259,9 @@ impl ModuleHost {
 
         root.add_css_class("whelk-module");
         root.add_css_class(&format!("whelk-{}", module.kind));
+        // The reading's pill is a fixed height, centred in the bar, so a row of
+        // readings shares one optical line whatever its label and icon measure.
+        root.set_valign(gtk::Align::Center);
 
         if let Some(css_class) = settings.css_class.as_deref() {
             root.add_css_class(css_class);

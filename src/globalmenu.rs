@@ -2019,7 +2019,7 @@ pub fn menu_css(bar: &BarSettings, widget_id: &str) -> String {
          }}\n\
          .{scope} button.whelk-menu-item,\n\
          .{scope} menubutton.whelk-menu-item > button {{\n\
-           padding: 4px 10px;\n\
+           padding: 5px 10px;\n\
            min-height: 22px;\n\
            border: none;\n\
            background: none;\n\
@@ -2040,7 +2040,7 @@ pub fn menu_css(bar: &BarSettings, widget_id: &str) -> String {
          {bar_scope}menubutton.whelk-menu-app-button > button,\n\
          {bar_scope}menubutton.whelk-menu-more > button {{\n\
            padding: 0 7px;\n\
-           min-height: 0;\n\
+           min-height: 22px;\n\
            border: none;\n\
            background: none;\n\
            box-shadow: none;\n\

@@ -230,14 +230,26 @@ pub fn build(
     if use_layer_shell {
         configure_layer_shell(&window, bar_settings, &bar, monitor);
     } else {
+        // Without layer shell the bar is an ordinary toplevel: it takes the
+        // output's length for itself, so a host that cannot place a layer
+        // surface still gets a bar across the screen instead of a 720 px one.
+        let (output_width, output_height) = monitor
+            .map(|monitor| {
+                let geometry = monitor.geometry();
+
+                (geometry.width(), geometry.height())
+            })
+            .filter(|(width, height)| *width > 0 && *height > 0)
+            .unwrap_or((720, 720));
+
         window.set_default_size(
             if vertical {
                 bar_settings.height.max(32)
             } else {
-                720
+                output_width
             },
             if vertical {
-                720
+                output_height
             } else {
                 bar_settings.height.max(32)
             },
@@ -994,12 +1006,13 @@ fn install_css(bar: &BarSettings, widget_id: &str, host: &dyn BarHost) -> Option
             background-color: transparent;
         }
         .whelk-clock {
-            font-weight: 700;
+            font-weight: 600;
+            font-feature-settings: \"tnum\";
         }
         .whelk-menu-row {
-            padding: 5px 8px;
-            min-height: 0;
-            border-radius: 7px;
+            padding: 6px 10px;
+            min-height: 22px;
+            border-radius: 6px;
         }
         .whelk-menu-row:hover {
             background-color: alpha(currentColor, 0.10);
@@ -1013,11 +1026,19 @@ fn install_css(bar: &BarSettings, widget_id: &str, host: &dyn BarHost) -> Option
             padding: 6px;
         }
         .whelk-module {
+            min-height: 22px;
             border-radius: 6px;
             transition: background-color 120ms ease-in-out;
         }
         .whelk-module:hover {
             background-color: alpha(currentColor, 0.10);
+        }
+        /* A key that paints its own hover, or a group of keys that each do,
+           must not also light up the pill around them: two nested highlights
+           read as a smudge rather than a button. */
+        .whelk-module.whelk-start:hover,
+        .whelk-module.whelk-media-controls:hover {
+            background-color: transparent;
         }
         .whelk-label {
             font-feature-settings: \"tnum\";
@@ -1043,10 +1064,13 @@ fn install_css(bar: &BarSettings, widget_id: &str, host: &dyn BarHost) -> Option
         }
         .whelk-media-controls button {
             color: inherit;
-            padding: 0 3px;
-            min-width: 20px;
-            min-height: 20px;
-            font-size: 14px;
+            padding: 0 2px;
+            min-width: 18px;
+            min-height: 18px;
+            border-radius: 4px;
+        }
+        .whelk-media-controls button:hover {
+            background-color: alpha(currentColor, 0.12);
         }
         ";
     let generated = host.css(bar, widget_id);
@@ -1152,7 +1176,7 @@ fn install_css(bar: &BarSettings, widget_id: &str, host: &dyn BarHost) -> Option
             box-shadow: none;
             padding: 0 4px;
             min-width: 0;
-            min-height: 0;
+            min-height: 22px;
         }}
         {bar_scope}button.whelk-overflow-toggle:hover {{
             background-color: alpha({foreground}, 0.12);
@@ -1171,7 +1195,7 @@ fn install_css(bar: &BarSettings, widget_id: &str, host: &dyn BarHost) -> Option
             border-radius: {module_radius}px;
             box-shadow: none;
             padding: 0 5px;
-            min-height: 0;
+            min-height: 22px;
         }}
         {bar_scope}menubutton.whelk-overflow-more > button:hover {{
             background-color: alpha({foreground}, 0.16);

@@ -22,6 +22,20 @@ pub const SURFACE_ALPHA: f32 = 0.94;
 /// configuration is not silently given a different colour.
 pub const DEFAULT_PAPER: &str = "rgba(28, 28, 30, 0.96)";
 
+/// The type a bar without `#:font` draws its readings in.
+///
+/// A bar is a HUD, not a window: it should read the same on a machine whose
+/// GTK theme picked a serif as on one whose theme picked SF's cousin.  The
+/// stack starts at the two faces the bar is drawn for and falls through the
+/// desktop's own, so a session with none of them still gets a sans-serif at
+/// the same size.  `#:font` replaces it whole.
+pub const DEFAULT_FONT: &str =
+    "Inter, \"SF Pro Text\", \"SF Pro\", Cantarell, \"Noto Sans\", \"DejaVu Sans\", sans-serif";
+
+/// The size that stack is drawn at: the menu bar's own, so a reading and a
+/// glyph at 16 px sit on one line instead of the text towering over the mark.
+pub const DEFAULT_FONT_SIZE: &str = "13px";
+
 /// A colour normalised through GTK's parser, or `None` when there is no
 /// colour.  A transparent colour stays transparent, and a value GTK cannot
 /// parse is passed through untouched.
@@ -148,13 +162,17 @@ pub fn unique_widget_ids(bars: &[BarSettings]) -> Vec<String> {
 }
 
 /// The horizontal padding inside one bar module, from the bar's `spacing`.
+/// Four pixels is the floor: below it a hover pill crowds its own content and
+/// the readings read as one long word.
 pub fn module_padding(spacing: i32) -> i32 {
-    (spacing / 2).clamp(2, 12)
+    (spacing * 2 / 3).clamp(4, 12)
 }
 
-/// The gap between an icon and its label inside one module.
+/// The gap between an icon and its label inside one module.  It stays smaller
+/// than [`module_padding`]'s outside gap, so a mark belongs to its own reading
+/// rather than to the one beside it.
 pub fn module_inner_spacing(spacing: i32) -> i32 {
-    (spacing * 2 / 3).max(2)
+    (spacing * 2 / 3).clamp(3, 8)
 }
 
 /// A complete, restrained skin for a host that has no stylesheet of its own.
@@ -189,13 +207,23 @@ pub fn base_css(widget_id: &str, bar: &BarSettings) -> String {
         let _ = writeln!(output, "  color: {foreground};");
     }
 
-    if let Some(font) = bar.font.as_deref().filter(|value| !value.is_empty()) {
-        let _ = writeln!(output, "  font-family: \"{font}\";");
+    match bar.font.as_deref().filter(|value| !value.is_empty()) {
+        Some(font) => {
+            let _ = writeln!(output, "  font-family: \"{font}\";");
+        }
+        None => {
+            let _ = writeln!(output, "  font-family: {DEFAULT_FONT};");
+        }
     }
 
-    if let Some(size) = bar.font_size.as_deref().filter(|value| !value.is_empty()) {
-        let _ = writeln!(output, "  font-size: {size};");
-    }
+    let _ = writeln!(
+        output,
+        "  font-size: {};",
+        bar.font_size
+            .as_deref()
+            .filter(|value| !value.is_empty())
+            .unwrap_or(DEFAULT_FONT_SIZE)
+    );
 
     if bar.border_width > 0
         && let Some(border) = bar
@@ -207,11 +235,21 @@ pub fn base_css(widget_id: &str, bar: &BarSettings) -> String {
     }
 
     let _ = writeln!(output, "  border-radius: {}px;", bar.radius);
-    let _ = writeln!(output, "  padding: 0 {}px;", bar.padding.max(0));
+    // The bar's padding is the inset along its short edge: a horizontal bar
+    // breathes left and right, a bar down a side breathes top and bottom.
+    let _ = writeln!(
+        output,
+        "  padding: {};",
+        if bar.is_vertical() {
+            format!("{}px 0", bar.padding.max(0))
+        } else {
+            format!("0 {}px", bar.padding.max(0))
+        }
+    );
     let _ = writeln!(output, "}}");
     let _ = writeln!(
         output,
-        "window#{widget_id} .whelk-module {{\n  padding: 0 {pad}px;\n  border-radius: {}px;\n}}",
+        "window#{widget_id} .whelk-module {{\n  min-height: 22px;\n  padding: 0 {pad}px;\n  border-radius: {}px;\n}}",
         bar.module_radius
     );
     let _ = writeln!(
@@ -280,6 +318,47 @@ mod tests {
         assert!(css.contains("background-color: rgba(20, 22, 28, 0.400);"));
         assert!(css.contains("border-radius: 0px;"));
         assert!(css.contains("border-radius: 6px;"));
+    }
+
+    #[test]
+    fn a_bar_without_a_font_gets_the_menu_bar_stack() {
+        let css = base_css("balkr-main", &BarSettings::default());
+
+        assert!(css.contains(DEFAULT_FONT), "the default stack is missing");
+        assert!(css.contains("font-size: 13px;"));
+    }
+
+    #[test]
+    fn a_configured_font_wins_over_the_stack() {
+        let bar = BarSettings {
+            font: Some("Iosevka".to_owned()),
+            font_size: Some("11px".to_owned()),
+            ..BarSettings::default()
+        };
+        let css = base_css("balkr-main", &bar);
+
+        assert!(css.contains("font-family: \"Iosevka\";"));
+        assert!(css.contains("font-size: 11px;"));
+        assert!(!css.contains(DEFAULT_FONT));
+    }
+
+    #[test]
+    fn a_mark_stays_closer_to_its_own_label_than_to_the_next_reading() {
+        for spacing in 0..=16 {
+            let outside = 2 * module_padding(spacing) + spacing;
+
+            assert!(
+                module_padding(spacing) >= 4,
+                "a pill has no room at {spacing}"
+            );
+            assert!(
+                outside > module_inner_spacing(spacing),
+                "a reading crowds its neighbour at {spacing}"
+            );
+        }
+
+        assert_eq!(module_padding(6), 4);
+        assert_eq!(module_inner_spacing(6), 4);
     }
 
     #[test]

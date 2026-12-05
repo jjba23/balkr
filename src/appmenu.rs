@@ -945,14 +945,14 @@ fn install_css(bar: &BarSettings, widget_id: &str) -> Option<gtk::CssProvider> {
     // the bar's own choice too.
     let start_style = if bar.foreground.is_some() || bar.background.is_some() {
         format!(
-            "{bar_scope}menubutton.whelk-start-button > button {{\n  color: {foreground};\n  background: none;\n  box-shadow: none;\n  padding: 0 6px;\n  min-height: 0;\n}}\n\
+            "{bar_scope}menubutton.whelk-start-button > button {{\n  color: {foreground};\n  background: none;\n  box-shadow: none;\n  padding: 0 6px;\n  min-height: 22px;\n}}\n\
              {bar_scope}menubutton.whelk-start-button > button:hover {{ background-color: alpha({foreground}, 0.12); }}\n\
              {bar_scope}menubutton.whelk-start-button > button:active,\n\
              {bar_scope}menubutton.whelk-start-button > button:checked {{ background-color: alpha({foreground}, 0.20); }}\n"
         )
     } else {
         format!(
-            "{bar_scope}menubutton.whelk-start-button > button {{\n  padding: 0 6px;\n  min-height: 0;\n}}\n"
+            "{bar_scope}menubutton.whelk-start-button > button {{\n  padding: 0 6px;\n  min-height: 22px;\n}}\n"
         )
     };
 
@@ -978,8 +978,8 @@ fn install_css(bar: &BarSettings, widget_id: &str) -> Option<gtk::CssProvider> {
          .{scope} .whelk-start-search:focus {{ border-color: {accent}; }}\n\
          .{scope} .whelk-start-search > text > placeholder {{ color: alpha({foreground}, 0.55); }}\n\
          .{scope} .whelk-menu-row {{\n\
-           padding: 5px 8px;\n\
-           min-height: 0;\n\
+           padding: 6px 10px;\n\
+           min-height: 22px;\n\
            border-radius: {module_radius}px;\n\
            color: {foreground};\n\
          }}\n\
