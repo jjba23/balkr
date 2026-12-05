@@ -792,17 +792,35 @@ That is the portability: a machine with no Nerd Font and no Adwaita installed
 draws the same bar as a workstation with both, at 16 px and at 2×.
 
 The artwork is a set of *filled silhouettes*, not hairlines.  GTK's symbolic
-path paints fills — a stroke is dropped or flattened, and a =fill="none"= shape
-paints solid — so every mark is drawn as a filled outline about one and a half
-units wide, with round caps and joins, and holes cut by winding: the inner
-subpath runs the other way.  All of them share one grid — a 16×16 box with the
-ink inside a half-unit margin — and each mark is centred on its own ink, with a
-level family (the speaker's waves, the battery's four fills) centred on its
-widest member, so a reading does not move when the number beside it does.  A
-disabled mark cuts a gap around its slash, which is two paths: a hole in the
-first, the slash in the second.  Unit tests keep a stroke and a =fill="none"=
-out of the artwork, keep every painted point inside the grid, and keep the
-speaker still across the volume levels.
+path paints fills — a stroke is dropped, and a =fill="none"= shape paints solid
+— so every mark is drawn as a filled outline, with round caps and joins and
+holes cut by winding: the inner subpath runs the other way.  The set was drawn
+the way a menu bar's own marks are: one ink weight for the whole family (about
+1.6 units, so a stroke reads at 16 px and at 2×), one vocabulary of discs,
+rings, annular arcs, capsules and rounded rectangles, and a mark per familiar
+idea — a speaker and its waves, a battery and its cap, the Bluetooth rune, a
+magnifier, a gear, a thermometer.  All of them share one grid — a 16×16 box with
+the ink inside a half-unit margin — and each mark is centred on its own ink,
+with a level family (the speaker's waves, the battery's fills, the Wi-Fi fan)
+centred on its widest member, so a reading does not move when the number beside
+it does.  A disarmed mark leaves its crossings out and lays a slash across them
+rather than erasing a band through itself, which is what keeps =wifi-off= and
+=bluetooth-off= strokes whole: an erasure is only a hole where the mark is
+filled, and a band that reaches outside it would paint the outside.
+
+=resources/icons/marks.py= is the file that drew them, kept beside the artwork:
+one geometry vocabulary, one weight, and a check that every painted point stays
+on the grid.  The SVGs are committed, so nothing runs it at build time; to
+change a mark, edit the function that draws it and write the set again:
+
+#+begin_src sh
+  python3 resources/icons/marks.py resources/icons
+  cargo build --locked
+#+end_src
+
+Unit tests keep a stroke and a =fill="none"= out of the artwork, keep every
+painted point inside the grid, keep two marks from sharing one drawing, and keep
+the speaker still across the volume levels.
 
 #+caption: The bundled set at four times its drawn size: 69 marks on one grid, drawn by the bar itself.
 #+attr_html: :width 100%
@@ -812,14 +830,14 @@ speaker still across the volume levels.
 |---------------+----------------------------------------------------------------------------|
 | audio         | =balkr-audio-0= … =-3=, =balkr-audio-muted=, =balkr-cava=                  |
 | battery       | =balkr-battery-0=, =-25=, =-50=, =-75=, =-100=, =balkr-battery-charging= (a plug) |
-| Wi-Fi         | =balkr-wifi-1= … =-3=, =balkr-wifi-off=                                    |
-| power profile | =balkr-power-profile-performance= (a rocket), =-balanced= (a volume at half), =-saver= (a leaf) |
+| Wi-Fi         | =balkr-wifi-1= … =-3=, =balkr-wifi-off= (a fan with a slash)               |
+| power profile | =balkr-power-profile-performance= (a rocket), =-balanced= (a disc at half), =-saver= (a leaf) |
 | readings      | =balkr-cpu=, =-memory=, =-disk=, =-temperature=, =-backlight=, =-clock=    |
-| sensors       | =balkr-gps= (a pin), =-wwan= (signal bars), =-jack= (a plug)               |
+| sensors       | =balkr-gps= (a pin), =-wwan= (signal bars), =-jack= (a quarter-inch plug)  |
 | privacy       | =balkr-camera=, =-microphone=, =-screen-share= (a display, casting)        |
 | state         | =balkr-gamemode= (a gamepad), =-warning= (a triangle)                       |
 | keyboard      | =balkr-caps-lock=, =balkr-language=                                        |
-| the desktop   | =balkr-palette=, =-wallpaper=, =-night-light=                              |
+| the desktop   | =balkr-palette=, =-wallpaper=, =-night-light= (a sun on the horizon)       |
 | session       | =balkr-about=, =-settings=, =-system-settings=, =-lock=, =-sleep=, =-restart=, =-shut-down=, =-log-out= |
 | utilities     | =balkr-home=, =-terminal=, =-monitor=, =-software=, =-clipboard=, =-capture= |
 | player        | =balkr-mpris-previous=, =-play=, =-pause=, =-stop=, =-next=, =balkr-mpd=   |

@@ -14,16 +14,27 @@
 //! and no Adwaita installed at all.
 //!
 //! The artwork is a set of *filled silhouettes*, not hairlines.  GTK's symbolic
-//! path paints fills, so a one-pixel stroke is flattened or dropped; every mark
-//! is therefore drawn as a filled outline about one and a half units wide, with
-//! round caps and joins, and holes cut by winding (the inner subpath runs the
-//! other way).  Shapes of 1.5 units and up stay sharp at 16 px and at any scale
-//! a HiDPI output asks for.
+//! path paints fills and drops strokes -- a stroked path and the same path
+//! filled do not both survive `GtkIconPaintable.snapshot_symbolic` -- so every
+//! mark is drawn as a filled outline, with round caps and joins, and holes cut
+//! by winding (the inner subpath runs the other way).
+//!
+//! The set was drawn the way a menu bar's own marks are: one ink weight for the
+//! whole family (about 1.6 units at 16 px, so a stroke reads at 1× and at 2×),
+//! one vocabulary of discs, rings, annular arcs, capsules and rounded
+//! rectangles, and a mark for each familiar idea -- a speaker with its waves, a
+//! battery with its cap, the Bluetooth rune, a magnifier, a gear.
+//! `resources/icons/marks.py` holds the geometry that drew them; the SVGs are
+//! committed, so a build never runs it.
 //!
 //! The marks share one grid: a 16×16 box, ink kept inside a half-unit margin,
 //! and every mark placed on its own optical centre -- with a level family (the
-//! speaker's waves, the battery's fill) on the centre of its widest member, so
-//! a reading does not shift when the number beside it changes.
+//! speaker's waves, the battery's fill, the Wi-Fi fan) on the centre of its
+//! widest member, so a reading does not shift when the number beside it
+//! changes.  A disarmed mark (Wi-Fi off, Bluetooth off) leaves its crossings
+//! out and lays a slash across them, instead of erasing a band: an erasure is
+//! only a hole where the mark is filled, and a band that reaches outside it
+//! would paint the outside.
 //!
 //! The icons are extracted once per build into a private icon theme under
 //! `$XDG_RUNTIME_DIR/balkr/icons/<hash>/hicolor/scalable/apps/`, and that
@@ -471,7 +482,7 @@ pub fn wifi(signal: i32) -> &'static str {
 }
 
 /// The power profile's own reading: a rocket for performance, a leaf for the
-/// power saver, and the half-lit circle the daemon calls balanced.
+/// power saver, and the disc at half the daemon calls balanced.
 ///
 /// Performance wears a rocket.  It used to wear a bolt, and a charging battery
 /// used to as well; a bar can show both readings at once, so the charging mark
@@ -947,6 +958,35 @@ mod tests {
             assert!(
                 artwork(name).starts_with(&quiet),
                 "{name} does not draw the speaker where silence draws it"
+            );
+        }
+    }
+
+    #[test]
+    fn a_level_family_keeps_its_shell_and_its_fan_still() {
+        // A battery is its shell and its cap, then its fill; a Wi-Fi mark is its
+        // dot, then its arcs.  A level that redrew the shell or the dot would
+        // make the bar jump every time the number changed.
+        let empty = artwork(battery(0, false));
+
+        for name in [
+            battery(30, false),
+            battery(50, false),
+            battery(80, false),
+            battery(100, false),
+        ] {
+            assert!(
+                artwork(name).starts_with(&empty),
+                "{name} does not draw the shell where an empty battery draws it"
+            );
+        }
+
+        let weak = artwork(wifi(10));
+
+        for name in [wifi(50), wifi(90)] {
+            assert!(
+                artwork(name).starts_with(&weak),
+                "{name} does not draw the fan where a weak signal draws it"
             );
         }
     }
