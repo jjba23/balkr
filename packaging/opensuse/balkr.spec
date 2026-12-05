@@ -16,7 +16,7 @@
 #
 
 Name:           balkr
-Version:        0.12.2
+Version:        0.13.0
 Release:        0
 Summary:        Status bar for Wayland, written in Rust, GTK4 and GNU Guile Scheme
 License:        MIT
@@ -94,6 +94,8 @@ scripts/install.sh --prefix /usr --destdir %{buildroot} --no-build
 %{_datadir}/guile/site/3.0/balkr
 
 %changelog
+* Sat Dec 05 2026 Josep Bigorra <jjbigorra@gmail.com> - 0.13.0
+- New upstream release: the 69 marks are redrawn on one 16x16 grid with one weight and one optical centre, after known ones -- the speaker's waves open to the right of the cone, the muted speaker wears the cross, the thermometer is a hollow tube over a bulb, the idle inhibitor is a cup of coffee, a shared screen carries the cast mark, the disabled marks cut a gap around their slash, and GameMode is a filled controller; a level family shares one centre, so the bar does not shift when a number changes.  The bar is one row of 22 px rounded keys on a menu-bar font stack at 13 px when no #:font is named, with a module padding that keeps a mark closer to its own label, three 20 px transport keys, a 600-weight clock, and no second highlight around a key that paints its own hover; a bar down a side takes #:padding along the bar and a bar without layer shell spans the output.  The README's screenshots and a new contact sheet of the set are rendered from this build.
 * Fri Dec 04 2026 Josep Bigorra <jjbigorra@gmail.com> - 0.12.2
 - *A bar on labwc no longer aborts when a window appears.*  The foreign-toplevel tracker never answered wayland-client's question about the object a `toplevel` event creates, so the dispatcher's default raised inside the poll source -- a GLib callback, which cannot unwind -- and the whole bar aborted the moment the first window appeared after it started.  On labwc, where that protocol is the window list, the first window of a session is enough, which is why it read as a crash at login and as one after a display change.  The event is answered now, and a test dispatches the compositor's own message so it stays answered.
 * Wed Dec 02 2026 Josep Bigorra <jjbigorra@gmail.com> - 0.12.1

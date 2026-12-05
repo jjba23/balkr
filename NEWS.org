@@ -6,7 +6,7 @@ release under what was added, changed or verified.
 
 * Releases
 
-** v0.13.0 (unreleased)
+** v0.13.0 (2026-12-05)
 
 *** Changed
 
