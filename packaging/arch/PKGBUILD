@@ -5,7 +5,7 @@
 
 # Maintainer: Josep Bigorra <jjbigorra@gmail.com>
 pkgname=balkr
-pkgver=0.14.0
+pkgver=1.0.0
 pkgrel=1
 pkgdesc="Status bar for Wayland, written in Rust, GTK4 and GNU Guile Scheme"
 arch=('x86_64' 'aarch64')

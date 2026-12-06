@@ -360,16 +360,22 @@ fn configure_layer_shell(
 /// Whether the bar must be able to receive the keyboard.
 ///
 /// `#:keyboard?` asks for it explicitly.  A `start` key needs it without being
-/// asked: its popover opens on a search field.  The request is made when the
+/// asked: its popover opens on a search field.  A Wi-Fi or Bluetooth panel
+/// needs it too while it is enabled: its second page is a password field or a
+/// confirmation, and both are typed or pressed.  The request is made when the
 /// surface is created rather than when the popover opens, because a compositor
-/// grants on-demand focus on a click -- and the click that opens the menu is
+/// grants on-demand focus on a click -- and the click that opens the panel is
 /// the one that has to grant it.
 fn asks_for_keyboard(bar: &BarSettings) -> bool {
     bar.keyboard
         || [&bar.left, &bar.center, &bar.right, &bar.overflow]
             .into_iter()
             .flatten()
-            .any(|module| module.kind == "start")
+            .any(|module| {
+                module.kind == "start"
+                    || (matches!(module.kind.as_str(), "wifi" | "bluetooth" | "network")
+                        && module.boolean("panel?").unwrap_or(true))
+            })
 }
 
 fn bar_thickness(bar: &BarSettings, content: &gtk::CenterBox) -> i32 {
@@ -1050,7 +1056,7 @@ fn install_css(bar: &BarSettings, widget_id: &str, host: &dyn BarHost) -> Option
             color: #ff5f56;
             font-weight: bold;
         }
-        .whelk-wifi.off, .whelk-bluetooth.off {
+        .whelk-wifi.off, .whelk-bluetooth.off, .whelk-network.off {
             opacity: 0.55;
         }
         .whelk-window {
@@ -1150,6 +1156,9 @@ fn install_css(bar: &BarSettings, widget_id: &str, host: &dyn BarHost) -> Option
         .{radio_popover} .balkr-radio-actions {{
             margin-top: 2px;
         }}
+        .{radio_popover} .balkr-radio-extra {{
+            margin-top: 2px;
+        }}
         .{radio_popover} .balkr-radio-action {{
             min-height: 28px;
             padding: 0 8px;
@@ -1158,6 +1167,66 @@ fn install_css(bar: &BarSettings, widget_id: &str, host: &dyn BarHost) -> Option
         }}
         .{radio_popover} .balkr-radio-action:hover {{
             background-color: alpha({foreground}, 0.10);
+        }}
+        .{radio_popover} .balkr-radio-scroll {{
+            background: transparent;
+            border: none;
+        }}
+        .{radio_popover} .balkr-radio-list {{
+            padding: 2px 0;
+        }}
+        .{radio_popover} .balkr-radio-row {{
+            min-height: 34px;
+            padding: 4px 6px;
+            border-radius: {module_radius}px;
+            color: {foreground};
+        }}
+        .{radio_popover} .balkr-radio-row:hover {{
+            background-color: alpha({foreground}, 0.10);
+        }}
+        .{radio_popover} .balkr-radio-row-title {{
+            font-weight: 600;
+        }}
+        .{radio_popover} .balkr-radio-row.connected .balkr-radio-row-title {{
+            font-weight: 700;
+        }}
+        .{radio_popover} .balkr-radio-row-detail {{
+            opacity: 0.70;
+            font-size: 0.9em;
+        }}
+        .{radio_popover} .balkr-radio-row-trailing {{
+            opacity: 0.65;
+            font-size: 0.9em;
+        }}
+        .{radio_popover} .balkr-radio-row-action {{
+            min-width: 22px;
+            min-height: 22px;
+            padding: 0 4px;
+            border-radius: {module_radius}px;
+            color: {foreground};
+            opacity: 0.70;
+        }}
+        .{radio_popover} .balkr-radio-row-action:hover {{
+            background-color: alpha({foreground}, 0.12);
+            opacity: 1;
+        }}
+        .{radio_popover} .balkr-radio-message {{
+            opacity: 0.80;
+        }}
+        .{radio_popover} .balkr-radio-message.error {{
+            color: #ff7b72;
+            opacity: 1;
+            font-weight: 600;
+        }}
+        .{radio_popover} .balkr-radio-notice {{
+            opacity: 0.65;
+            padding: 4px 6px;
+        }}
+        .{radio_popover} .balkr-radio-page-title {{
+            font-weight: 700;
+        }}
+        .{radio_popover} .balkr-radio-page-detail {{
+            opacity: 0.72;
         }}
         .{radio_popover} separator {{
             background-color: alpha({foreground}, 0.12);
@@ -1254,6 +1323,39 @@ mod tests {
             !asks_for_keyboard(&bar),
             "a reading that needs no typing must not ask for the keyboard"
         );
+
+        // The radio panels ask for the keyboard on demand: their second page
+        // is a password or a confirmation.  A bar that opted out of the panel
+        // does not.
+        bar.right.push(module("wifi"));
+        assert!(
+            asks_for_keyboard(&bar),
+            "the Wi-Fi password page needs the keyboard"
+        );
+        bar.right
+            .last_mut()
+            .expect("wifi")
+            .options
+            .insert("panel?".to_owned(), crate::bar::SchemeValue::Bool(false));
+        assert!(
+            !asks_for_keyboard(&bar),
+            "a reading with no panel has nothing to type into"
+        );
+        bar.right.pop();
+
+        bar.right.push(module("bluetooth"));
+        assert!(
+            asks_for_keyboard(&bar),
+            "the Bluetooth confirmation page needs the keyboard"
+        );
+        bar.right.pop();
+
+        bar.right.push(module("network"));
+        assert!(
+            asks_for_keyboard(&bar),
+            "the network panel's question page needs the keyboard"
+        );
+        bar.right.pop();
 
         bar.overflow.push(module("start"));
         assert!(

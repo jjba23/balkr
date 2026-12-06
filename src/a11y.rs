@@ -56,6 +56,7 @@ pub fn module_name(kind: &str) -> String {
         "menu" => "application menus",
         "mpd" => "MPD player",
         "mpris" => "now playing",
+        "network" => "network",
         "notifications" => "notifications",
         "power-profile" => "power profile",
         "privacy" => "privacy",
@@ -122,8 +123,14 @@ pub fn describe(
     clickable: bool,
 ) {
     let label = module_label(kind, text, tooltip);
+    let role = module_role(clickable);
 
-    widget.set_accessible_role(module_role(clickable));
+    // GTK warns when a widget is given the role it already has, and a reading
+    // is described again on every refresh.  Only a change is a change.
+    if widget.accessible_role() != role {
+        widget.set_accessible_role(role);
+    }
+
     widget.update_property(&[
         gtk::accessible::Property::Label(&label),
         gtk::accessible::Property::Description(&module_name(kind)),

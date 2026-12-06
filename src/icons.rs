@@ -149,6 +149,10 @@ pub const BUNDLED: &[(&str, &[u8])] = &[
         include_bytes!("../resources/icons/balkr-disk-symbolic.svg"),
     ),
     (
+        "balkr-ethernet-symbolic",
+        include_bytes!("../resources/icons/balkr-ethernet-symbolic.svg"),
+    ),
+    (
         "balkr-inhibit-symbolic",
         include_bytes!("../resources/icons/balkr-inhibit-symbolic.svg"),
     ),
@@ -356,6 +360,8 @@ pub const BLUETOOTH: &str = "balkr-bluetooth-symbolic";
 pub const BLUETOOTH_OFF: &str = "balkr-bluetooth-off-symbolic";
 /// Wi-Fi, off or with no network.
 pub const WIFI_OFF: &str = "balkr-wifi-off-symbolic";
+/// A wired network.
+pub const ETHERNET: &str = "balkr-ethernet-symbolic";
 /// Caps Lock is on.
 pub const CAPS_LOCK: &str = "balkr-caps-lock-symbolic";
 /// The keyboard layout.
@@ -733,6 +739,7 @@ mod tests {
             BLUETOOTH,
             BLUETOOTH_OFF,
             WIFI_OFF,
+            ETHERNET,
             CAPS_LOCK,
             LANGUAGE,
             CLOCK,

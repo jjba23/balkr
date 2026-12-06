@@ -306,7 +306,7 @@ mod tests {
             command("DisplayDevice"),
             format!("upower -i {DISPLAY_DEVICE} 2>/dev/null")
         );
-        assert!(command("BAT0").contains("grep -i -m1 -- BAT0$"));
+        assert!(command("BAT0").contains("grep -i -m1 -- 'BAT0$'"));
         assert!(
             command("/org/freedesktop/UPower/devices/BAT0")
                 .starts_with("upower -i /org/freedesktop/UPower/devices/BAT0")

@@ -5,7 +5,7 @@
 #+begin_export html
 <p>
   <img src="./badges/license-mit.svg" alt="MIT license" />
-  <img src="./badges/version-0.14.0.svg" alt="version 0.14.0" />
+  <img src="./badges/version-1.0.0.svg" alt="version 1.0.0" />
   <img src="./badges/rust-1.92+.svg" alt="Rust 1.92+" />
   <img src="./badges/gtk-4.18+.svg" alt="GTK 4.18+" />
   <img src="./badges/guile-3.0.svg" alt="Guile 3.0" />
@@ -19,8 +19,9 @@
 #+begin_quote
 *Bálkr is a status bar for Wayland that you configure in Scheme.*  One slim
 GTK4 layer-shell panel — or several, on any edge of any monitor — with a clock,
-a battery, a Wi-Fi reading, a taskbar, a global menu and a tray, styled with
-CSS and read out of a single =settings.scm= that Bálkr evaluates itself.
+a battery, a network reading (wired, Wi-Fi or tethering), a taskbar, a global
+menu and a tray, styled with CSS and read out of a single =settings.scm= that
+Bálkr evaluates itself.
 #+end_quote
 
 A bar that is *a program*, not a plugin for a desktop
@@ -109,8 +110,9 @@ Bálkr is two things in one crate, and both are first-class:
 
 ** Readings about your machine
 - Processor, memory, disk, temperature, audio, backlight, battery, power
-  profile, idle inhibitors, Caps Lock, Wi-Fi, Bluetooth, keyboard layout,
-  media player and tray — see [[*Built-in modules][Built-in modules]] for the full table.
+  profile, idle inhibitors, Caps Lock, network (wired, Wi-Fi, mobile and
+  tethering), Bluetooth, keyboard layout, media player and tray — see
+  [[*Built-in modules][Built-in modules]] for the full table.
 
 ** As a library
 - A host implements =BarHost= (or reuses =StandardHost=), supplies modules and
@@ -192,10 +194,10 @@ root for as long as it takes:
                    guile-3.0-dev libwayland-dev libglib2.0-dev
 
   ln -s packaging/debian debian
-  dpkg-buildpackage -b -uc -us        # -> ../balkr_0.14.0-1_amd64.deb
+  dpkg-buildpackage -b -uc -us        # -> ../balkr_1.0.0-1_amd64.deb
   rm debian
 
-  sudo apt install ../balkr_0.14.0-1_amd64.deb
+  sudo apt install ../balkr_1.0.0-1_amd64.deb
 #+end_src
 
 Two things are worth knowing before you file a build failure:
@@ -264,8 +266,8 @@ own source directory, so make one from the tag:
 #+begin_src sh
   topdir=$(mktemp -d)
   mkdir -p "$topdir/SOURCES"
-  git archive --format=tar.gz --prefix=balkr-0.14.0/ \
-      -o "$topdir/SOURCES/balkr-0.14.0.tar.gz" HEAD
+  git archive --format=tar.gz --prefix=balkr-1.0.0/ \
+      -o "$topdir/SOURCES/balkr-1.0.0.tar.gz" HEAD
   rpmbuild -bb --define "_topdir $topdir" packaging/opensuse/balkr.spec
 #+end_src
 
@@ -374,9 +376,9 @@ directory that contains =balkr/config.scm=:
 Three commands that need no display, no compositor and no configuration:
 
 #+begin_src sh
-  balkr --version      # balkr 0.14.0
+  balkr --version      # balkr 1.0.0
   balkr --print-menu   # dictionary: 120 / orbit: 293
-  balkr --print-config # balkr 0.14.0: 1 bar(s) from ... ; bar "main" edge Top ...
+  balkr --print-config # balkr 1.0.0: 1 bar(s) from ... ; bar "main" edge Top ...
 #+end_src
 
 If =--print-menu= reports counts, the shipped corpus loaded.  If
@@ -413,7 +415,7 @@ path.  If either of those fails, [[*Troubleshooting][Troubleshooting]] has the a
 3. Ask Bálkr what it would draw, then run it:
 
    #+begin_src sh
-     balkr --print-config        # balkr 0.14.0: 1 bar(s) from /home/you/.config/balkr/settings.scm
+     balkr --print-config        # balkr 1.0.0: 1 bar(s) from /home/you/.config/balkr/settings.scm
      balkr                       # the bar appears on the top edge of every output
    #+end_src
 
@@ -639,6 +641,7 @@ the battery, ={ssid}= to Wi-Fi, ={title}= to the player.
 | =privacy=       | (its three icons; the tooltip names the programs)                                               |
 | =gamemode=      | ={count}=                                                                                        |
 | =systemd-failed-units= | ={count}=                                                                                 |
+| =network=       | ={kind}= ={state}= ={interface}= ={connection}= ={ssid}= ={signal}= ={speed}=                  |
 | =wifi=          | ={ssid}= ={signal}= ={state}=                                                                    |
 | =wwan=          | ={signal}= ={state}= ={operator}= ={access-tech}= ={registration}= ={model}=                      |
 | =gps=           | ={lat}= ={lon}= ={speed}= ={altitude}= ={satellites}= ={mode}= ={time}= (satellites may be 0)     |
@@ -659,6 +662,7 @@ the battery, ={ssid}= to Wi-Fi, ={title}= to the player.
 | =battery=         | =#:device=, =#:charging-format=, =#:charging-icon=, =#:charging-color=, =#:critical=, =#:warning=                                |
 | =backlight=       | =#:device= (a =/sys/class/backlight= name)                                                                                       |
 | =audio=           | =#:muted-format=, =#:muted-icon=                                                                                                 |
+| =network=         | =#:panel?=, =#:show-ssid?= (or =#:show-name?=), =#:format=, =#:icon=, =#:unavailable-format=                                              |
 | =wifi=            | =#:panel?=, =#:show-ssid?=, =#:disabled-format=, =#:disabled-icon=, =#:disconnected-format=, =#:disconnected-icon=, =#:unavailable-format= |
 | =bluetooth=       | =#:panel?=, =#:show-count?=, =#:disabled-format=, =#:disabled-icon=, =#:unavailable-format=                                      |
 | =upower=          | =#:device= (=DisplayDevice=, a UPower path, or a suffix such as =BAT0=), =#:show-off?=                                         |
@@ -686,6 +690,13 @@ the battery, ={ssid}= to Wi-Fi, ={title}= to the player.
 | =workspaces=      | =#:format= (default ="{index}"=), =#:hide-empty?=                                                                                |
 | =menu=            | =#:shortcuts=, =#:shortcut-tool=, =#:app-name=, =#:menu-command=, =#:accelerator-style=                                          |
 | =start=           | =#:label= (or =#:icon=) for its face, =#:tooltip=                                                                                |
+
+With =#:panel? #f= the Wi-Fi and network readings go back to opening the
+desktop's network editor on a primary click, and the Wi-Fi reading switches the
+radio on its secondary click.  The Bluetooth reading keeps its primary click
+for power and opens the manager on a secondary click.  A configured
+=#:on-click= or =#:on-click-right= still wins its button, so a bar that names
+its own programs keeps them.
 
 ** A custom reading that answers in JSON
 
@@ -852,7 +863,7 @@ Point the option at a =balkr-…= name, drop it, or set it to ="", and the
 artwork shows instead.  A reading that names no icon of
 its own already draws the bundled one: =cpu=, =memory=, =disk=,
 =temperature=, =backlight=, =audio=, =battery=, =upower= (the battery
-family), =wifi=, =wwan=, =gps=, =bluetooth=, =mpris=, =mpd=, =power-profile=,
+family), =network=, =wifi=, =wwan=, =gps=, =bluetooth=, =mpris=, =mpd=, =power-profile=,
 =keyboard=, =language=, =inhibit=, =jack=, =gamemode= and
 =systemd-failed-units=, as do =start=, the system menu's About, Home, Terminal,
 Monitor and Software entries, and the shelf's chevrons.  =privacy=
@@ -912,10 +923,11 @@ remember a preference.
 | =gamemode=       | Feral GameMode's client count                                                                               |
 | =systemd-failed-units= | how many systemd units are in =failed=, and which; optional, hides without systemctl          |
 | =keyboard=       | Caps Lock, from the keyboard LEDs                                                                           |
-| =wifi=           | the radio state, the SSID and the signal (nmcli), with a quick panel                                      |
+| =network=        | the link carrying the default route — wired, Wi-Fi, mobile or tethering — with a panel for every interface and every Wi-Fi network; the kernel's link state is read even without nmcli |
+| =wifi=           | the radio, the active network, every network it can see and every saved profile, with a panel that connects, asks for a key, disconnects and forgets |
 | =wwan=           | a modem's registration, operator and signal (mmcli)                                                         |
 | =gps=            | the latest position, speed and satellites (gpsd)                                                            |
-| =bluetooth=      | the adapter's power state, discovery mode and connected devices, with a quick panel                       |
+| =bluetooth=      | the adapter and every device it knows, with a panel that scans, pairs, connects, disconnects and forgets    |
 | =mpris=          | the now-playing track of the player being followed                                                          |
 | =mpd=            | the now-playing track of an MPD server, over its own socket                                                 |
 | =media-controls= | previous, play/pause and next for that same player                                                          |
@@ -1009,7 +1021,7 @@ that is a bug in this table and worth an issue.
 | =cpu=, =memory=, =backlight=                                 | =cpu=, =memory=, =backlight=    | same readings, =#:format= and placeholders                        |
 | =disk=                                                       | =disk=                          | one mount point; =#:path= selects it                              |
 | =temperature=                                                | =temperature=                   | hwmon chips, else thermal zones; =#:sensor= searches both         |
-| =network=                                                    | =wifi=                          | Wi-Fi state, SSID and signal; no ethernet or traffic rates        |
+| =network=                                                    | =network=, =wifi=               | wired, Wi-Fi, mobile and tethering; no traffic rates             |
 | =bluetooth=                                                  | =bluetooth=                     | power, discovery, and the devices it carries                      |
 | =pulseaudio=, =wireplumber=                                  | =audio=                         | =wpctl= then =pactl=; volume and mute                             |
 | =jack=, =sndio=, =cava=                                      | =jack=, =sndio=, =cava=         | libjack at runtime, sndioctl, and Cava's own raw output          |
@@ -1173,8 +1185,9 @@ module uses the same detached spawn path:
 |-----------------------------+--------------------------------------------------------------------|
 | launcher                    | =hittir= (=$HITTIR_BIN= if set), optionally with =--mode MODE=     |
 | clipboard                   | =hittir --mode clipboard=                                          |
-| =wifi= reading              | primary: quick panel; secondary: radio power                      |
-| =bluetooth= reading         | primary: radio power; secondary: quick panel                       |
+| =wifi= reading              | primary: network panel (scan, connect, password, forget); secondary: radio power |
+| =network= reading           | primary: network panel (wired, Wi-Fi, tethering, settings); secondary: Wi-Fi power |
+| =bluetooth= reading         | primary: radio power; secondary: device panel (scan, pair, connect, forget)       |
 | settings                    | =$EDITOR= (or =xdg-open=) on the settings file this run was given  |
 | lock                        | =loka --lock=                                                      |
 | sleep, restart, shut down   | =loginctl=, then =systemctl=, then =zzz=/=ZZZ=/=reboot=/=poweroff=   |
@@ -1189,6 +1202,33 @@ Right-click the start key, or an empty stretch of the bar, for the bar's own
 menu: Search everything… starts =hittir=, Next wallpaper steps =skyla=, Widgets
 flips =gagn=, Notifications flips =gna= and Night light flips =kveld=, beside
 Edit settings… and Reload settings.
+
+The =network= reading follows the interface carrying the default route and
+names it as Wired, Wi-Fi, Mobile or Tethering.  It reads the kernel's
+=/sys/class/net= and =/proc/net/route= even when =nmcli= is absent, and manages
+a connection through NetworkManager when one is there.  Its panel lists the
+wired, mobile and tethered interfaces beside the Wi-Fi networks; a wired row
+connects or disconnects its device, and an interface the panel cannot manage
+opens the desktop's network editor.  Its power switch is still the Wi-Fi radio.
+
+The Wi-Fi panel puts the active network first, then the networks the radio can
+see by signal, then the saved profiles that are out of range.  A row connects,
+disconnects, or opens a second page in the same popover for the key; the key is
+written to NetworkManager on standard input, so it never appears in a process
+table.  Saved profiles carry their own Forget, behind a confirmation.  A WPA
+key is checked for the 8-to-63-character rule before the editor sees it, and a
+retried key updates the profile the first attempt created instead of making a
+second one.  Enterprise and WEP networks point at Network Settings; OWE
+connects without a key, and a hidden network can be joined by name from the
+same panel.  The
+Bluetooth panel puts connected devices first, then paired ones, then what the
+adapter has seen.  A row disconnects, connects or pairs-and-trusts the device
+it names; because =bluetoothctl= exits successfully even when it did nothing,
+the next listing decides whether the verb worked, and the panel re-reads it for
+a few seconds before saying so.  Both panels re-read when they open and after
+every verb, and both offer a Scan beside the power switch.  A bar carrying
+either panel asks the compositor for on-demand keyboard focus, so the password
+field and a confirmation can be typed and pressed even without =#:keyboard?=.
 
 ** The family behind the clicks
 
@@ -1331,7 +1371,7 @@ toolkit code; a stylesheet can be generated by the host or written by hand.
 | =src/taskbar.rs=, =src/workspacebar.rs=, =src/windowbar.rs=                                               | the window and workspace modules                                                            |
 | =src/cpubar.rs=, =src/memorybar.rs=, =src/audiobar.rs=, =src/backlightbar.rs=                             | the machine's own readings                                                                  |
 | =src/batterybar.rs=, =src/powerprofilebar.rs=, =src/inhibitbar.rs=, =src/keyboardbar.rs=                  | the pack, the profile, the inhibitors and Caps Lock                                         |
-| =src/wifibar.rs=, =src/bluetoothbar.rs=, =src/nmcli.rs=                                                   | the radios                                                                                  |
+| =src/wifibar.rs=, =src/bluetoothbar.rs=, =src/nmcli.rs=                                                   | the radios and the broad network reading                                                     |
 | =src/mpris.rs=, =src/mprisbar.rs=                                                                         | the session bus's media players                                                             |
 | =src/tray.rs=, =src/traybar.rs=, =src/trayicon.rs=, =src/traymenu.rs=                                     | the status-notifier tray                                                                    |
 | =src/languagebar.rs=, =src/custombar.rs=                                                                  | the keyboard layout and a configured command                                                |
@@ -1404,7 +1444,10 @@ below 1, so the default theme is otherwise untouched.
 =keyboard= hides itself when no Caps Lock LED exists, =inhibit= hides when
 nothing holds a lock, =battery= needs a battery, and =wifi=, =bluetooth= and
 =audio= need =nmcli=, =bluetoothctl= and =wpctl=/=pactl=.  A missing program is
-reported once on stderr, not drawn as an error in the bar.  Nothing in the bar
+reported once on stderr, not drawn as an error in the bar.  The =network=
+reading falls back to the kernel's interface and route tables, so it still
+draws wired and wireless link state without =nmcli=; connecting and
+disconnecting is what needs NetworkManager.  Nothing in the bar
 requires systemd: see the power, inhibitor and failed-unit notes above.
 
 * Development

@@ -35,7 +35,7 @@
             audio backlight battery bluetooth cava cffi cpu custom disk gamemode
             gps image inhibit jack keyboard language media-controls memory mpd
             mpris power-profile privacy sndio systemd-failed-units temperature
-            upower wifi wwan scheme))
+            upower wifi network wwan scheme))
 
 ;; The bars this configuration describes.  A settings file that says nothing
 ;; gets one bar with a clock, which is what `balkr' draws before it is told
@@ -97,6 +97,7 @@
 (define-kind power-profile "power-profile")
 (define-kind temperature "temperature")
 (define-kind wifi "wifi")
+(define-kind network "network")
 (define-kind upower "upower")
 (define-kind gps "gps")
 (define-kind wwan "wwan")

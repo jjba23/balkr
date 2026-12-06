@@ -203,6 +203,102 @@ where
     run_text(command_line, input, callback);
 }
 
+/// [`run_input_status`] with a deadline and a handle that can cancel it.
+///
+/// A program that never answers is terminated and the callback receives
+/// `(None, -1)`, exactly as a program that could not be started.  Keep the
+/// handle until the callback: dropping it cancels the program.  The Wi-Fi
+/// panel uses this for a verb that can stop on a prompt it never expected.
+pub fn run_input_status_with_timeout<F>(
+    command_line: &str,
+    input: Option<&str>,
+    timeout: Duration,
+    callback: F,
+) -> Option<CommandHandle>
+where
+    F: FnOnce(Option<String>, i32) + 'static,
+{
+    if command_line.is_empty() {
+        glib::idle_add_local_once(move || callback(None, -1));
+
+        return None;
+    }
+
+    let process = match spawn_process(
+        command_line,
+        gio::SubprocessFlags::STDOUT_PIPE
+            | gio::SubprocessFlags::STDERR_SILENCE
+            | gio::SubprocessFlags::STDIN_PIPE,
+    ) {
+        Ok(process) => process,
+        Err(error) => {
+            log(&format!("could not start '{command_line}': {error}"));
+            glib::idle_add_local_once(move || callback(None, -1));
+
+            return None;
+        }
+    };
+    let cancellable = gio::Cancellable::new();
+    let run = Rc::new(CommandRun {
+        cancellable: cancellable.clone(),
+        process: process.clone(),
+        timeout_source: RefCell::new(None),
+        completed: Cell::new(false),
+        timed_out: Cell::new(false),
+    });
+
+    if !timeout.is_zero() {
+        let weak = Rc::downgrade(&run);
+        let source = glib::timeout_add_local_once(timeout, move || {
+            if let Some(run) = weak.upgrade() {
+                run.expire();
+            }
+        });
+
+        *run.timeout_source.borrow_mut() = Some(source);
+    }
+
+    let callback_run = Rc::clone(&run);
+    let status_process = process.clone();
+    let stdin_buffer = Some(input.unwrap_or("").to_owned());
+
+    process.communicate_utf8_async(stdin_buffer, Some(&cancellable), move |result| {
+        callback_run.completed.set(true);
+
+        if let Some(source) = callback_run.timeout_source.borrow_mut().take() {
+            sources::remove(source);
+        }
+
+        if callback_run.cancellable.is_cancelled() {
+            callback(None, -1);
+
+            return;
+        }
+
+        let output = match result {
+            Ok((stdout, _)) => {
+                let text = stdout.map(|text| text.to_string()).unwrap_or_default();
+
+                Some(format::strip_newline(&text).to_owned())
+            }
+            Err(error) => {
+                log(&format!("reading the program's output failed: {error}"));
+
+                Some(String::new())
+            }
+        };
+        let status = if status_process.has_exited() {
+            status_process.exit_status()
+        } else {
+            -1
+        };
+
+        callback(output, status);
+    });
+
+    Some(CommandHandle { inner: run })
+}
+
 /// [`run`], for output that is not lines of text.  The menu-script protocol
 /// separates a row's fields with NUL bytes, which a Rust `String` cannot carry,
 /// so this is the one reader that keeps every byte.
@@ -251,14 +347,16 @@ pub fn with_retv(command_line: &str, retv: &str) -> String {
 
 /// `value` as one word for `sh -c`.
 ///
-/// A device path, an adapter alias or a socket path that comes from the
-/// configuration must still arrive as one argument; a value that needs no
-/// quoting is left readable.
+/// A device path, an adapter alias, a socket path or a network name that comes
+/// from a program must still arrive as one argument; a value that needs no
+/// quoting is left readable.  A value the shell would expand -- `$`, a
+/// backtick, a glob, a tilde -- is always quoted: an SSID or an adapter alias
+/// is data, never syntax.
 pub fn shell_quote(value: &str) -> String {
     let plain = !value.is_empty()
-        && value.chars().all(|character| {
-            character.is_ascii_alphanumeric() || "-_./=%@:+,$".contains(character)
-        });
+        && value
+            .chars()
+            .all(|character| character.is_ascii_alphanumeric() || "-_./=%@:+,".contains(character));
 
     if plain {
         value.to_owned()
@@ -379,5 +477,16 @@ mod tests {
         assert_eq!(shell_quote("it's"), "'it'\\''s'");
         assert_eq!(shell_quote("$(touch /tmp/x)"), "'$(touch /tmp/x)'");
         assert_eq!(shell_quote(""), "''");
+    }
+
+    #[test]
+    fn a_dollar_is_data_not_an_expansion() {
+        // An SSID or an adapter alias may contain a `$`.  It must reach the
+        // program as the text it is, not be expanded by the shell first.
+        assert_eq!(shell_quote("Cafe$Guest"), "'Cafe$Guest'");
+        assert_eq!(shell_quote("$HOME"), "'$HOME'");
+        assert_eq!(shell_quote("`id`"), "'`id`'");
+        assert_eq!(shell_quote("a*b"), "'a*b'");
+        assert_eq!(shell_quote("~root"), "'~root'");
     }
 }

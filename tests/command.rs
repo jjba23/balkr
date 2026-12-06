@@ -202,6 +202,29 @@ fn a_timeout_terminates_a_slow_command() {
 }
 
 #[test]
+fn an_input_timeout_terminates_a_slow_command() {
+    let started = Instant::now();
+    let (answer, handle) = wait_with_handle(|done| {
+        command::run_input_status_with_timeout(
+            "cat >/dev/null; sleep 5",
+            Some("a key the program never asks for\n"),
+            Duration::from_millis(150),
+            move |output, status| done((output, status)),
+        )
+    });
+
+    assert_eq!(answer, (None, -1));
+    assert!(
+        handle.expect("a command handle").timed_out(),
+        "the deadline, not a spawn failure, ended the command"
+    );
+    assert!(
+        started.elapsed() < Duration::from_secs(2),
+        "the timeout should not wait for the child"
+    );
+}
+
+#[test]
 fn an_explicit_cancel_terminates_a_slow_command() {
     let started = Instant::now();
     let (answer, handle) = wait_with_handle(|done| {

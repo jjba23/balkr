@@ -10,9 +10,9 @@
 //! session (the global menu, windows, workspaces and the clock) and the ones
 //! that read the machine (processor, memory, disk, temperature, audio, JACK,
 //! sndio, Cava, backlight, battery and UPower, power profile, inhibitors,
-//! privacy, GameMode, failed units, Caps Lock, Wi-Fi, WWAN, GPS, Bluetooth,
-//! MPD and MPRIS players, images, cffi widgets, the keyboard layout and the
-//! tray) live here, so a standalone bar gets a useful row
+//! privacy, GameMode, failed units, Caps Lock, network, Wi-Fi, WWAN, GPS,
+//! Bluetooth, MPD and MPRIS players, images, cffi widgets, the keyboard layout
+//! and the tray) live here, so a standalone bar gets a useful row
 //! without a shell behind it.  A host that wants its own extra modules builds
 //! those itself and falls back to this table for the kinds it does not own.
 
@@ -134,6 +134,7 @@ const FACTORIES: &[(&str, ModuleFactory)] = &[
     ("menu", globalmenu::module),
     ("mpd", mpdbar::module),
     ("mpris", mprisbar::module),
+    ("network", wifibar::module),
     ("power-profile", powerprofilebar::module),
     ("privacy", privacybar::module),
     ("sndio", sndiobar::module),

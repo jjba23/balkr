@@ -6,6 +6,113 @@ release under what was added, changed or verified.
 
 * Releases
 
+** v1.0.0 (2026-12-06)
+
+*** Added
+
+- *The Wi-Fi panel is a network manager.*  A primary click now opens the
+  active network, the saved profiles and every network the radio can see,
+  strongest first.  A row connects to an open network, disconnects the active
+  one, or opens a password page for a secured one.  A typed key reaches
+  NetworkManager on standard input through =nmcli connection edit=, never a
+  command line; a saved profile offers its stored key and a replacement on the
+  same page, and a saved profile out of range still has a row.  The panel
+  rescans on demand, re-reads after every verb, and puts Forget behind a
+  confirmation.
+
+- *The Bluetooth panel pairs and connects devices.*  A right click now lists
+  the connected devices first, then the paired ones, then what the adapter has
+  seen.  A row disconnects, connects or pairs-and-trusts the device it names;
+  paired rows carry their own Forget behind a confirmation, and Scan runs a
+  timed discovery and re-reads the list when it returns.  =bluetoothctl= exits
+  successfully even when it did nothing, so the panel waits for the next
+  listing and reports what it actually shows.
+
+- *A =network= reading for the link that is actually up.*  The new =network=
+  module follows the interface carrying the default route and names it as
+  Wired, Wi-Fi, Mobile or Tethering.  Its panel lists wired, mobile and
+  tethered interfaces beside the Wi-Fi networks; a wired row connects or
+  disconnects its device, and an interface the panel cannot manage opens the
+  desktop editor.  The kernel's =/sys/class/net= and =/proc/net/route= are read
+  even when =nmcli= is absent, so the reading still draws on a machine without
+  NetworkManager.  =wifi= remains the Wi-Fi-only reading.
+
+- *The secure Wi-Fi password path keeps the key off a command line.*  =nmcli='s
+  interactive editor is fed the key on standard input, and a key that cannot be
+  written faithfully (leading or trailing spaces, control characters, a
+  newline) is refused before anything runs.
+
+- *A wrong key is corrected on the same page.*  A first attempt creates the
+  profile; the next attempt updates it, and the lookup that precedes the add
+  keeps a retry from creating a second profile with the same name.  A WPA
+  password is checked for the 8-to-63-character rule (or a 64-digit hex key)
+  before the interactive editor can stop on a verification question the panel
+  cannot answer.
+
+- *Enterprise, OWE and WEP networks are told apart from WPA.*  OWE connects by
+  name with no key; an enterprise network offers its saved settings and a door
+  to the desktop editor; WEP is refused with the same door.  A hidden network
+  can be joined by name and key from the same panel, and its profile is marked
+  hidden and reused on a retry.
+
+- *Both panels share one list frame.*  The radio panel grew a scrolling list
+  page, a question page, a message line and its own Escape key, so Wi-Fi and
+  Bluetooth cannot drift into two different sets of margins and labels.
+
+- *An Ethernet socket joins the icon set.*  The new mark is an RJ45 jack with
+  its clip, contacts and latch notch, drawn on the same 16-unit grid as the
+  rest of the set.  The =network= reading wears it for a wired link; the Wi-Fi
+  fan and the mobile signal bars keep their own readings.
+
+*** Changed
+
+- =command::shell_quote= quotes a =$=, a backtick, a glob or a tilde instead of
+  leaving it for the shell to expand.  A network name or an adapter alias is
+  data, not syntax.
+
+- *The radio panels bound every program they start.*  =nmcli= runs with
+  =--wait 20= and =bluetoothctl= with =--timeout=, and the panel kills a verb
+  that still has not answered, so an out-of-range network, an absent device or
+  a prompt the panel never expected ends in a message instead of a panel that
+  waits forever.
+
+- *=nmcli= and =bluetoothctl= are read in the C message locale.*  Their field
+  values stay the English words the parsers read while the user's character
+  encoding is left alone.
+
+- *The network reading asks the kernel first when nmcli is not there.*  Link
+  state, carrier and speed come from =/sys/class/net=, and the default route
+  from =/proc/net/route=; =nmcli= adds profiles, scanning and management.  A
+  USB, RNDIS, Bluetooth PAN or AP-mode link is marked as tethering, and the
+  panel keeps such an interface readable (but not manageable) when
+  NetworkManager is absent.
+
+- *Bluetooth Forget disconnects first*, and the Scan and Rescan buttons go
+  insensitive while their scan is running.
+
+- *A bar with a Wi-Fi, network or Bluetooth panel asks for the keyboard on
+  demand.*  The password page and the confirmation need typing and pressing
+  even when the bar does not open a start menu.
+
+*** Verified
+
+- =cargo fmt --all --check=, =cargo clippy --all-targets --locked -- -D
+  warnings= and the full =cargo test --locked= suite pass.
+- The new parsers and command builders are covered without a display: duplicate
+  access points collapse to one row, an empty SSID is not a row, saved profiles
+  and Wi-Fi interfaces are read from their terse lines, =bluetoothctl= sections
+  fill one row per address, and every action verb is verified against a listing
+  rather than an exit status.
+- The network reading is covered the same way: the =/proc/net/route= default
+  route picks the lowest metric, =/sys/class/net= lines keep carrier and speed,
+  AP-mode and USB/Bluetooth links are tethering, the sysfs-only snapshot still
+  produces a readable link when nmcli is absent, and speed formatting is pinned
+  from 10 Mbit/s to 2.5 Gbit/s.
+- The Wi-Fi list, the password page, the hidden-network page, the Bluetooth
+  list and the new =network= panel were rendered under a headless X display;
+  the scan buttons were clicked through their running and complete states.  The
+  live =network= panel on the test machine followed its Wi-Fi default route.
+
 ** v0.14.0 (2026-12-05)
 
 *** Changed

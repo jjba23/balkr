@@ -851,6 +851,16 @@ def widgets():
     return out
 
 
+def ethernet():
+    # An RJ45 socket: the jack, its clip, three contacts and the latch notch.
+    out = rrect_ring(1.8, 3.0, 14.2, 12.8, 1.6, 1.4)
+    out += rrect(5.8, 1.2, 10.2, 3.8, 0.6)
+    for x in (5.0, 8.0, 11.0):
+        out += capsule(x, 6.0, x, 10.2, 1.0)
+    out += rrect(6.6, 11.0, 9.4, 12.6, 0.4, -1)
+    return out
+
+
 def wwan():
     out = ""
     for index, top in enumerate([9.3, 7.3, 5.3, 3.3]):
@@ -955,6 +965,7 @@ MARKS = {
     "balkr-warning-symbolic": warning,
     "balkr-widgets-symbolic": widgets,
     "balkr-wifi-1-symbolic": lambda: wifi(1),
+    "balkr-ethernet-symbolic": ethernet,
     "balkr-wifi-2-symbolic": lambda: wifi(2),
     "balkr-wifi-3-symbolic": lambda: wifi(3),
     "balkr-wifi-off-symbolic": wifi_off,
