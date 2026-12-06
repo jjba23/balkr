@@ -337,7 +337,10 @@ mod tests {
 
     #[test]
     fn a_terminal_from_the_environment_keeps_its_own_arguments() {
-        let output = std::process::Command::new("/bin/sh")
+        // Guix's build sandbox has no /bin/sh: find the shell that actually
+        // runs this test, and keep the child's PATH empty of terminals.
+        let shell = crate::session::program_in_path("sh").unwrap_or_else(|| "/bin/sh".to_owned());
+        let output = std::process::Command::new(shell)
             .arg("-c")
             .arg(TERMINAL_COMMAND)
             .env("PATH", "/nonexistent")

@@ -6,6 +6,21 @@ release under what was added, changed or verified.
 
 * Releases
 
+** v1.0.1 (2026-12-06)
+
+*** Fixed
+
+- *The terminal test finds the shell that is running it.*  A Guix build
+  sandbox has no =/bin/sh=, so the test now takes =sh= from =PATH= and falls
+  back to =/bin/sh= only when it has to.  This is a test-only change; the
+  bar's own command path is unchanged.
+
+*** Verified
+
+- =cargo fmt --all --check=, =cargo clippy --all-targets --locked -- -D
+  warnings= and the full =cargo test --locked= suite pass, including the
+  terminal test.
+
 ** v1.0.0 (2026-12-06)
 
 *** Added

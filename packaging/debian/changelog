@@ -1,3 +1,11 @@
+balkr (1.0.1-1) unstable; urgency=medium
+
+  * Test fix: the terminal-from-the-environment test finds `sh` on PATH
+    instead of assuming `/bin/sh`, which a Guix build sandbox does not have.
+    No runtime change.
+
+ -- Josep Bigorra <jjbigorra@gmail.com>  Sun, 06 Dec 2026 21:30:00 +0100
+
 balkr (1.0.0-1) unstable; urgency=medium
 
   * New upstream release: a self-sufficient Wi-Fi panel (scan, connect,
