@@ -860,6 +860,36 @@ pub fn watch_popover(popover: &gtk::Popover) {
     });
 }
 
+/// Toggle a bar popover while closing any other open bar popover first.
+pub fn toggle_popover(popover: &gtk::Popover) {
+    if popover.is_visible() {
+        popover.popdown();
+    } else {
+        close_popovers(Some(popover));
+        popover.popup();
+    }
+}
+
+/// Close `popover` on Escape so a misclick never traps focus.
+pub fn attach_escape(popover: &gtk::Popover) {
+    let keys = gtk::EventControllerKey::new();
+    let weak = popover.downgrade();
+
+    keys.set_propagation_phase(gtk::PropagationPhase::Capture);
+    keys.connect_key_pressed(move |_, key, _, _| {
+        if key != gtk::gdk::Key::Escape {
+            return gtk::glib::Propagation::Proceed;
+        }
+
+        if let Some(popover) = weak.upgrade() {
+            popover.popdown();
+        }
+
+        gtk::glib::Propagation::Stop
+    });
+    popover.add_controller(keys);
+}
+
 /// Pop down every registered bar popover except `keep`.
 ///
 /// The list is copied out before anything is popped down, so a closed signal

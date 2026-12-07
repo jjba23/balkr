@@ -45,6 +45,7 @@ use crate::memorybar;
 use crate::menuapps::MenuSources;
 use crate::mpdbar;
 use crate::mprisbar;
+use crate::nightlightbar;
 use crate::powerprofilebar;
 use crate::privacybar;
 use crate::session::Session;
@@ -128,6 +129,7 @@ const FACTORIES: &[(&str, ModuleFactory)] = &[
     ("inhibit", inhibitbar::module),
     ("jack", jackbar::module),
     ("keyboard", keyboardbar::module),
+    ("kveld", nightlightbar::module),
     ("language", languagebar::module),
     ("media-controls", mprisbar::controls_module),
     ("memory", memorybar::module),
@@ -135,6 +137,7 @@ const FACTORIES: &[(&str, ModuleFactory)] = &[
     ("mpd", mpdbar::module),
     ("mpris", mprisbar::module),
     ("network", wifibar::module),
+    ("night-light", nightlightbar::module),
     ("power-profile", powerprofilebar::module),
     ("privacy", privacybar::module),
     ("sndio", sndiobar::module),

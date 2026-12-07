@@ -63,6 +63,26 @@ fn main() {
     assert_eq!(main.right[0].kind, "wifi");
     assert_eq!(main.right[1].integer("max-items"), Some(3));
 
+    let night = write(
+        directory.path(),
+        r#"
+(use-modules (balkr config))
+(balkr!
+ #:bars
+ (list (bar #:name 'night
+            #:right (list (mpris #:open-command "orpheus")
+                          (night-light)
+                          (kveld)))))
+"#,
+    );
+    let night_doc = guile.read(&night).expect("night-light config is read");
+    let night_bar = &night_doc.bars[0].settings;
+
+    assert_eq!(night_bar.right.len(), 3);
+    assert_eq!(night_bar.right[0].kind, "mpris");
+    assert_eq!(night_bar.right[1].kind, "night-light");
+    assert_eq!(night_bar.right[2].kind, "kveld");
+
     let side = &document.bars[1].settings;
 
     assert_eq!(side.name, "side");

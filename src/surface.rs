@@ -1056,7 +1056,7 @@ fn install_css(bar: &BarSettings, widget_id: &str, host: &dyn BarHost) -> Option
             color: #ff5f56;
             font-weight: bold;
         }
-        .whelk-wifi.off, .whelk-bluetooth.off, .whelk-network.off {
+        .whelk-wifi.off, .whelk-bluetooth.off, .whelk-network.off, .whelk-night-light.off, .whelk-kveld.off {
             opacity: 0.55;
         }
         .whelk-window {

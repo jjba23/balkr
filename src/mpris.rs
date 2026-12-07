@@ -123,6 +123,15 @@ impl Reading {
     }
 }
 
+/// One active player on the session bus, for the popup's player switcher.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayerSummary {
+    pub bus_name: String,
+    pub name: String,
+    pub playback: Playback,
+    pub active: bool,
+}
+
 /// The controls a module offers.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Control {
@@ -470,6 +479,51 @@ impl Mpris {
     /// The active player's bus name, prefix included.
     pub fn active_name(&self) -> Option<String> {
         active(&self.inner.borrow()).map(|(name, _proxy)| name)
+    }
+
+    /// All MPRIS players currently on the bus, marking whichever one is active.
+    pub fn players(&self) -> Vec<PlayerSummary> {
+        let inner = self.inner.borrow();
+        let active_name = active(&inner).map(|(name, _)| name);
+
+        inner
+            .players
+            .iter()
+            .map(|player| {
+                let playback = player
+                    .proxy
+                    .cached_property("PlaybackStatus")
+                    .map(|status| Playback::parse(&status.get::<String>().unwrap_or_default()))
+                    .unwrap_or_default();
+
+                PlayerSummary {
+                    bus_name: player.name.clone(),
+                    name: player_name(&player.name).to_owned(),
+                    playback,
+                    active: active_name.as_deref() == Some(player.name.as_str()),
+                }
+            })
+            .collect()
+    }
+
+    /// Follow `bus_name` when the module is in automatic mode.
+    pub fn select_player(&self, bus_name: &str) {
+        let switched = {
+            let mut inner = self.inner.borrow_mut();
+
+            if inner.wanted.is_some() || !inner.players.iter().any(|player| player.name == bus_name)
+            {
+                false
+            } else {
+                inner.remembered = Some(bus_name.to_owned());
+                true
+            }
+        };
+
+        if switched {
+            notify(&self.inner);
+            self.poll_position();
+        }
     }
 }
 

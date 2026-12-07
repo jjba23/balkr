@@ -413,6 +413,8 @@ pub const LOG_OUT: &str = "balkr-log-out-symbolic";
 /// The widget cards (gagn).
 pub const WIDGETS: &str = "balkr-widgets-symbolic";
 
+/// Night light (kveld).
+pub const NIGHT_LIGHT: &str = "balkr-night-light-symbolic";
 /// The notification centre (gná).
 pub const NOTIFICATIONS: &str = "balkr-notifications-symbolic";
 
@@ -764,6 +766,7 @@ mod tests {
             SHUT_DOWN,
             LOG_OUT,
             WIDGETS,
+            NIGHT_LIGHT,
             NOTIFICATIONS,
             WALLPAPER,
             GPS,

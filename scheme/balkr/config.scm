@@ -33,8 +33,8 @@
             action
             clock calendar tasks window workspaces menu start tray
             audio backlight battery bluetooth cava cffi cpu custom disk gamemode
-            gps image inhibit jack keyboard language media-controls memory mpd
-            mpris power-profile privacy sndio systemd-failed-units temperature
+            gps image inhibit jack keyboard kveld language media-controls memory mpd
+            mpris night-light power-profile privacy sndio systemd-failed-units temperature
             upower wifi network wwan scheme))
 
 ;; The bars this configuration describes.  A settings file that says nothing
@@ -94,6 +94,8 @@
 (define-kind media-controls "media-controls")
 (define-kind memory "memory")
 (define-kind mpris "mpris")
+(define-kind night-light "night-light")
+(define-kind kveld "kveld")
 (define-kind power-profile "power-profile")
 (define-kind temperature "temperature")
 (define-kind wifi "wifi")
