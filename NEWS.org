@@ -6,6 +6,12 @@ release under what was added, changed or verified.
 
 * Releases
 
+** v1.1.0 (2026-12-07)
+
+*** Changed
+
+- Add MPRIS media-controls popover with seek, transport, player switcher, and Open Orpheus option; add native night-light (kveld) module with enable checkbox and temperature slider popover
+
 ** v1.0.1 (2026-12-06)
 
 *** Fixed

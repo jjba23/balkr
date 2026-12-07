@@ -1,3 +1,9 @@
+balkr (1.1.0-1) unstable; urgency=medium
+
+  * Add MPRIS media-controls popover with seek, transport, player switcher, and Open Orpheus option; add native night-light (kveld) module with enable checkbox and temperature slider popover
+
+ -- Josep Bigorra <jjbigorra@gmail.com>  Mon, 07 Dec 2026 07:39:27 +0100
+
 balkr (1.0.1-1) unstable; urgency=medium
 
   * Test fix: the terminal-from-the-environment test finds `sh` on PATH
