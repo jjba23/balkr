@@ -247,6 +247,42 @@ fn an_explicit_cancel_terminates_a_slow_command() {
     );
 }
 
+#[test]
+fn a_timeout_takes_the_grandchildren_down_too() {
+    let directory = tempfile::tempdir().expect("a temporary directory");
+    let pid_file = directory.path().join("grandchild-pid");
+    let quoted = pid_file.to_string_lossy().replace('\'', "'\\''");
+
+    // The program a command line names is a grandchild: `sh -c` is the child,
+    // and the shell waits on `sleep`.  It writes its pid first, so the test can
+    // look for exactly the process the deadline should have taken down.
+    let command_line = format!("sleep 60 & echo $! > '{quoted}'; wait");
+
+    let (answer, handle) = wait_with_handle(|done| {
+        command::run_with_timeout(&command_line, Duration::from_secs(1), done)
+    });
+
+    assert_eq!(answer, None);
+    assert!(
+        handle.expect("a command handle").timed_out(),
+        "the deadline, not a spawn failure, ended the command"
+    );
+
+    // A program that waits on something that never answers (`bluetoothctl`
+    // with no `bluetoothd` behind it) must not outlive its deadline: it would
+    // keep its pipes and its bus connection, one more on every refresh.
+    let pid = wait_for_pid(&pid_file);
+    let deadline = Instant::now() + Duration::from_secs(3);
+
+    while Path::new(&format!("/proc/{pid}")).exists() {
+        assert!(
+            Instant::now() < deadline,
+            "grandchild {pid} outlived the command's deadline"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
 fn wait_for_pid(path: &Path) -> u32 {
     let deadline = Instant::now() + Duration::from_secs(2);
 

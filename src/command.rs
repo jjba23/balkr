@@ -34,6 +34,9 @@ pub struct CommandHandle {
 struct CommandRun {
     cancellable: gio::Cancellable,
     process: gio::Subprocess,
+    /// The command's process group.  The command leads its own session, so the
+    /// shell and every program the shell started share this id.
+    group: libc::pid_t,
     timeout_source: RefCell<Option<glib::SourceId>>,
     completed: Cell<bool>,
     timed_out: Cell<bool>,
@@ -67,7 +70,7 @@ impl CommandRun {
         }
 
         self.cancellable.cancel();
-        self.process.force_exit();
+        self.terminate();
     }
 
     fn expire(&self) {
@@ -76,6 +79,27 @@ impl CommandRun {
         self.timed_out.set(true);
         self.timeout_source.borrow_mut().take();
         self.cancellable.cancel();
+        self.terminate();
+    }
+
+    /// Take down the whole pipeline, not only the shell that started it.
+    ///
+    /// `force_exit` signals the one program GIO spawned, and every command is
+    /// an `sh -c` line: the program the line names is a grandchild, so killing
+    /// the shell would leave it behind.  A program that waits on a daemon that
+    /// is not running -- `bluetoothctl` with no `bluetoothd` -- never answers,
+    /// so each refresh would leave one more of it holding its pipes and its bus
+    /// connection, until the machine runs out of connections for the user.  The
+    /// command leads its own session, so its group holds all of it.
+    fn terminate(&self) {
+        if self.group > 1 {
+            // Safe: the group belongs to this command's own session, and a
+            // signal to a group that is already gone is an error, not a fault.
+            unsafe {
+                libc::kill(-self.group, libc::SIGKILL);
+            }
+        }
+
         self.process.force_exit();
     }
 }
@@ -117,13 +141,13 @@ where
         return None;
     }
 
-    let process = match spawn_process(
+    let Spawned { process, group } = match spawn_process(
         command_line,
         gio::SubprocessFlags::STDOUT_PIPE
             | gio::SubprocessFlags::STDERR_SILENCE
             | gio::SubprocessFlags::STDIN_PIPE,
     ) {
-        Ok(process) => process,
+        Ok(spawned) => spawned,
         Err(error) => {
             log(&format!("could not start '{command_line}': {error}"));
             glib::idle_add_local_once(move || callback(None));
@@ -135,6 +159,7 @@ where
     let run = Rc::new(CommandRun {
         cancellable: cancellable.clone(),
         process: process.clone(),
+        group,
         timeout_source: RefCell::new(None),
         completed: Cell::new(false),
         timed_out: Cell::new(false),
@@ -224,13 +249,13 @@ where
         return None;
     }
 
-    let process = match spawn_process(
+    let Spawned { process, group } = match spawn_process(
         command_line,
         gio::SubprocessFlags::STDOUT_PIPE
             | gio::SubprocessFlags::STDERR_SILENCE
             | gio::SubprocessFlags::STDIN_PIPE,
     ) {
-        Ok(process) => process,
+        Ok(spawned) => spawned,
         Err(error) => {
             log(&format!("could not start '{command_line}': {error}"));
             glib::idle_add_local_once(move || callback(None, -1));
@@ -242,6 +267,7 @@ where
     let run = Rc::new(CommandRun {
         cancellable: cancellable.clone(),
         process: process.clone(),
+        group,
         timeout_source: RefCell::new(None),
         completed: Cell::new(false),
         timed_out: Cell::new(false),
@@ -312,11 +338,11 @@ where
         return;
     }
 
-    let process = match spawn_process(
+    let Spawned { process, .. } = match spawn_process(
         command_line,
         gio::SubprocessFlags::STDOUT_PIPE | gio::SubprocessFlags::STDERR_SILENCE,
     ) {
-        Ok(process) => process,
+        Ok(spawned) => spawned,
         Err(error) => {
             log(&format!("could not start '{command_line}': {error}"));
             callback(None);
@@ -401,13 +427,13 @@ where
         return;
     }
 
-    let process = match spawn_process(
+    let Spawned { process, .. } = match spawn_process(
         command_line,
         gio::SubprocessFlags::STDOUT_PIPE
             | gio::SubprocessFlags::STDERR_SILENCE
             | gio::SubprocessFlags::STDIN_PIPE,
     ) {
-        Ok(process) => process,
+        Ok(spawned) => spawned,
         Err(error) => {
             log(&format!("could not start '{command_line}': {error}"));
             callback(None, -1);
@@ -445,13 +471,33 @@ where
     });
 }
 
-fn spawn_process(
-    command_line: &str,
-    flags: gio::SubprocessFlags,
-) -> Result<gio::Subprocess, glib::Error> {
-    let argv = [OsStr::new("sh"), OsStr::new("-c"), OsStr::new(command_line)];
+/// A program the bar started: the subprocess GIO owns and the process group it
+/// leads.
+struct Spawned {
+    process: gio::Subprocess,
+    /// The command's process group id, which is its own pid because it leads
+    /// its own session.
+    group: libc::pid_t,
+}
 
-    gio::Subprocess::newv(&argv, flags)
+fn spawn_process(command_line: &str, flags: gio::SubprocessFlags) -> Result<Spawned, glib::Error> {
+    let argv = [OsStr::new("sh"), OsStr::new("-c"), OsStr::new(command_line)];
+    let launcher = gio::SubprocessLauncher::new(flags);
+
+    // The command leads its own session, so every program the shell starts
+    // shares one process group and a deadline can take the whole pipeline
+    // down.  `setsid` is async-signal-safe, which is all a child setup may do.
+    launcher.set_child_setup(|| {
+        let _ = unsafe { libc::setsid() };
+    });
+
+    let process = launcher.spawn(&argv)?;
+    let group = process
+        .identifier()
+        .and_then(|pid| pid.parse::<libc::pid_t>().ok())
+        .unwrap_or(0);
+
+    Ok(Spawned { process, group })
 }
 
 fn log(message: &str) {
