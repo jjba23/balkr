@@ -16,7 +16,7 @@
 #
 
 Name:           balkr
-Version:        1.1.0
+Version:        1.1.1
 Release:        0
 Summary:        Status bar for Wayland, written in Rust, GTK4 and GNU Guile Scheme
 License:        MIT
@@ -94,6 +94,8 @@ scripts/install.sh --prefix /usr --destdir %{buildroot} --no-build
 %{_datadir}/guile/site/3.0/balkr
 
 %changelog
+* Tue Dec 08 2026 Josep Bigorra <jjbigorra@gmail.com> - 1.1.1
+- A deadline now takes down the whole pipeline, not just the shell. Every command the bar runs is a sh -c line, so the program the line names is a grandchild of the process the bar spawns, and a timeout used to kill only the shell: a program that waits on something that never answers (bluetoothctl with no bluetoothd on the bus) was left behind with its pipes and its system-bus connection, one more on every refresh of the Bluetooth reading. Once the user's connections passed the per-uid limit, nmcli could no longer create its NMClient, the Wi-Fi reading lost its radio line, and the bar showed no adapter at all. Commands now lead their own session, and a cancel or a deadline kills their process group.
 * Mon Dec 07 2026 Josep Bigorra <jjbigorra@gmail.com> - 1.1.0
 - Add MPRIS media-controls popover with seek, transport, player switcher, and Open Orpheus option; add native night-light (kveld) module with enable checkbox and temperature slider popover
 * Sat Dec 05 2026 Josep Bigorra <jjbigorra@gmail.com> - 0.13.0
