@@ -48,11 +48,106 @@ pub struct BarWindow {
     clock_timer: Option<TimerSource>,
     fold_timer: Option<TimerSource>,
     css: Option<gtk::CssProvider>,
+    /// What a later output change needs to size this surface again without
+    /// building the window from scratch.
+    shape: SurfaceShape,
+    /// A one-shot that asks the fold again once GTK has re-allocated the rows
+    /// at the new extent.
+    fold_check: RefCell<Option<TimerSource>>,
 }
+
+/// The handful of things [`BarWindow::refresh_geometry`] needs: the bar's own
+/// extent, the output it was placed on, and the fold whose measured widths
+/// belong to the old allocation.
+struct SurfaceShape {
+    bar: BarSettings,
+    content: gtk::CenterBox,
+    monitor: Option<gtk::gdk::Monitor>,
+    layer_shell: bool,
+    fold: Option<Rc<FoldState>>,
+}
+
+/// How long the bar waits for GTK to re-allocate its rows before folding
+/// against a new extent.  Long enough for the resize to land, short enough that
+/// the fold is right before the reader looks at it.
+const FOLD_AFTER_RESIZE_MS: u64 = 120;
 
 impl BarWindow {
     pub fn window(&self) -> &gtk::ApplicationWindow {
         &self.window
+    }
+
+    /// Apply this surface's size again after the output it sits on changed its
+    /// extent or scale.  The window, its readings and their timers are kept: a
+    /// resolution change is not a reason to rebuild the bar.  A changed *set* of
+    /// outputs is answered by a rebuild instead, because that moves windows
+    /// between screens.
+    pub fn refresh_geometry(&self) {
+        let shape = &self.shape;
+
+        if let Some(monitor) = shape.monitor.as_ref()
+            && !monitor.is_valid()
+        {
+            // The screen this bar was placed on is gone.  The rebuild that
+            // follows retires the window, and sizing it from an invalid extent
+            // would only flash a wrong surface first.
+            return;
+        }
+
+        if shape.layer_shell {
+            if shape.bar.exclusive {
+                // A vertical bar's thickness is measured content, and a scale
+                // change moves it.
+                self.window
+                    .set_exclusive_zone(bar_thickness(&shape.bar, &shape.content));
+            }
+
+            apply_surface_size(
+                &self.window,
+                &shape.bar,
+                &shape.content,
+                shape.monitor.as_ref(),
+            );
+        } else {
+            fallback_size(&self.window, &shape.bar, shape.monitor.as_ref());
+        }
+
+        self.refold();
+    }
+
+    /// Fold again, but only once GTK has re-allocated the rows.
+    ///
+    /// The rows' widths at this instant belong to the old extent, and the fold
+    /// takes an overhang reserve from them; measuring now would reserve room for
+    /// a screen that no longer exists and keep it.  The wait lets the allocation
+    /// land, and the fold's first look after it ignores the reserve it took from
+    /// the old measurement.
+    fn refold(&self) {
+        let Some(fold) = self.shape.fold.as_ref() else {
+            return;
+        };
+
+        fold.remeasure.set(true);
+
+        let timer = TimerSource::new();
+        let source = Rc::clone(&timer.source);
+        let alive = Rc::clone(&timer.alive);
+        let fold = Rc::clone(fold);
+        let id = gtk::glib::timeout_add_local_once(
+            Duration::from_millis(FOLD_AFTER_RESIZE_MS),
+            move || {
+                if !alive.get() {
+                    return;
+                }
+
+                collapse_end(&fold);
+            },
+        );
+
+        *source.borrow_mut() = Some(id);
+        // Replacing a pending check drops -- and so cancels -- the one before
+        // it: a resize storm is one fold, not one per event.
+        *self.fold_check.borrow_mut() = Some(timer);
     }
 }
 
@@ -84,6 +179,7 @@ impl Drop for BarWindow {
     fn drop(&mut self) {
         drop(self.clock_timer.take());
         drop(self.fold_timer.take());
+        self.fold_check.borrow_mut().take();
 
         if let Some(css) = self.css.take()
             && let Some(display) = gtk::gdk::Display::default()
@@ -230,30 +326,7 @@ pub fn build(
     if use_layer_shell {
         configure_layer_shell(&window, bar_settings, &bar, monitor);
     } else {
-        // Without layer shell the bar is an ordinary toplevel: it takes the
-        // output's length for itself, so a host that cannot place a layer
-        // surface still gets a bar across the screen instead of a 720 px one.
-        let (output_width, output_height) = monitor
-            .map(|monitor| {
-                let geometry = monitor.geometry();
-
-                (geometry.width(), geometry.height())
-            })
-            .filter(|(width, height)| *width > 0 && *height > 0)
-            .unwrap_or((720, 720));
-
-        window.set_default_size(
-            if vertical {
-                bar_settings.height.max(32)
-            } else {
-                output_width
-            },
-            if vertical {
-                output_height
-            } else {
-                bar_settings.height.max(32)
-            },
-        );
+        fallback_size(&window, bar_settings, monitor);
     }
 
     if bar_settings.keyboard {
@@ -275,29 +348,27 @@ pub fn build(
         (bar_settings.margin_left, bar_settings.margin_right)
     };
 
-    let fold_timer = fold_after_map(
-        FoldState {
-            bar: bar.clone(),
-            start: start.clone(),
-            center: center.clone(),
-            end: end.clone(),
-            overflow,
-            more,
-            readings,
-            spacing: bar_settings.spacing,
-            padding: bar_settings.padding,
-            vertical,
-            monitor: fold_monitor,
-            margin_start,
-            margin_end,
-            fold_slack: Cell::new(0),
-            slack_total: Cell::new(0),
-            last_root: Cell::new(0),
-            last_fold: RefCell::new(None),
-        },
-        &window,
-        use_layer_shell,
-    );
+    let fold_state = Rc::new(FoldState {
+        bar: bar.clone(),
+        start: start.clone(),
+        center: center.clone(),
+        end: end.clone(),
+        overflow,
+        more,
+        readings,
+        spacing: bar_settings.spacing,
+        padding: bar_settings.padding,
+        vertical,
+        monitor: fold_monitor,
+        margin_start,
+        margin_end,
+        fold_slack: Cell::new(0),
+        slack_total: Cell::new(0),
+        last_root: Cell::new(0),
+        remeasure: Cell::new(false),
+        last_fold: RefCell::new(None),
+    });
+    let fold_timer = fold_after_map(Rc::clone(&fold_state), &window, use_layer_shell);
     window.present();
 
     autohide::install(&window, bar_settings, monitor);
@@ -307,6 +378,14 @@ pub fn build(
         clock_timer,
         fold_timer,
         css,
+        shape: SurfaceShape {
+            bar: bar_settings.clone(),
+            content: bar,
+            monitor: monitor.cloned(),
+            layer_shell: use_layer_shell,
+            fold: Some(fold_state),
+        },
+        fold_check: RefCell::new(None),
     }
 }
 
@@ -388,19 +467,70 @@ fn bar_thickness(bar: &BarSettings, content: &gtk::CenterBox) -> i32 {
     natural.max(bar.height).max(1)
 }
 
+/// Size an ordinary toplevel to the output.
+///
+/// Without layer shell the bar is not anchored to anything: it takes the
+/// output's length for itself, so a host that cannot place a layer surface still
+/// gets a bar across the screen instead of a 720 px one.  A display that is
+/// resized therefore has to tell the window its new length; a layer surface is
+/// resized by the compositor and only needs its default size kept in step.
+fn fallback_size(
+    window: &gtk::ApplicationWindow,
+    bar: &BarSettings,
+    monitor: Option<&gtk::gdk::Monitor>,
+) {
+    let vertical = bar.is_vertical();
+    let (output_width, output_height) = sizing_monitor(monitor)
+        .map(|monitor| monitor.geometry())
+        .filter(|geometry| geometry.width() > 0 && geometry.height() > 0)
+        .map(|geometry| (geometry.width(), geometry.height()))
+        .unwrap_or((720, 720));
+
+    window.set_default_size(
+        if vertical {
+            bar.height.max(32)
+        } else {
+            output_width
+        },
+        if vertical {
+            output_height
+        } else {
+            bar.height.max(32)
+        },
+    );
+}
+
+/// The output a surface is sized against: the one the monitor rule placed it
+/// on, or the display's first output when the compositor is choosing (a
+/// `default` rule, or a start before any output has been announced).
+///
+/// An output that has just been unplugged keeps its object but loses its
+/// extent, and is no answer at all: the rebuild that retires this bar comes
+/// first, and until then the surface keeps the size it has.
+fn sizing_monitor(monitor: Option<&gtk::gdk::Monitor>) -> Option<gtk::gdk::Monitor> {
+    if let Some(monitor) = monitor {
+        return monitor.is_valid().then(|| monitor.clone());
+    }
+
+    gtk::gdk::Display::default()
+        .and_then(|display| display.monitors().item(0))
+        .and_downcast::<gtk::gdk::Monitor>()
+}
+
 fn apply_surface_size(
     window: &gtk::ApplicationWindow,
     bar: &BarSettings,
     content: &gtk::CenterBox,
     monitor: Option<&gtk::gdk::Monitor>,
 ) {
-    let fallback = gtk::gdk::Display::default()
-        .and_then(|display| display.monitors().item(0))
-        .and_downcast::<gtk::gdk::Monitor>();
-    let Some(monitor) = monitor.or(fallback.as_ref()) else {
+    let Some(monitor) = sizing_monitor(monitor) else {
         return;
     };
     let geometry = monitor.geometry();
+
+    if geometry.width() <= 0 || geometry.height() <= 0 {
+        return;
+    }
 
     let (width, height) = match bar.edge {
         BarEdge::Top | BarEdge::Bottom => {
@@ -613,6 +743,11 @@ struct FoldState {
     fold_slack: Cell<i32>,
     slack_total: Cell<i32>,
     last_root: Cell<i32>,
+    /// Set when the output's extent changed: the allocation and the overhang
+    /// measured at that instant belong to the old screen, so the next fold
+    /// takes no reserve from them and reacquires one from the measurement that
+    /// follows.
+    remeasure: Cell<bool>,
     /// What the last applied fold was made from, so a timer can ask again
     /// without moving widgets when nothing about the fit changed -- including
     /// a label that grew without changing the kept set.
@@ -628,11 +763,10 @@ struct FoldSignature {
 }
 
 fn fold_after_map(
-    state: FoldState,
+    state: Rc<FoldState>,
     window: &gtk::ApplicationWindow,
     follow_content: bool,
 ) -> Option<TimerSource> {
-    let state = Rc::new(state);
     let armed = Rc::new(Cell::new(false));
     let fold_timer = follow_content.then(TimerSource::new);
     let timer_source = fold_timer.as_ref().map(|timer| Rc::clone(&timer.source));
@@ -747,7 +881,14 @@ fn collapse_end(state: &FoldState) {
         return;
     }
 
-    if state.last_root.replace(root_extent) != root_extent {
+    // A changed extent invalidates both the bar's allocation and the overhang
+    // measured from it.  Taking the reserve from this measurement would let a
+    // bar that just got narrower keep room it no longer overhangs, so the
+    // reserve is dropped here and reacquired from the next measurement.
+    let remeasure = state.remeasure.replace(false);
+    let root_changed = state.last_root.replace(root_extent) != root_extent;
+
+    if remeasure || root_changed {
         state.fold_slack.set(0);
         state.slack_total.set(0);
     }
@@ -770,7 +911,11 @@ fn collapse_end(state: &FoldState) {
         .sum::<i32>()
         + state.spacing * (readings.len() as i32 - 1).max(0);
 
-    let excess = (measured - root_extent).max(0);
+    let excess = if remeasure {
+        0
+    } else {
+        (measured - root_extent).max(0)
+    };
     let (slack, slack_total) = crate::bar::fit_reserve(
         state.fold_slack.get(),
         excess,

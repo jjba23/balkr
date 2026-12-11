@@ -38,6 +38,7 @@ pub mod cpubar;
 pub mod custombar;
 pub mod desktop;
 pub mod diskbar;
+pub mod display;
 pub mod document;
 pub mod foreign_toplevel;
 pub mod format;

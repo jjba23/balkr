@@ -31,6 +31,7 @@ use gtk4 as gtk;
 use balkr::actions;
 use balkr::bar::{BarSettings, ModuleSpec};
 use balkr::barmonitors::{BarPlacement, DEFAULT_MONITOR, plan_bars};
+use balkr::display;
 use balkr::document::{self, BarDocument, Document};
 use balkr::menuapps::MenuSources;
 use balkr::modules::StandardHost;
@@ -353,6 +354,10 @@ struct Surface {
     /// The settings file's own watch, so a save is picked up without another
     /// program to tell the bar.  Dropping the monitor stops the watch.
     config_watch: RefCell<Option<(gtk::gio::FileMonitor, gtk::glib::SignalHandlerId)>>,
+    /// The outputs' own watch.  Dropping it disconnects the display and cancels
+    /// an answer that has not been delivered, so a bar that is shutting down is
+    /// never told about a hotplug.
+    display_watch: RefCell<Option<display::Watch>>,
     /// Whether the two application actions have been installed.  `activate`
     /// can run more than once; adding an action twice would warn.
     actions_installed: Cell<bool>,
@@ -365,6 +370,10 @@ struct BarState {
     /// The windows of the current configuration.  Dropping one destroys the
     /// window, so a rebuild is a clear followed by a build.
     bars: Vec<BarWindow>,
+    /// The configuration those windows were built from.  A screen that is
+    /// plugged in or unplugged places the same bars on another output; keeping
+    /// the document means that is a re-plan, not another evaluation of Scheme.
+    document: Option<Document>,
 }
 
 impl Surface {
@@ -386,6 +395,7 @@ impl Surface {
             menu_sources: RefCell::new(Rc::new(MenuSources::default())),
             overflow: Rc::new(state::State::load()),
             config_watch: RefCell::new(None),
+            display_watch: RefCell::new(None),
             actions_installed: Cell::new(false),
             session: Session::detect(),
             state: RefCell::new(BarState::default()),
@@ -394,6 +404,7 @@ impl Surface {
 
     fn activate(self: &Rc<Self>, _application: &gtk::Application) {
         self.install_actions();
+        self.watch_display();
         self.reload();
         self.watch_config();
     }
@@ -456,6 +467,77 @@ impl Surface {
         });
 
         *self.config_watch.borrow_mut() = Some((monitor, handler));
+    }
+
+    /// Follow the outputs for as long as the program runs.
+    ///
+    /// A screen that is plugged in, unplugged, rotated, resized or rescaled is
+    /// reported by the display, and [`display::Watch`] has already waited for
+    /// the compositor to settle and decided the smallest thing that changed.
+    /// The watch is installed before the first build so a hotplug during the
+    /// first map is not missed, and only once: `activate` can run again.
+    fn watch_display(self: &Rc<Self>) {
+        if self.display_watch.borrow().is_some() {
+            return;
+        }
+
+        let Some(display) = gtk::gdk::Display::default() else {
+            return;
+        };
+        let weak = Rc::downgrade(self);
+        let watch = display::Watch::install(&display, move |change, outputs| {
+            if let Some(surface) = weak.upgrade() {
+                surface.display_changed(change, outputs);
+            }
+        });
+
+        *self.display_watch.borrow_mut() = Some(watch);
+    }
+
+    /// The outputs settled into a new arrangement.
+    ///
+    /// This runs on the main loop, never from inside a compositor's configure
+    /// emission, so it is a safe place to destroy a window or resize one.  A
+    /// different set of screens is a re-plan; the same screens at another
+    /// extent only need their surfaces sized again, which keeps every reading's
+    /// timer and its state.
+    fn display_changed(&self, change: display::Change, outputs: &[display::Output]) {
+        match change {
+            display::Change::Same => {}
+            display::Change::Geometry => {
+                eprintln!(
+                    "balkr: the outputs are now {}; sizing the bars again",
+                    display::describe(outputs)
+                );
+
+                for bar in &self.state.borrow().bars {
+                    bar.refresh_geometry();
+                }
+            }
+            display::Change::Layout => {
+                eprintln!(
+                    "balkr: the outputs changed to {}; placing the bars again",
+                    display::describe(outputs)
+                );
+                self.replan();
+            }
+        }
+    }
+
+    /// Place the bars again for the outputs attached now, from the
+    /// configuration already read: a hotplug is about the screens, and the
+    /// settings file has a watch of its own for its own changes.  A run that has
+    /// not built anything yet reads the configuration as at start.
+    fn replan(&self) {
+        let document = self.state.borrow().document.clone();
+
+        let Some(document) = document else {
+            self.reload();
+
+            return;
+        };
+
+        self.build(document);
     }
 
     /// Read the configuration and the menu corpus and build what they
@@ -525,18 +607,24 @@ impl Surface {
 
         state.bars.clear();
 
-        if document.bars.is_empty() {
-            eprintln!("balkr: the configuration describes no bars; nothing to draw");
-
-            return;
-        }
-
         // The shelf's state is the program's, not the file's: a bar rebuilt
         // after a save opens the way the user last left it.
         if let Some(expanded) = self.overflow.expanded() {
             for bar in &mut document.bars {
                 bar.settings.overflow_expanded = expanded;
             }
+        }
+
+        // Keep what was built so a screen that is plugged in later is planned
+        // again from this document rather than from a second evaluation of the
+        // settings file.  A configuration that describes no bars is kept too:
+        // nothing about a hotplug turns it into a configuration with bars.
+        state.document = Some(document.clone());
+
+        if document.bars.is_empty() {
+            eprintln!("balkr: the configuration describes no bars; nothing to draw");
+
+            return;
         }
 
         let (monitors, connectors) = monitor_snapshot();

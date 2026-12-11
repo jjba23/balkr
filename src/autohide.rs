@@ -194,7 +194,10 @@ fn build_strip(
 
     strip.add_css_class("whelk-hot-edge");
     strip.set_decorated(false);
-    strip.set_resizable(false);
+    // Anchored to both ends of the edge: the compositor gives the strip its
+    // length, and a non-resizable window would ignore that configure when the
+    // output's resolution changes and keep the length of the old screen.
+    strip.set_resizable(true);
     strip.set_child(Some(&filler));
     strip.init_layer_shell();
     strip.set_layer(layer_for(bar.layer));
