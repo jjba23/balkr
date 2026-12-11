@@ -92,6 +92,7 @@ pub mod trayicon;
 pub mod traymenu;
 pub mod upowerbar;
 pub mod wifibar;
+pub mod windowactions;
 pub mod windowbar;
 pub mod workspacebar;
 pub mod workspaces;

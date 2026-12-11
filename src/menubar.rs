@@ -56,14 +56,19 @@ pub enum MenuAction {
         path: String,
         id: i32,
     },
-    /// `org.gtk.Actions.Activate` on the focused application.  `path` is the
-    /// object the action lives on: the application object, or its first
-    /// window for a `win.*` action.
+    /// `org.gtk.Actions.Activate` on the focused application.  `app_path` is the
+    /// application object the action group is exported on; a `win.*` row lives
+    /// on one of the windows that application exports, which is why the prefix
+    /// is kept as a flag rather than resolved into a path here.
     GtkAction {
         service: String,
-        path: String,
+        app_path: String,
         name: String,
         target: Option<String>,
+        /// The row names a `win.` action: its group belongs to the focused
+        /// window, and which window that is has to be asked for at activation
+        /// time (see [`crate::windowactions`]).
+        window: bool,
     },
     /// An `org.gtk.Actions` name whose service and object path are resolved
     /// against the focused window when it is chosen.  The Orbit corpus names
@@ -566,18 +571,16 @@ fn gtk_action(dict: &VariantDict, service: &str, app_path: Option<&str>) -> Opti
         .split_once('.')
         .filter(|(_, name)| !name.is_empty())
         .unwrap_or((&action, &action));
-    let path = if prefix == "win" {
-        format!("{app_path}/windows/0")
-    } else {
-        app_path.to_owned()
-    };
     let target = dict.lookup::<String>("target").ok().flatten();
 
     Some(MenuAction::GtkAction {
         service: service.to_owned(),
-        path,
+        app_path: app_path.to_owned(),
         name: name.to_owned(),
         target,
+        // `win.` is the prefix GTK gives the group a window exports for itself;
+        // every other name is read against the application's group.
+        window: prefix == "win",
     })
 }
 
@@ -946,15 +949,17 @@ mod tests {
                 label,
                 action: Some(MenuAction::GtkAction {
                     service,
-                    path,
+                    app_path,
                     name,
+                    window,
                     ..
                 }),
                 ..
             } if label == "Open"
                 && service == "org.example.App"
-                && path == "/org/example/App"
+                && app_path == "/org/example/App"
                 && name == "open"
+                && !window
         ));
         assert!(matches!(
             &bar[0].entries[1],
@@ -970,16 +975,18 @@ mod tests {
                 label,
                 accel: Some(accel),
                 action: Some(MenuAction::GtkAction {
-                    path,
+                    app_path,
                     name,
                     target: Some(target),
+                    window,
                     ..
                 }),
                 ..
             } if label == "Copy"
                 && accel == "Ctrl+C"
-                && path == "/org/example/App/windows/0"
+                && app_path == "/org/example/App"
                 && name == "copy"
+                && *window
                 && target == "selection"
         ));
     }

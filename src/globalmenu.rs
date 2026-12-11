@@ -50,6 +50,7 @@ use crate::modules::ModuleContext;
 use crate::session::{self, FocusedPaths, Session, WindowActions};
 use crate::sources;
 use crate::style;
+use crate::windowactions;
 
 pub const DEFAULT_INTERVAL_SECONDS: u32 = 1;
 const START_TIMEOUT_MS: i32 = 1500;
@@ -890,27 +891,31 @@ fn activate_action(state: &Rc<RefCell<MenuState>>, action: &MenuAction) {
         }
         MenuAction::GtkAction {
             service,
-            path,
+            app_path,
             name,
             target,
+            window,
         } => {
-            activate_gtk_action(state, service, path, name, target.as_deref());
+            if *window {
+                activate_window_action(state, service, app_path, name, target.as_deref());
+            } else {
+                activate_gtk_action(state, service, app_path, name, target.as_deref());
+            }
         }
         MenuAction::GtkActionName(action) => {
-            let Some((service, app_path)) = focused_action_target(state) else {
+            let Some(target) = focused_action_target(state) else {
                 return;
             };
             let (prefix, name) = action
                 .split_once('.')
                 .filter(|(_, name)| !name.is_empty())
                 .unwrap_or((action, action));
-            let path = if prefix == "win" {
-                format!("{app_path}/windows/0")
-            } else {
-                app_path
-            };
 
-            activate_gtk_action(state, &service, &path, name, None);
+            if prefix == "win" {
+                activate_window_action(state, &target.service, &target.app_path, name, None);
+            } else {
+                activate_gtk_action(state, &target.service, &target.app_path, name, None);
+            }
         }
         MenuAction::DesktopAction { command, .. } => command::spawn(command),
         MenuAction::Atspi {
@@ -921,6 +926,7 @@ fn activate_action(state: &Rc<RefCell<MenuState>>, action: &MenuAction) {
     }
 }
 
+/// Activate an action that lives on the application's own action group.
 fn activate_gtk_action(
     state: &Rc<RefCell<MenuState>>,
     service: &str,
@@ -931,31 +937,44 @@ fn activate_gtk_action(
     let Some(bus) = state.borrow().bus.clone() else {
         return;
     };
-    let targets = target
-        .map(|target| vec![target.to_variant()])
-        .unwrap_or_default();
-    let parameters = (
-        name,
-        targets,
-        std::collections::HashMap::<String, glib::Variant>::new(),
-    )
-        .to_variant();
 
-    bus.call(
-        Some(service),
-        path,
-        "org.gtk.Actions",
-        "Activate",
-        Some(&parameters),
-        None,
-        gio::DBusCallFlags::NONE,
-        -1,
-        None::<&gio::Cancellable>,
-        |_| {},
-    );
+    windowactions::activate(&bus, service, path, name, target);
 }
 
-fn focused_action_target(state: &Rc<RefCell<MenuState>>) -> Option<(String, String)> {
+/// Activate a `win.*` action, which lives on the focused window's action group
+/// rather than on the application's.
+///
+/// The window path cannot be guessed: GTK exports the groups under
+/// `{app_path}/window/{id}` with ids that count from 1, so the module asks the
+/// application which groups it has and activates on the window it names (see
+/// [`windowactions`]).  A session that names the focused window itself (X11)
+/// settles which one.
+fn activate_window_action(
+    state: &Rc<RefCell<MenuState>>,
+    service: &str,
+    app_path: &str,
+    name: &str,
+    target: Option<&str>,
+) {
+    let (bus, focused) = {
+        let state = state.borrow();
+
+        (state.bus.clone(), state.paths.window_path.clone())
+    };
+    let Some(bus) = bus else {
+        return;
+    };
+
+    windowactions::activate_on_window(&bus, service, app_path, name, target, focused.as_deref());
+}
+
+/// The service and application path an action name is resolved against.
+struct ActionTarget {
+    service: String,
+    app_path: String,
+}
+
+fn focused_action_target(state: &Rc<RefCell<MenuState>>) -> Option<ActionTarget> {
     let state = state.borrow();
     let service = state
         .paths
@@ -963,14 +982,14 @@ fn focused_action_target(state: &Rc<RefCell<MenuState>>) -> Option<(String, Stri
         .clone()
         .filter(|name| gio::dbus_is_name(name))
         .or_else(|| gio::dbus_is_name(&state.app_id).then(|| state.app_id.clone()))?;
-    let path = state
+    let app_path = state
         .paths
         .app_path
         .clone()
         .filter(|path| glib::Variant::is_object_path(path))
         .or_else(|| app_path_for(&state.app_id))?;
 
-    Some((service, path))
+    Some(ActionTarget { service, app_path })
 }
 
 // ---------------------------------------------------------------------------

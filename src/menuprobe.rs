@@ -48,8 +48,11 @@ pub fn order_new(
             add_path(&mut order.gtk_paths, paths.appmenu_path.as_deref());
         }
 
-        // Then the protocol's conventional locations, application-wide and
-        // window-scoped, and GTK's anonymous application.
+        // Then the protocol's conventional locations, application-wide.
+        // GTK publishes the menubar on the application object and nowhere
+        // else, so no window-scoped path is guessed here: the only window path
+        // worth trying is the one a session named itself, and that was added
+        // above when there was one.
         if let Some(app_path) = app_path.filter(|path| !path.is_empty()) {
             order.gtk_paths.push(format!("{app_path}/menus/menubar"));
             order.gtk_paths.push(format!("{app_path}/menus/AppMenu"));
@@ -57,9 +60,6 @@ pub fn order_new(
             // name, and it is the only menu some GTK3 applications export at
             // all: without it those applications had a bar with no rows.
             order.gtk_paths.push(format!("{app_path}/menus/appmenu"));
-            order
-                .gtk_paths
-                .push(format!("{app_path}/window/0/menus/menubar"));
         }
 
         order

@@ -28,6 +28,7 @@ use gtk4 as gtk;
 use crate::atspi;
 use crate::command;
 use crate::menubar::{Menu, MenuAction, MenuEntry};
+use crate::windowactions;
 
 /// Where a menu came from: the bus name and application object an
 /// `org.gtk.Actions` name is resolved against when the row is chosen.
@@ -162,10 +163,17 @@ pub fn activate(item: &SearchItem) {
         }
         MenuAction::GtkAction {
             service,
-            path,
+            app_path,
             name,
             target,
-        } => activate_gtk_action(service, path, name, target.as_deref()),
+            window,
+        } => {
+            if *window {
+                activate_window_action(service, app_path, name, target.as_deref());
+            } else {
+                activate_gtk_action(service, app_path, name, target.as_deref());
+            }
+        }
         MenuAction::GtkActionName(action) => {
             let Some(service) = item.context.bus_name.as_deref() else {
                 return;
@@ -177,13 +185,12 @@ pub fn activate(item: &SearchItem) {
                 .split_once('.')
                 .filter(|(_, name)| !name.is_empty())
                 .unwrap_or((action, action));
-            let path = if prefix == "win" {
-                format!("{app_path}/windows/0")
-            } else {
-                app_path.to_owned()
-            };
 
-            activate_gtk_action(service, &path, name, None);
+            if prefix == "win" {
+                activate_window_action(service, app_path, name, None);
+            } else {
+                activate_gtk_action(service, app_path, name, None);
+            }
         }
         MenuAction::DesktopAction { command, .. } => command::spawn(command),
         MenuAction::Atspi {
@@ -202,26 +209,17 @@ fn activate_gtk_action(service: &str, path: &str, name: &str, target: Option<&st
     let Some(bus) = session_bus() else {
         return;
     };
-    let targets = target
-        .map(|target| vec![target.to_variant()])
-        .unwrap_or_default();
-    let parameters = (
-        name,
-        targets,
-        std::collections::HashMap::<String, gtk::glib::Variant>::new(),
-    )
-        .to_variant();
 
-    bus.call(
-        Some(service),
-        path,
-        "org.gtk.Actions",
-        "Activate",
-        Some(&parameters),
-        None,
-        gio::DBusCallFlags::NONE,
-        -1,
-        None::<&gio::Cancellable>,
-        |_| {},
-    );
+    windowactions::activate(&bus, service, path, name, target);
+}
+
+/// A `win.*` action lives on the focused window's group, which GTK exports
+/// under a path the bar has to ask the application for (see
+/// [`windowactions`]); a search row is activated the same way a menu row is.
+fn activate_window_action(service: &str, app_path: &str, name: &str, target: Option<&str>) {
+    let Some(bus) = session_bus() else {
+        return;
+    };
+
+    windowactions::activate_on_window(&bus, service, app_path, name, target, None);
 }
