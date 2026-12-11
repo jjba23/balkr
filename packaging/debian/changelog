@@ -1,3 +1,15 @@
+balkr (1.2.1-1) unstable; urgency=medium
+
+  * Deliver win.* rows from the global menu. A GTK menu row that names a
+    window action lives on a group exported at {app}/window/{id} -- singular,
+    counting from 1 -- and the bar sent every one of them to {app}/windows/0,
+    an object no GTK ever exported, so those rows were dropped while app.*
+    rows worked. The bar now asks the application which window groups it has
+    and activates on one that exists; the Orbit corpus names and the menu
+    search are fixed with it.
+
+ -- Josep Bigorra <jjbigorra@gmail.com>  Sat, 12 Dec 2026 00:43:28 +0100
+
 balkr (1.2.0-1) unstable; urgency=medium
 
   * Follow output changes. A screen that is plugged in, unplugged, rotated,

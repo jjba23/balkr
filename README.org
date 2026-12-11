@@ -5,7 +5,7 @@
 #+begin_export html
 <p>
   <img src="./badges/license-mit.svg" alt="MIT license" />
-  <img src="./badges/version-1.2.0.svg" alt="version 1.2.0" />
+  <img src="./badges/version-1.2.1.svg" alt="version 1.2.1" />
   <img src="./badges/rust-1.92+.svg" alt="Rust 1.92+" />
   <img src="./badges/gtk-4.18+.svg" alt="GTK 4.18+" />
   <img src="./badges/guile-3.0.svg" alt="Guile 3.0" />
