@@ -6,6 +6,44 @@ release under what was added, changed or verified.
 
 * Releases
 
+** v1.2.0 (2026-12-12)
+
+*** Added
+
+- *The bar follows the outputs.*  A screen that is plugged in, unplugged,
+  rotated, resized or rescaled is answered once the display has settled, on the
+  main loop rather than from inside the compositor's configure path.  A
+  different set of outputs evaluates the monitor rules again and builds the
+  windows again, so a bar pinned to a connector appears the moment that
+  connector does -- including a hotplug during the first map, when no output
+  has been announced yet.  The same outputs at another extent or scale keep
+  their windows and only have their size applied again, so no reading loses its
+  timer or its state.
+
+- A signal that changed nothing -- a screen moved to another position, a
+  monitor that repeats its geometry -- redraws nothing at all, and an empty
+  monitor list is given one more look before it is believed: a display
+  re-announcing itself does not make every bar flash.
+
+*** Changed
+
+- The fold drops its overhang reserve when the output's extent changes and
+  takes it from the next measurement instead.  A bar that just got narrower no
+  longer keeps the room it reserved on the wider screen, and a bar that got
+  wider releases readings it had folded.
+
+- The auto-hide reveal strip is resizable, so the compositor can give it the new
+  length when the output's resolution changes; it used to keep the length of
+  the screen it was built on.
+
+*** Verified
+
+- =cargo fmt --all --check=, =cargo clippy --all-targets --locked -- -D
+  warnings= and the full =cargo test --locked= suite pass, including the eight
+  new output-change tests.  The behaviour was also exercised on a live =niri=
+  session: a mode change, a scale change, and an output that was turned off and
+  on again.
+
 ** v1.1.1 (2026-12-08)
 
 *** Changed
