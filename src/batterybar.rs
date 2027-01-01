@@ -315,6 +315,21 @@ pub fn detail(seconds: Option<i64>, power_microwatts: Option<i64>, health: Optio
     facts.join(" · ")
 }
 
+/// Whether a `power_supply` entry is the machine's own battery rather than a
+/// peripheral's.
+///
+/// A wireless mouse, a gamepad or a headset publishes a `power_supply` of
+/// `type` Battery too -- `hidpp_battery_0` and friends -- with `scope` Device
+/// (or Gadget).  Reporting one as the laptop's pack paints a desktop with no
+/// battery as a machine sitting at 100%.  Kernels that predate the `scope`
+/// attribute publish nothing, and a `Battery` without a scope is the machine's.
+fn is_system_battery(path: &Path) -> bool {
+    match read_trimmed(&path.join("scope")) {
+        Some(scope) => scope.eq_ignore_ascii_case("System"),
+        None => true,
+    }
+}
+
 /// Read every battery in `root`, in the kernel's (sorted) order.
 pub fn read_all(root: &Path) -> Vec<Pack> {
     let mut names = match fs::read_dir(root) {
@@ -324,6 +339,7 @@ pub fn read_all(root: &Path) -> Vec<Pack> {
             .filter(|path| {
                 read_trimmed(&path.join("type")).as_deref() == Some("Battery")
                     && path.join("capacity").is_file()
+                    && is_system_battery(path)
             })
             .filter_map(|path| path.file_name()?.to_str().map(str::to_owned))
             .collect::<Vec<String>>(),

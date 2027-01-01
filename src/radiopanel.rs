@@ -295,8 +295,9 @@ impl RadioPanel {
         button
     }
 
-    /// Attach the click that opens this panel.  Wi-Fi uses the primary button;
-    /// Bluetooth keeps its primary click for power and uses the secondary one.
+    /// Attach the click that opens this panel.  Wi-Fi and Bluetooth both use
+    /// the primary button for it; Bluetooth's secondary click switches the
+    /// adapter's power, which is the same switch the panel offers as an option.
     /// A bar surface may have only one grabbing popup at a time, so the other
     /// bar popovers are closed first.
     pub fn attach_click(root: &gtk::Box, popover: &gtk::Popover, button: u32) {

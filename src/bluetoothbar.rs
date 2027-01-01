@@ -6,12 +6,21 @@
 //! The Bluetooth adapter reading, ported from `modules/bluetooth.c`.
 //!
 //! The adapter's power state, its discovery mode and the devices it has
-//! connected come from bluetoothctl.  A bare primary click powers the adapter
-//! on or off, and a right click opens the reading's quick panel: adapter,
-//! connected devices, power, and a door to the Bluetooth manager (Blueman,
-//! Blueberry or the desktop panel).  A configuration that names `#:on-click` or
-//! `#:on-click-right` keeps its own command for that button, and `#:panel? #f`
-//! restores the old right-click-to-manager behavior.
+//! connected come from bluetoothctl.  A bare primary click opens the reading's
+//! quick panel: adapter, connected devices, Scan, power and a door to the
+//! Bluetooth manager (Blueman, Blueberry or the desktop panel).  A bare
+//! secondary click switches the adapter's power, and the panel carries the
+//! same switch as one of its menu options.  A configuration that names
+//! `#:on-click` or `#:on-click-right` keeps its own command for that button,
+//! and `#:panel? #f` restores the old primary-power/secondary-manager clicks.
+//!
+//! A device verb runs as one scripted `bluetoothctl` session fed on standard
+//! input, with an agent registered before the verb.  BlueZ authenticates a
+//! pairing or a connection against the agent that session owns; a bare
+//! `bluetoothctl connect` has none, and a keyboard's handshake ends in
+//! `org.bluez.Error.AuthenticationFailed`.  The session's own error lines are
+//! kept, shown in the panel and logged, so a failure names its reason instead
+//! of being swallowed.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -28,19 +37,52 @@ use crate::icons;
 use crate::modules::ModuleContext;
 use crate::radiopanel::{self, RadioPanel, RadioPanelText};
 
-pub const COMMAND: &str = "LC_MESSAGES=C bluetoothctl show 2>/dev/null; \
-     printf '\\n##devices\\n'; LC_MESSAGES=C bluetoothctl devices Connected 2>/dev/null";
+/// The adapter reading.  A missing tool, a bus that does not answer and an
+/// adapter that is not there are all asked the same way, and every one of them
+/// leaves its own line in the answer: a marker when `bluetoothctl` is not
+/// installed, and `bluetoothctl`'s own stderr merged in when it is.
+pub const COMMAND: &str = "command -v bluetoothctl >/dev/null 2>&1 || \
+     { printf '##missing\\n'; exit 0; }; \
+     LC_MESSAGES=C bluetoothctl show 2>&1; \
+     printf '\\n##devices\\n'; LC_MESSAGES=C bluetoothctl devices Connected 2>&1";
 /// The panel's wider listing: every device the adapter knows about, then the
 /// paired and the connected subsets.  The markers let one parser fill one row
 /// per address with both flags.
-pub const PANEL_COMMAND: &str = "LC_MESSAGES=C bluetoothctl show 2>/dev/null; \
-     printf '\\n##known\\n'; LC_MESSAGES=C bluetoothctl devices 2>/dev/null; \
-     printf '\\n##paired\\n'; LC_MESSAGES=C bluetoothctl devices Paired 2>/dev/null; \
-     printf '\\n##connected\\n'; LC_MESSAGES=C bluetoothctl devices Connected 2>/dev/null";
+pub const PANEL_COMMAND: &str = "command -v bluetoothctl >/dev/null 2>&1 || \
+     { printf '##missing\\n'; exit 0; }; \
+     LC_MESSAGES=C bluetoothctl show 2>&1; \
+     printf '\\n##known\\n'; LC_MESSAGES=C bluetoothctl devices 2>&1; \
+     printf '\\n##paired\\n'; LC_MESSAGES=C bluetoothctl devices Paired 2>&1; \
+     printf '\\n##connected\\n'; LC_MESSAGES=C bluetoothctl devices Connected 2>&1";
+/// The program a device verb talks to.  The verb is fed on standard input as
+/// one scripted session, so the agent that answers authentication and the
+/// command that needs it are the same process.  `2>&1` keeps BlueZ's own error
+/// lines: they are the only explanation a failed verb has.
+pub const VERB_COMMAND: &str = "LC_MESSAGES=C bluetoothctl 2>&1";
 pub const DEFAULT_INTERVAL_SECONDS: u32 = 10;
 /// A scan has to be given time to hear a device that is not already cached;
 /// the panel re-reads the list when the scan returns.
 pub const SCAN_SECONDS: u32 = 12;
+/// The words a `bluetoothctl` answer uses when it says no.  Its errors arrive
+/// among its own progress lines, so a line is read as an error by what it says
+/// rather than by which stream it arrived on.
+const ERROR_MARKERS: &[&str] = &[
+    "failed",
+    "error",
+    "not available",
+    "not found",
+    "no default controller",
+    "unable to",
+    "refused",
+    "denied",
+    "not supported",
+    "blocked",
+    "timed out",
+    "authentication",
+    "rejected",
+    "not ready",
+    "in progress",
+];
 
 /// The daemon applies a change on its own event loop; reading in the same turn
 /// would paint the device the reader just left.
@@ -69,6 +111,10 @@ pub struct BluetoothReading {
     pub address: String,
     /// The names of the connected devices, in bluetoothctl's order.
     pub devices: Vec<String>,
+    /// Why no adapter answered, when `bluetoothctl` said so: a missing tool, a
+    /// bus that refused, or a controller that is not there.  Kept so the
+    /// panel can name the reason instead of guessing at one.
+    pub error: Option<String>,
 }
 
 impl BluetoothReading {
@@ -113,8 +159,9 @@ impl BluetoothReading {
 }
 
 /// The click hint for a Bluetooth reading, or `None` when both buttons are the
-/// configuration's own commands.  The primary is the radio switch; the
-/// secondary opens the quick panel, or the manager when the panel is off.
+/// configuration's own commands.  With a panel the primary opens it and the
+/// secondary switches the radio; without one the primary is still the radio
+/// switch and the secondary opens the manager.
 pub fn click_hint(
     panel: bool,
     primary_custom: bool,
@@ -122,29 +169,91 @@ pub fn click_hint(
 ) -> Option<&'static str> {
     match (primary_custom, secondary_custom) {
         (true, true) => None,
-        (true, false) => Some(if panel {
-            "Right-click: panel"
+        (true, false) => Some("Right-click: manager"),
+        (false, true) => Some(if panel {
+            "Click: panel"
         } else {
-            "Right-click: manager"
+            "Click: power"
         }),
-        (false, true) => Some("Click: power"),
         (false, false) => Some(if panel {
-            "Click: power · Right-click: panel"
+            "Click: panel · Right-click: power"
         } else {
             "Click: power · Right-click: manager"
         }),
     }
 }
 
+/// Remove the terminal control sequences a `bluetoothctl` session writes
+/// around its prompts, so the line it printed can be read, shown or logged.
+pub fn strip_terminal(text: &str) -> String {
+    let mut clean = String::with_capacity(text.len());
+    let mut characters = text.chars().peekable();
+
+    while let Some(character) = characters.next() {
+        match character {
+            '\u{1b}' => {
+                // CSI: ESC [ parameters... then a final byte in @..~.  Any
+                // other escape is two characters and is dropped whole.
+                if characters.peek() == Some(&'[') {
+                    characters.next();
+
+                    for next in characters.by_ref() {
+                        if ('@'..='~').contains(&next) {
+                            break;
+                        }
+                    }
+                } else {
+                    characters.next();
+                }
+            }
+            '\r' => clean.push('\n'),
+            character if character.is_control() && character != '\n' && character != '\t' => {}
+            character => clean.push(character),
+        }
+    }
+
+    clean.replace("[bluetoothctl]>", "")
+}
+
+fn looks_like_error(line: &str) -> bool {
+    let lower = line.to_lowercase();
+
+    ERROR_MARKERS.iter().any(|marker| lower.contains(marker))
+}
+
+/// The line a `bluetoothctl` answer gives for why it failed, if any.  The
+/// panel shows it and the log keeps it, so a failure names its reason instead
+/// of being swallowed.
+pub fn verb_error(output: &str) -> Option<String> {
+    strip_terminal(output)
+        .lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty() && looks_like_error(line))
+        .map(str::to_owned)
+}
+
 pub fn parse(text: &str) -> BluetoothReading {
+    let text = strip_terminal(text);
     let mut reading = BluetoothReading::default();
     let mut devices_section = false;
 
     for line in text.lines() {
         let line = line.trim();
 
+        if line.is_empty() {
+            continue;
+        }
+
         if line == "##devices" {
             devices_section = true;
+
+            continue;
+        }
+
+        if line == "##missing" {
+            reading
+                .error
+                .get_or_insert_with(|| "bluetoothctl is not installed".to_owned());
 
             continue;
         }
@@ -155,6 +264,8 @@ pub fn parse(text: &str) -> BluetoothReading {
                 && !name.trim().is_empty()
             {
                 reading.devices.push(name.trim().to_owned());
+            } else if reading.error.is_none() && looks_like_error(line) {
+                reading.error = Some(line.to_owned());
             }
 
             continue;
@@ -172,6 +283,10 @@ pub fn parse(text: &str) -> BluetoothReading {
         }
 
         let Some((key, value)) = line.split_once(':') else {
+            if reading.error.is_none() && looks_like_error(line) {
+                reading.error = Some(line.to_owned());
+            }
+
             continue;
         };
 
@@ -196,7 +311,11 @@ pub fn parse(text: &str) -> BluetoothReading {
                 reading.known = true;
                 reading.address = value.trim().to_owned();
             }
-            _ => {}
+            _ => {
+                if reading.error.is_none() && looks_like_error(line) {
+                    reading.error = Some(line.to_owned());
+                }
+            }
         }
     }
 
@@ -310,52 +429,83 @@ enum Section {
     Connected,
 }
 
-/// The click that connects a known device.  `--timeout` bounds the wait, so a
-/// device that never answers cannot hold the panel.
-pub fn connect_command(address: &str) -> String {
-    format!(
-        "LC_MESSAGES=C bluetoothctl --timeout 15 connect {}",
-        command::shell_quote(address)
-    )
+/// The agent the panel's session registers.  `NoInputNoOutput` answers a
+/// pairing or a connection with no prompt, which is what a keyboard expects
+/// and what a panel that is not a terminal can offer.
+const AGENT: &str = "agent NoInputNoOutput";
+
+/// One `bluetoothctl` session: the agent first, the verb's own lines, then
+/// `quit`.
+///
+/// A bare `bluetoothctl connect` registers no agent and fails the device's
+/// authentication; the same commands in one session do not.  `--timeout` is
+/// not used for verbs: it keeps bluetoothctl alive for the whole timeout even
+/// after the command finished, so a connect paid its fifteen seconds every
+/// time and a pair-trust-connect chain outlived the panel's deadline.
+fn session(lines: &[String]) -> String {
+    let mut script = String::from(AGENT);
+
+    script.push_str("\ndefault-agent\n");
+
+    for line in lines {
+        script.push_str(line);
+        script.push('\n');
+    }
+
+    script.push_str("quit\n");
+    script
+}
+
+/// The click that connects a paired device.  Trusting first keeps BlueZ
+/// accepting the device's authentication, and the agent answers it in the same
+/// session.
+pub fn connect_script(address: &str) -> String {
+    let address = command::shell_quote(address);
+
+    session(&[format!("trust {address}"), format!("connect {address}")])
 }
 
 /// The click that disconnects a connected device.
-pub fn disconnect_command(address: &str) -> String {
-    format!(
-        "LC_MESSAGES=C bluetoothctl --timeout 10 disconnect {}",
-        command::shell_quote(address)
-    )
+pub fn disconnect_script(address: &str) -> String {
+    let address = command::shell_quote(address);
+
+    session(&[format!("disconnect {address}")])
 }
 
 /// The click that pairs, trusts and then connects a device the adapter has
-/// only seen.  Pairing and trusting are best-effort: the connect at the end is
-/// the command whose status the panel reads, and the next listing says whether
-/// the device actually arrived.
-pub fn pair_command(address: &str) -> String {
+/// only seen.  `pairable on` lets the controller accept a new pairing; pairing
+/// and trusting are best-effort between the commands, and the next listing
+/// says whether the device actually arrived.
+pub fn pair_script(address: &str) -> String {
     let address = command::shell_quote(address);
 
-    format!(
-        "LC_MESSAGES=C bluetoothctl --timeout 10 pair {address} >/dev/null 2>&1; \
-         LC_MESSAGES=C bluetoothctl trust {address} >/dev/null 2>&1; \
-         LC_MESSAGES=C bluetoothctl --timeout 15 connect {address} 2>&1"
-    )
+    session(&[
+        "pairable on".to_owned(),
+        format!("pair {address}"),
+        format!("trust {address}"),
+        format!("connect {address}"),
+    ])
 }
 
 /// The click that forgets a pairing.  A connected device is disconnected
-/// first: BlueZ refuses to remove one that still has a link.
-pub fn remove_command(address: &str) -> String {
+/// first: BlueZ refuses to remove one that still has a link, and one session
+/// keeps the link's state from one command to the next.
+pub fn remove_script(address: &str) -> String {
     let address = command::shell_quote(address);
 
-    format!(
-        "LC_MESSAGES=C bluetoothctl --timeout 10 disconnect {address} >/dev/null 2>&1; \
-         LC_MESSAGES=C bluetoothctl --timeout 10 remove {address} 2>&1"
-    )
+    session(&[format!("disconnect {address}"), format!("remove {address}")])
+}
+
+/// The script that switches the adapter's power, run by the panel's power
+/// option and by the bar's bare clicks.
+pub fn power_script(on: bool) -> String {
+    session(&[format!("power {}", if on { "on" } else { "off" })])
 }
 
 /// The scan the panel's Scan button runs.  `--timeout` makes bluetoothctl
 /// return on its own, so the panel can re-read the list without a daemon.
 pub fn scan_command() -> String {
-    format!("LC_MESSAGES=C bluetoothctl --timeout {SCAN_SECONDS} scan on")
+    format!("LC_MESSAGES=C bluetoothctl --timeout {SCAN_SECONDS} scan on 2>&1")
 }
 
 /// The panel's whole answer: the adapter and every device the listing named.
@@ -430,12 +580,12 @@ struct DeviceAction {
 }
 
 impl DeviceAction {
-    fn command(&self) -> String {
+    fn script(&self) -> String {
         match self.verb {
-            DeviceVerb::Connect => connect_command(&self.address),
-            DeviceVerb::Disconnect => disconnect_command(&self.address),
-            DeviceVerb::Pair => pair_command(&self.address),
-            DeviceVerb::Remove => remove_command(&self.address),
+            DeviceVerb::Connect => connect_script(&self.address),
+            DeviceVerb::Disconnect => disconnect_script(&self.address),
+            DeviceVerb::Pair => pair_script(&self.address),
+            DeviceVerb::Remove => remove_script(&self.address),
         }
     }
 
@@ -474,6 +624,23 @@ impl DeviceAction {
         }
     }
 
+    /// The failure with BlueZ's own reason, when the session gave one.  The
+    /// reason is the line that says why, not a friendly guess: a keyboard that
+    /// rejected the handshake says `org.bluez.Error.AuthenticationFailed`.
+    fn failure_with(&self, reason: Option<&str>) -> String {
+        let Some(reason) = reason else {
+            return self.failure();
+        };
+        let base = match self.verb {
+            DeviceVerb::Connect => format!("Could not connect to {}", self.label),
+            DeviceVerb::Disconnect => format!("Could not disconnect from {}", self.label),
+            DeviceVerb::Pair => format!("Could not pair with {}", self.label),
+            DeviceVerb::Remove => format!("Could not forget {}", self.label),
+        };
+
+        format!("{base}: {reason}")
+    }
+
     fn verb_name(&self) -> &'static str {
         match self.verb {
             DeviceVerb::Connect => "connect",
@@ -498,6 +665,18 @@ impl DeviceAction {
     }
 }
 
+/// A verb that finished and whose result the next listing decides.
+struct PendingAction {
+    action: DeviceAction,
+    started: Instant,
+    /// What `bluetoothctl` printed: the session's own answer, kept for the
+    /// reason it gives when the listing says the verb did not work.
+    output: Option<String>,
+    status: i32,
+    /// Whether the answer was already logged, so a failure is logged once.
+    logged: bool,
+}
+
 pub fn module(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> {
     let module = module.clone();
     let (root, host) = ModuleHost::new(
@@ -510,74 +689,66 @@ pub fn module(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> 
     host.add_label();
 
     let powered = Rc::new(Cell::new(false));
-    let (panel, panel_context) = if host.settings().actions.secondary.is_none()
-        && module.boolean("panel?").unwrap_or(true)
-    {
-        let toggle_powered = Rc::clone(&powered);
-        let retry_host = host.clone();
-        let toggle_host = host.downgrade();
-        let panel = Rc::new(RadioPanel::new(
-            &root,
-            RadioPanelText {
-                scope: &context.widget_id,
-                title: "Bluetooth",
-                status: "Checking the adapter…",
-                detail: "",
-                toggle: "Turn Bluetooth on",
-                settings: "Bluetooth Settings…",
-            },
-            move || {
-                command::spawn(if toggle_powered.get() {
-                    "bluetoothctl power off"
-                } else {
-                    "bluetoothctl power on"
+    let (panel, panel_context) =
+        if host.settings().actions.primary.is_none() && module.boolean("panel?").unwrap_or(true) {
+            let toggle_powered = Rc::clone(&powered);
+            let retry_host = host.clone();
+            let toggle_host = host.downgrade();
+            let panel = Rc::new(RadioPanel::new(
+                &root,
+                RadioPanelText {
+                    scope: &context.widget_id,
+                    title: "Bluetooth",
+                    status: "Checking the adapter…",
+                    detail: "",
+                    toggle: "Turn Bluetooth on",
+                    settings: "Bluetooth Settings…",
+                },
+                move || switch_power(!toggle_powered.get(), &toggle_host),
+                move || retry_host.refresh(),
+                actions::open_bluetooth,
+            ));
+
+            let panel_context = Rc::new(BluetoothPanelContext {
+                panel: Rc::clone(&panel),
+                host: host.downgrade(),
+                generation: Cell::new(0),
+                busy: Cell::new(None),
+                pending: RefCell::new(None),
+                action: RefCell::new(None),
+                handle: RefCell::new(None),
+                next_action: Cell::new(0),
+            });
+
+            let scan_button = panel.add_action("Scan");
+
+            {
+                let weak = Rc::downgrade(&panel_context);
+                let button = scan_button.clone();
+
+                scan_button.connect_clicked(move |_| {
+                    if let Some(context) = weak.upgrade() {
+                        scan(&context, &button);
+                    }
                 });
-                refresh_host(&toggle_host);
-            },
-            move || retry_host.refresh(),
-            actions::open_bluetooth,
-        ));
+            }
 
-        let panel_context = Rc::new(BluetoothPanelContext {
-            panel: Rc::clone(&panel),
-            host: host.downgrade(),
-            generation: Cell::new(0),
-            busy: Cell::new(None),
-            pending: RefCell::new(None),
-            action: RefCell::new(None),
-            handle: RefCell::new(None),
-            next_action: Cell::new(0),
-        });
+            {
+                let weak = Rc::downgrade(&panel_context);
 
-        let scan_button = panel.add_action("Scan");
+                panel.popover.connect_map(move |_| {
+                    if let Some(context) = weak.upgrade() {
+                        refresh_panel(context, true);
+                    }
+                });
+            }
 
-        {
-            let weak = Rc::downgrade(&panel_context);
-            let button = scan_button.clone();
+            RadioPanel::attach_click(&root, &panel.popover, gtk::gdk::BUTTON_PRIMARY);
 
-            scan_button.connect_clicked(move |_| {
-                if let Some(context) = weak.upgrade() {
-                    scan(&context, &button);
-                }
-            });
-        }
-
-        {
-            let weak = Rc::downgrade(&panel_context);
-
-            panel.popover.connect_map(move |_| {
-                if let Some(context) = weak.upgrade() {
-                    refresh_panel(context, true);
-                }
-            });
-        }
-
-        RadioPanel::attach_click(&root, &panel.popover, gtk::gdk::BUTTON_SECONDARY);
-
-        (Some(panel), Some(panel_context))
-    } else {
-        (None, None)
-    };
+            (Some(panel), Some(panel_context))
+        } else {
+            (None, None)
+        };
 
     {
         let powered = Rc::clone(&powered);
@@ -626,8 +797,9 @@ struct BluetoothPanelContext {
     busy: Cell<Option<Instant>>,
     /// The listing in flight, so a newer refresh can cancel the older one.
     pending: RefCell<Option<command::CommandHandle>>,
-    /// A verb whose result the next listing decides.
-    action: RefCell<Option<(DeviceAction, Instant)>>,
+    /// A verb whose result the next listing decides, with the answer it gave:
+    /// when the listing says it did not work, that answer holds the reason.
+    action: RefCell<Option<PendingAction>>,
     /// The verb process in flight, so dropping the panel cancels it.  The
     /// token lets a late callback leave a newer verb's handle alone.
     handle: RefCell<Option<(u64, command::CommandHandle)>>,
@@ -650,6 +822,33 @@ impl BluetoothPanelContext {
     fn end(&self) {
         self.busy.set(None);
     }
+}
+
+/// Switch the adapter and keep the reason when it does not take.  The switch is
+/// the panel's own option and a bare right click; the click has no surface
+/// left to show an error on, so the log keeps it and the next reading says
+/// which state the adapter is really in.
+fn switch_power(turn_on: bool, refresh: &WeakModuleHost) {
+    let refresh = refresh.clone();
+    let script = power_script(turn_on);
+
+    command::run_input_status_with_timeout(
+        VERB_COMMAND,
+        Some(&script),
+        ACTION_TIMEOUT,
+        move |output, status| {
+            if status != 0 || output.as_deref().and_then(verb_error).is_some() {
+                log_output(
+                    status,
+                    output.as_deref(),
+                    if turn_on { "power on" } else { "power off" },
+                    "the adapter",
+                );
+            }
+
+            refresh_host(&refresh);
+        },
+    );
 }
 
 fn refresh_host(host: &WeakModuleHost) {
@@ -688,6 +887,8 @@ fn refresh_panel(context: Rc<BluetoothPanelContext>, reset_page: bool) {
         callback_context.pending.borrow_mut().take();
 
         let Some(text) = text else {
+            eprintln!("balkr: bluetooth: the adapter listing did not answer");
+
             panel.clear_list();
             panel.set_error("Bluetooth is not answering");
             panel.show_list();
@@ -825,8 +1026,12 @@ fn activate_device(context: &Rc<BluetoothPanelContext>, device: &BluetoothDevice
 /// prompt the panel never answers is killed by the deadline.  The callback
 /// receives the context instead of capturing it, which keeps the widget tree
 /// free of a strong cycle.
-fn run_action<F>(context: &Rc<BluetoothPanelContext>, command_line: &str, callback: F)
-where
+fn run_action<F>(
+    context: &Rc<BluetoothPanelContext>,
+    command_line: &str,
+    input: Option<&str>,
+    callback: F,
+) where
     F: FnOnce(Rc<BluetoothPanelContext>, Option<String>, i32) + 'static,
 {
     let token = context.next_action.get().wrapping_add(1);
@@ -836,7 +1041,7 @@ where
     let weak = Rc::downgrade(context);
     let handle = command::run_input_status_with_timeout(
         command_line,
-        None,
+        input,
         ACTION_TIMEOUT,
         move |output, status| {
             let Some(context) = weak.upgrade() else {
@@ -875,47 +1080,83 @@ fn run_device_action(
         address: device.address.clone(),
         label: device.label().to_owned(),
     };
-    let command_line = action.command();
+    let script = action.script();
 
     context.panel.set_message(&action.progress());
 
-    run_action(context, &command_line, move |context, output, status| {
-        context.end();
+    run_action(
+        context,
+        VERB_COMMAND,
+        Some(&script),
+        move |context, output, status| {
+            context.end();
 
-        if status != 0 {
-            log_output(status, output.as_deref(), action.verb_name(), &action.label);
-        }
+            let logged = status != 0;
 
-        // `bluetoothctl` exits successfully even when it did nothing, so the
-        // listing decides whether the verb worked.  Keep the reading address
-        // and let the next refresh answer.
-        *context.action.borrow_mut() = Some((action, Instant::now()));
-        refresh_later(&context, false);
-    });
+            if logged {
+                log_output(status, output.as_deref(), action.verb_name(), &action.label);
+            }
+
+            // `bluetoothctl` exits successfully even when it did nothing, so the
+            // listing decides whether the verb worked.  The session's answer
+            // stays beside the action: when the listing says no, its error line
+            // is the reason the panel shows and the log keeps.
+            *context.action.borrow_mut() = Some(PendingAction {
+                action,
+                started: Instant::now(),
+                output,
+                status,
+                logged,
+            });
+            refresh_later(&context, false);
+        },
+    );
 }
 
 fn verify_action(context: &Rc<BluetoothPanelContext>, reading: &BluetoothPanelReading) {
     let pending = context.action.borrow_mut().take();
-    let Some((action, started)) = pending else {
+    let Some(pending) = pending else {
         return;
     };
 
-    if action.verified(&reading.devices) {
-        context.panel.set_message(&action.success());
+    if pending.action.verified(&reading.devices) {
+        context.panel.set_message(&pending.action.success());
 
         if let Some(host) = context.host.upgrade() {
             host.refresh();
         }
-    } else if started.elapsed() < MAX_VERIFY {
-        context.panel.set_message(&action.progress());
-        *context.action.borrow_mut() = Some((action, started));
+
+        return;
+    }
+
+    if pending.started.elapsed() < MAX_VERIFY {
+        context.panel.set_message(&pending.action.progress());
+        context.action.borrow_mut().replace(pending);
         verify_later(context);
-    } else {
-        context.panel.set_error(&action.failure());
 
-        if let Some(host) = context.host.upgrade() {
-            host.refresh();
-        }
+        return;
+    }
+
+    let reason = pending.output.as_deref().and_then(verb_error);
+
+    // `bluetoothctl` exits successfully even when it did nothing, so the
+    // listing's no is the verdict; the answer it printed is the reason, and it
+    // is logged here when the status alone did not already do it.
+    if !pending.logged {
+        log_output(
+            pending.status,
+            pending.output.as_deref(),
+            pending.action.verb_name(),
+            &pending.action.label,
+        );
+    }
+
+    context
+        .panel
+        .set_error(&pending.action.failure_with(reason.as_deref()));
+
+    if let Some(host) = context.host.upgrade() {
+        host.refresh();
     }
 }
 
@@ -951,22 +1192,33 @@ fn scan(context: &Rc<BluetoothPanelContext>, button: &gtk::Button) {
 
     context.panel.set_message("Scanning for devices…");
 
-    run_action(context, &command_line, move |context, output, status| {
-        context.end();
+    run_action(
+        context,
+        &command_line,
+        None,
+        move |context, output, status| {
+            context.end();
 
-        if let Some(button) = weak_button.upgrade() {
-            button.set_sensitive(true);
-        }
+            if let Some(button) = weak_button.upgrade() {
+                button.set_sensitive(true);
+            }
 
-        if status == 0 {
-            context.panel.set_message("Scan complete");
-        } else {
-            log_output(status, output.as_deref(), "scan", "devices");
-            context.panel.set_error("Could not scan for devices");
-        }
+            if status == 0 {
+                context.panel.set_message("Scan complete");
+            } else {
+                log_output(status, output.as_deref(), "scan", "devices");
 
-        refresh_later(&context, false);
-    });
+                let message = match output.as_deref().and_then(verb_error) {
+                    Some(reason) => format!("Could not scan for devices: {reason}"),
+                    None => "Could not scan for devices".to_owned(),
+                };
+
+                context.panel.set_error(&message);
+            }
+
+            refresh_later(&context, false);
+        },
+    );
 }
 
 fn show_remove_page(context: &Rc<BluetoothPanelContext>, device: &BluetoothDevice) {
@@ -1020,21 +1272,42 @@ fn show_remove_page(context: &Rc<BluetoothPanelContext>, device: &BluetoothDevic
     panel.show_page();
 }
 
+/// Keep a failed verb in the log.  The panel can show only a line or two, and
+/// a session's answer arrives wrapped in prompts and colour, so the log names
+/// the error line when the session gave one and the cleaned answer otherwise.
+/// A failure with no output at all is still logged: the status is then the
+/// only thing left to say what happened.
 fn log_output(status: i32, output: Option<&str>, verb: &str, name: &str) {
-    if let Some(output) = output.filter(|text| !text.trim().is_empty()) {
-        eprintln!(
-            "balkr: bluetooth: could not {verb} {name} (status {status}): {}",
-            output.trim()
-        );
+    let answer = output.map(strip_terminal).map(|text| {
+        verb_error(&text).unwrap_or_else(|| {
+            text.lines()
+                .map(str::trim)
+                .filter(|line| !line.is_empty())
+                .collect::<Vec<_>>()
+                .join(" | ")
+        })
+    });
+    let answer = answer.as_deref().unwrap_or("").trim();
+
+    if answer.is_empty() {
+        eprintln!("balkr: bluetooth: could not {verb} {name} (status {status})");
+    } else {
+        eprintln!("balkr: bluetooth: could not {verb} {name} (status {status}): {answer}");
     }
 }
 
 /// The panel's two lines and power label for one reading.
 pub fn panel_copy(reading: &BluetoothReading) -> (String, String, String) {
     if !reading.known {
+        // The reason bluetoothctl gave is the detail: a missing tool, a bus
+        // that refused and a controller that is not there are different
+        // problems, and the panel does not flatten them into one sentence.
         return (
             "Bluetooth is unavailable".to_owned(),
-            "No adapter or bluetoothctl answered".to_owned(),
+            reading
+                .error
+                .clone()
+                .unwrap_or_else(|| "No adapter or bluetoothctl answered".to_owned()),
             "Retry".to_owned(),
         );
     }
@@ -1084,33 +1357,41 @@ pub fn panel_copy(reading: &BluetoothReading) -> (String, String, String) {
     }
 }
 
-/// The adapter is a radio: the first click switches it, the second opens the
-/// editor that pairs devices.  A configured command always wins its button.
+/// The bare clicks.  With a panel the primary opens it and the secondary
+/// switches the radio; without one the primary is still the power switch and
+/// the secondary opens the desktop's Bluetooth manager.  A configured command
+/// always wins its button.
 fn attach_defaults(root: &gtk::Box, host: &ModuleHost, powered: &Rc<Cell<bool>>, panel_open: bool) {
     let actions = &host.settings().actions;
 
-    if actions.primary.is_none() {
+    if actions.primary.is_none() && !panel_open {
         let gesture = gtk::GestureClick::new();
         let powered = Rc::clone(powered);
         let refresh = host.downgrade();
 
         gesture.set_button(gtk::gdk::BUTTON_PRIMARY);
         gesture.connect_pressed(move |_, _, _, _| {
-            command::spawn(if powered.get() {
-                "bluetoothctl power off"
-            } else {
-                "bluetoothctl power on"
-            });
-            refresh_host(&refresh);
+            switch_power(!powered.get(), &refresh);
         });
         root.add_controller(gesture);
     }
 
-    if actions.secondary.is_none() && !panel_open {
+    if actions.secondary.is_none() {
         let gesture = gtk::GestureClick::new();
 
         gesture.set_button(gtk::gdk::BUTTON_SECONDARY);
-        gesture.connect_pressed(|_, _, _, _| actions::open_bluetooth());
+
+        if panel_open {
+            let powered = Rc::clone(powered);
+            let refresh = host.downgrade();
+
+            gesture.connect_pressed(move |_, _, _, _| {
+                switch_power(!powered.get(), &refresh);
+            });
+        } else {
+            gesture.connect_pressed(|_, _, _, _| actions::open_bluetooth());
+        }
+
         root.add_controller(gesture);
     }
 
@@ -1142,6 +1423,8 @@ fn update(
 
     host.run_command(COMMAND, move |text| {
         let Some(text) = text else {
+            eprintln!("balkr: bluetooth: the adapter reading did not answer");
+
             if let Some(panel) = panel.as_deref() {
                 panel.set_state("Bluetooth is not answering", "", "Retry", true);
             }
@@ -1197,16 +1480,18 @@ fn update(
             );
 
             if configured_tooltip.is_none() {
-                callback_host.set_tooltip("Bluetooth is not available");
+                let tooltip = match reading.error.as_deref() {
+                    Some(error) => format!("Bluetooth is not available\n{error}"),
+                    None => "Bluetooth is not available".to_owned(),
+                };
+
+                callback_host.set_tooltip(&tooltip);
             }
 
             if let Some(panel) = panel.as_deref() {
-                panel.set_state(
-                    "Bluetooth is unavailable",
-                    "No adapter or bluetoothctl answered",
-                    "Retry",
-                    true,
-                );
+                let (status, detail, toggle) = panel_copy(&reading);
+
+                panel.set_state(&status, &detail, &toggle, true);
             }
 
             return;
@@ -1326,14 +1611,16 @@ mod tests {
     fn click_hints_follow_the_configured_buttons() {
         assert_eq!(
             click_hint(true, false, false),
-            Some("Click: power · Right-click: panel")
+            Some("Click: panel · Right-click: power")
         );
         assert_eq!(
             click_hint(false, false, false),
             Some("Click: power · Right-click: manager")
         );
         assert_eq!(click_hint(true, true, true), None);
-        assert_eq!(click_hint(true, true, false), Some("Right-click: panel"));
+        assert_eq!(click_hint(true, true, false), Some("Right-click: manager"));
+        assert_eq!(click_hint(true, false, true), Some("Click: panel"));
+        assert_eq!(click_hint(false, false, true), Some("Click: power"));
     }
 
     #[test]
@@ -1441,40 +1728,110 @@ mod tests {
     }
 
     #[test]
-    fn device_commands_name_the_address_without_a_shell_variable() {
-        assert_eq!(
-            connect_command("11:22:33:44:55:66"),
-            "LC_MESSAGES=C bluetoothctl --timeout 15 connect 11:22:33:44:55:66"
-        );
-        assert_eq!(
-            disconnect_command("11:22:33:44:55:66"),
-            "LC_MESSAGES=C bluetoothctl --timeout 10 disconnect 11:22:33:44:55:66"
-        );
+    fn a_verb_is_one_session_with_an_agent_and_no_timeout() {
+        let connect = connect_script("11:22:33:44:55:66");
 
-        // Removing a connected device disconnects it first; BlueZ refuses to
-        // remove one that still has a link.
-        let remove = remove_command("11:22:33:44:55:66");
+        assert!(connect.starts_with("agent NoInputNoOutput\ndefault-agent\n"));
+        assert!(connect.contains("trust 11:22:33:44:55:66\n"));
+        assert!(connect.contains("connect 11:22:33:44:55:66\n"));
+        assert!(connect.ends_with("quit\n"));
+        // `--timeout` keeps bluetoothctl alive for the whole timeout even when
+        // the command is done; a verb must not carry it.
+        assert!(!connect.contains("--timeout"));
 
-        assert!(
-            remove.contains("LC_MESSAGES=C bluetoothctl --timeout 10 disconnect 11:22:33:44:55:66")
-        );
-        assert!(
-            remove
-                .ends_with("LC_MESSAGES=C bluetoothctl --timeout 10 remove 11:22:33:44:55:66 2>&1")
-        );
+        let pair = pair_script("11:22:33:44:55:66");
 
-        let pair = pair_command("11:22:33:44:55:66");
+        assert!(pair.contains("pairable on\n"));
+        assert!(pair.contains("pair 11:22:33:44:55:66\n"));
+        assert!(pair.contains("trust 11:22:33:44:55:66\n"));
+        assert!(pair.contains("connect 11:22:33:44:55:66\n"));
+        assert!(pair.ends_with("quit\n"));
 
-        assert!(pair.contains("LC_MESSAGES=C bluetoothctl --timeout 10 pair 11:22:33:44:55:66"));
-        assert!(pair.contains("LC_MESSAGES=C bluetoothctl trust 11:22:33:44:55:66"));
-        assert!(
-            pair.ends_with(
-                "LC_MESSAGES=C bluetoothctl --timeout 15 connect 11:22:33:44:55:66 2>&1"
-            )
-        );
+        let remove = remove_script("11:22:33:44:55:66");
+
+        assert!(remove.contains("disconnect 11:22:33:44:55:66\n"));
+        assert!(remove.contains("remove 11:22:33:44:55:66\n"));
+
+        let disconnect = disconnect_script("11:22:33:44:55:66");
+
+        assert!(disconnect.contains("disconnect 11:22:33:44:55:66\n"));
+
+        assert!(power_script(true).contains("power on\n"));
+        assert!(power_script(false).contains("power off\n"));
         assert_eq!(
             scan_command(),
-            "LC_MESSAGES=C bluetoothctl --timeout 12 scan on"
+            "LC_MESSAGES=C bluetoothctl --timeout 12 scan on 2>&1"
+        );
+    }
+
+    #[test]
+    fn a_missing_or_failing_reader_keeps_its_reason() {
+        let missing = parse("##missing\n\n##devices\n");
+
+        assert!(!missing.known);
+        assert_eq!(
+            missing.error.as_deref(),
+            Some("bluetoothctl is not installed")
+        );
+        assert_eq!(panel_copy(&missing).1, "bluetoothctl is not installed");
+
+        let bare = parse("No default controller available\n\n##devices\n");
+
+        assert!(!bare.known);
+        assert_eq!(
+            bare.error.as_deref(),
+            Some("No default controller available")
+        );
+
+        let refused = parse(
+            "Failed to connect to system D-Bus: Failed to connect to socket /run/dbus/system_bus_socket: No such file or directory\n\n##devices\n",
+        );
+
+        assert!(!refused.known);
+        assert!(
+            refused
+                .error
+                .as_deref()
+                .is_some_and(|error| error.contains("Failed to connect to system D-Bus"))
+        );
+    }
+
+    #[test]
+    fn a_session_answer_names_its_error_through_the_terminal_noise() {
+        let answer = "Waiting to connect to bluetoothd...\r\u{1b}[0;94m[bluetoothctl]> \u{1b}[0magent NoInputNoOutput\r\n\
+                      \u{1b}[0;93m[CHG]\u{1b}[0m Controller C8:A3:E8:76:98:80 Pairable: yes\r\n\
+                      [bluetoothctl]> Device DC:2C:26:05:6D:15 not available\r\n\
+                      \u{1b}[1;39m[DC:2C:26:05:6D:15] Scan and connect (yes,no): \u{1b}[0mquit\r\n\
+                      [bluetoothctl]> Failed to connect: org.bluez.Error.AuthenticationFailed\r\n";
+
+        assert_eq!(
+            verb_error(answer).as_deref(),
+            Some("Device DC:2C:26:05:6D:15 not available")
+        );
+        assert!(!strip_terminal(answer).contains('\u{1b}'));
+        assert_eq!(
+            verb_error("Agent registered\nDevice DC:2C:26:05:6D:15 Connected: yes\n"),
+            None
+        );
+    }
+
+    #[test]
+    fn a_failed_verb_keeps_bluezs_own_reason() {
+        let action = DeviceAction {
+            verb: DeviceVerb::Connect,
+            address: "11:22:33:44:55:66".to_owned(),
+            label: "Keychron K2".to_owned(),
+        };
+
+        assert_eq!(
+            action.failure_with(Some(
+                "Failed to connect: org.bluez.Error.AuthenticationFailed"
+            )),
+            "Could not connect to Keychron K2: Failed to connect: org.bluez.Error.AuthenticationFailed"
+        );
+        assert_eq!(
+            action.failure_with(None),
+            "Could not connect to Keychron K2. Make sure it is in range and turned on."
         );
     }
 

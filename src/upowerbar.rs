@@ -120,6 +120,16 @@ fn percent(value: &str) -> Option<i32> {
     digits.parse().ok()
 }
 
+/// Whether the daemon answered with a battery that is actually there.
+///
+/// A desktop's UPower still answers with a DisplayDevice, and some versions
+/// print `percentage: 100%` beside `present: no`.  There is no pack behind that
+/// answer, so the module stays out of the bar: a battery reading is a present
+/// one, whatever percentage an absent device prints.
+pub fn is_battery(reading: &Reading, answered: bool) -> bool {
+    answered && reading.present
+}
+
 pub fn module(module: &ModuleSpec, context: &ModuleContext) -> Option<gtk::Box> {
     let module = module.clone();
     let (root, host) = ModuleHost::new(
@@ -145,8 +155,8 @@ fn update(module: &ModuleSpec, host: &ModuleHost) {
 
     host.run_command(&command_line, move |text| {
         let reading = text.as_deref().map(parse).unwrap_or_default();
-        let available = text.as_deref().is_some_and(|text| !text.trim().is_empty())
-            && (reading.present || reading.percentage > 0);
+        let answered = text.as_deref().is_some_and(|text| !text.trim().is_empty());
+        let available = is_battery(&reading, answered);
 
         // A daemon that stopped is not the reading it last gave: drop the
         // classes and the hover text with it, so a stale "critical" battery
@@ -325,5 +335,18 @@ mod tests {
         assert_eq!(percent("71%"), Some(71));
         assert_eq!(percent("95.2%"), Some(95));
         assert_eq!(percent("nonsense"), None);
+    }
+
+    #[test]
+    fn an_absent_display_device_is_not_a_battery() {
+        let absent = parse("present: no\nstate: fully-charged\npercentage: 100%\n");
+
+        assert!(!is_battery(&absent, true));
+        assert!(!is_battery(&absent, false));
+        assert!(is_battery(&parse("present: yes\npercentage: 71%\n"), true));
+        assert!(!is_battery(
+            &parse("present: yes\npercentage: 71%\n"),
+            false
+        ));
     }
 }

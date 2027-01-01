@@ -924,8 +924,8 @@ remember a preference.
 | =sndio=          | the sndio output level and mute switch (sndioctl)                                                           |
 | =cava=           | Cava's audio visualizer, drawn as bars                                                                      |
 | =backlight=      | the panel brightness, from =sysfs=                                                                          |
-| =battery=        | the pack's capacity, state, time, draw and health                                                           |
-| =upower=         | the power daemon's merged pack: percentage, state, time, rate and health                                   |
+| =battery=        | the machine's own pack — capacity, state, time, draw and health; a peripheral's battery (a wireless mouse or gamepad) is not the machine's |
+| =upower=         | the power daemon's merged pack: percentage, state, time, rate and health; an absent pack stays hidden       |
 | =custom=         | a configured command's first line, or its JSON answer; a clickable mark when the command names one           |
 | =power-profile=  | the active power-profiles-daemon profile, and its picker                                                    |
 | =inhibit=        | who holds an idle inhibitor, from =systemd-inhibit= or =elogind-inhibit=                                     |
@@ -1241,7 +1241,7 @@ module uses the same detached spawn path:
 | clipboard                   | =hittir --mode clipboard=                                          |
 | =wifi= reading              | primary: network panel (scan, connect, password, forget); secondary: radio power |
 | =network= reading           | primary: network panel (wired, Wi-Fi, tethering, settings); secondary: Wi-Fi power |
-| =bluetooth= reading         | primary: radio power; secondary: device panel (scan, pair, connect, forget)       |
+| =bluetooth= reading         | primary: device panel (scan, pair, connect, forget); secondary: radio power       |
 | settings                    | =$EDITOR= (or =xdg-open=) on the settings file this run was given  |
 | lock                        | =loka --lock=                                                      |
 | sleep, restart, shut down   | =loginctl=, then =systemctl=, then =zzz=/=ZZZ=/=reboot=/=poweroff=   |
@@ -1275,14 +1275,30 @@ retried key updates the profile the first attempt created instead of making a
 second one.  Enterprise and WEP networks point at Network Settings; OWE
 connects without a key, and a hidden network can be joined by name from the
 same panel.  The
-Bluetooth panel puts connected devices first, then paired ones, then what the
-adapter has seen.  A row disconnects, connects or pairs-and-trusts the device
-it names; because =bluetoothctl= exits successfully even when it did nothing,
-the next listing decides whether the verb worked, and the panel re-reads it for
-a few seconds before saying so.  Both panels re-read when they open and after
-every verb, and both offer a Scan beside the power switch.  A bar carrying
-either panel asks the compositor for on-demand keyboard focus, so the password
-field and a confirmation can be typed and pressed even without =#:keyboard?=.
+Bluetooth panel opens on a primary click and puts connected devices first,
+then paired ones, then what the adapter has seen; the power switch is one of
+its options, and a bare right click is the same switch.  A row disconnects,
+connects or pairs-and-trusts the device it names.  Each verb is one scripted
+=bluetoothctl= session fed on standard input, with an agent registered before
+the command: BlueZ authenticates a pairing or a connection against the agent
+that session owns, and a bare =bluetoothctl connect= has none, so a keyboard's
+handshake used to end in =org.bluez.Error.AuthenticationFailed= or an
+unexplained failure.  Connect also trusts the device first so BlueZ accepts its
+authentication, and Pair turns =pairable on= before pairing, trusting and
+connecting it.  Verbs do not carry =--timeout=, which keeps =bluetoothctl=
+alive for the whole timeout even after the command finished, so a
+pair-trust-connect chain used to outlive the panel's deadline.  Because
+=bluetoothctl= exits successfully even when it did nothing, the next listing
+decides whether the verb worked, and the panel re-reads it for a few seconds
+before saying so.  The session's own answer is kept: when a verb fails, the
+panel shows BlueZ's error line (for example =Failed to connect:
+org.bluez.Error.AuthenticationFailed=) and the log keeps it, and a missing
+=bluetoothctl=, a bus that refused or a controller that is not there each name
+their own reason in the panel.  The Wi-Fi and Bluetooth panels both re-read
+when they open and after every verb, and both offer a Scan beside the power
+switch.  A bar carrying either panel asks the compositor for on-demand
+keyboard focus, so the password field and a confirmation can be typed and
+pressed even without =#:keyboard?=.
 
 ** The family behind the clicks
 
@@ -1499,13 +1515,19 @@ below 1, so the default theme is otherwise untouched.
 *** A reading is missing
 
 =keyboard= hides itself when no Caps Lock LED exists, =inhibit= hides when
-nothing holds a lock, =battery= needs a battery, and =wifi=, =bluetooth= and
-=audio= need =nmcli=, =bluetoothctl= and =wpctl=/=pactl=.  A missing program is
-reported once on stderr, not drawn as an error in the bar.  The =network=
-reading falls back to the kernel's interface and route tables, so it still
-draws wired and wireless link state without =nmcli=; connecting and
-disconnecting is what needs NetworkManager.  Nothing in the bar
-requires systemd: see the power, inhibitor and failed-unit notes above.
+nothing holds a lock, and =wifi=, =bluetooth= and =audio= need =nmcli=,
+=bluetoothctl= and =wpctl=/=pactl=.  A missing program is reported once on
+stderr, not drawn as an error in the bar; when =bluetoothctl= is missing, its
+bus refuses or there is no controller, the Bluetooth panel names the reason
+instead of flattening them into "unavailable".  =battery= needs a battery the
+machine owns: a peripheral's =power_supply= (=hidpp_battery_0=, a gamepad's
+pack, and the like) carries =scope= Device and is not read as the machine's,
+and =upower= stays hidden unless its DisplayDevice reports =present: yes=, so a
+desktop with no pack draws neither at 100%.  The =network= reading falls back
+to the kernel's interface and route tables, so it still draws wired and
+wireless link state without =nmcli=; connecting and disconnecting is what
+needs NetworkManager.  Nothing in the bar requires systemd: see the power,
+inhibitor and failed-unit notes above.
 
 * Development
 

@@ -195,6 +195,46 @@ fn battery_absent_and_present_states_are_distinct() {
     assert!(!reading.present);
 }
 
+#[test]
+fn a_desktop_without_a_battery_does_not_borrow_a_peripherals() {
+    let root = tempfile::tempdir().unwrap();
+    let supply = root.path().join("power_supply");
+
+    fs::create_dir_all(&supply).unwrap();
+    battery_pack(&supply, "AC", "Mains", "100", "Not charging", "1");
+    // A wireless mouse publishes a Battery power supply of its own; a desktop
+    // with no pack must not report it as "100%" on the bar.
+    battery_pack(
+        &supply,
+        "hidpp_battery_0",
+        "Battery",
+        "100",
+        "Discharging",
+        "1",
+    );
+    fs::write(supply.join("hidpp_battery_0").join("scope"), "Device\n").unwrap();
+
+    assert!(batterybar::read_at(&supply, None).is_none());
+    assert!(batterybar::read_at(&supply, Some("all")).is_none());
+}
+
+#[test]
+fn a_system_scoped_battery_is_still_read() {
+    let root = tempfile::tempdir().unwrap();
+    let supply = root.path().join("power_supply");
+
+    fs::create_dir_all(&supply).unwrap();
+    battery_pack(&supply, "BAT0", "Battery", "55", "Discharging", "1");
+    fs::write(supply.join("BAT0").join("scope"), "System\n").unwrap();
+    battery_pack(&supply, "hidpp_battery_0", "Battery", "100", "Full", "1");
+    fs::write(supply.join("hidpp_battery_0").join("scope"), "Device\n").unwrap();
+
+    let reading = batterybar::read_at(&supply, None).expect("the machine's pack");
+
+    assert_eq!(reading.name, "BAT0");
+    assert_eq!(reading.capacity, 55);
+}
+
 /// A pack with the energy pair sysfs reports for most laptops, in micro-units.
 fn energy_pack(
     root: &Path,
