@@ -6,6 +6,53 @@ release under what was added, changed or verified.
 
 * Releases
 
+** v1.3.0 (2027-01-01)
+
+*** Added
+
+- *The Bluetooth panel is the primary click.*  A bare primary click now opens
+  the reading's quick panel, and a bare secondary click switches the adapter's
+  power; the power switch stays a menu option inside the panel.  A
+  configuration that names =#:on-click= or =#:on-click-right= keeps its own
+  command for that button, and =#:panel? #f= restores the old
+  primary-power/secondary-manager clicks.
+
+*** Fixed
+
+- *Bluetooth connects and pairs reliably.*  Each device verb is now one
+  scripted =bluetoothctl= session fed on standard input, with =agent
+  NoInputNoOutput= and =default-agent= registered before the command.  BlueZ
+  authenticates a pairing or a connection against the agent that session owns;
+  a bare =bluetoothctl connect= has none, so a keyboard's handshake ended in
+  =org.bluez.Error.AuthenticationFailed= or an unexplained failure while the
+  same commands typed by hand worked.  Connect trusts the device first, and
+  Pair turns =pairable on= before pairing, trusting and connecting.  Verbs no
+  longer carry =--timeout=, which keeps =bluetoothctl= alive for the whole
+  timeout even after the command finished: a connect paid its fifteen seconds
+  every time, and a pair-trust-connect chain outlived the panel's thirty-second
+  deadline and was killed.
+
+- *A Bluetooth failure names its reason.*  =bluetoothctl='s stderr is captured
+  with its stdout and its error line is kept.  A failed verb shows BlueZ's own
+  reason in the panel (=Failed to connect:
+  org.bluez.Error.AuthenticationFailed=, =Device … not available=) instead of
+  only a generic sentence, and the log keeps the answer even when =bluetoothctl=
+  exited zero.  The Scan button and the power switch report their reasons too,
+  a missing =bluetoothctl=, a bus that refused and an absent controller each
+  name themselves in the panel, and a listing that does not answer leaves a log
+  line rather than failing silently.
+
+- *A desktop with no battery no longer shows 100%.*  =battery= now ignores
+  power supplies whose sysfs =scope= is not =System= (a wireless mouse's
+  =hidpp_battery_0=, a gamepad's pack), and =upower= requires =present: yes=
+  from its DisplayDevice, so a machine with no pack draws neither reading.
+
+*** Verified
+
+- =cargo fmt --all --check=, =cargo clippy --all-targets --locked -- -D
+  warnings= and the full =cargo test --locked= suite pass, including the new
+  Bluetooth script/error and battery-scope tests.
+
 ** v1.2.1 (2026-12-12)
 
 *** Fixed

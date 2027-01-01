@@ -1,3 +1,15 @@
+balkr (1.3.0-1) unstable; urgency=medium
+
+  * Make the Bluetooth panel the primary click and its verbs reliable. A bare
+    primary click opens the panel and a bare right click switches the radio.
+    Device verbs run as one scripted bluetoothctl session with an agent
+    registered, so pairing and connecting authenticate the way typed commands
+    do, and verbs no longer carry --timeout. BlueZ's error line is shown and
+    logged instead of swallowed, and a desktop with no battery no longer shows
+    100% from a peripheral's battery or an absent UPower DisplayDevice.
+
+ -- Josep Bigorra <jjbigorra@gmail.com>  Fri, 01 Jan 2027 19:29:50 +0100
+
 balkr (1.2.1-1) unstable; urgency=medium
 
   * Deliver win.* rows from the global menu. A GTK menu row that names a
